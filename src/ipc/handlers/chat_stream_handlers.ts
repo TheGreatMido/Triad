@@ -1183,7 +1183,10 @@ export function registerChatStreamHandlers() {
         executionBackendForModel(selectedModel) !==
         (chat.executionBackend ?? "triad")
       )
-        throw new TriadError(BACKEND_SWITCH_MESSAGE, TriadErrorKind.Precondition);
+        throw new TriadError(
+          BACKEND_SWITCH_MESSAGE,
+          TriadErrorKind.Precondition,
+        );
       if (chat.executionBackend === "claude-code") {
         if (trackedStream) trackedStream.drainBeforeEnd = true;
         if (!baseSettings.enableClaudeCodeSubscription)
@@ -2183,7 +2186,9 @@ ${componentSnippet}
           );
         }
 
-        const aiRules = await readAiRules(getTriadAppPath(updatedChat.app.path));
+        const aiRules = await readAiRules(
+          getTriadAppPath(updatedChat.app.path),
+        );
 
         // Get theme prompt for the app (null themeId means "no theme")
         const themePrompt = await getThemePromptById(updatedChat.app.themeId);

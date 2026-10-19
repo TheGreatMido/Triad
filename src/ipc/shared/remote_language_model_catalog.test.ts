@@ -253,7 +253,8 @@ describe("remote language model catalog", () => {
     await mod.getBuiltinLanguageModelCatalog();
     expect(fetchCalls).toBe(1);
 
-    const beforeOpenAi = await mod.resolveBuiltinModelAlias("triad/auto/openai");
+    const beforeOpenAi =
+      await mod.resolveBuiltinModelAlias("triad/auto/openai");
     const beforeAnthropic = await mod.resolveBuiltinModelAlias(
       "triad/auto/anthropic",
     );

@@ -136,7 +136,12 @@ import { sendTelemetryEvent } from "../utils/telemetry";
 const PROXY_URL = "http://app-1.localhost:42101/";
 const CDP_ENDPOINT = "http://127.0.0.1:51234";
 const CDP_TOKEN = "test-preview-token";
-const APP_PATH = path.join(os.tmpdir(), "triad-tests-preview", "apps", "my-app");
+const APP_PATH = path.join(
+  os.tmpdir(),
+  "triad-tests-preview",
+  "apps",
+  "my-app",
+);
 
 function runAppTestsCore(options: RunAppTestsCoreOptions) {
   return runAppTestsCoreWithoutToken({
@@ -897,7 +902,10 @@ describe("preview runs", () => {
         expect(lastSpawn().env.NODE_OPTIONS).toBe(
           `--no-warnings --require ${JSON.stringify(
             path
-              .join(canonicalAppPath, "e2e-tests/fixtures/triad/preview-dns.cjs")
+              .join(
+                canonicalAppPath,
+                "e2e-tests/fixtures/triad/preview-dns.cjs",
+              )
               .replaceAll("\\", "/"),
           )}`,
         );

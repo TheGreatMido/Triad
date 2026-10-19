@@ -50,7 +50,9 @@ vi.mock("@/main/settings", () => ({
 describe("captured Supabase deployment inputs", () => {
   let appPath: string;
   beforeEach(async () => {
-    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-deploy-snapshot-"));
+    appPath = await fs.mkdtemp(
+      path.join(os.tmpdir(), "triad-deploy-snapshot-"),
+    );
     findApp.mockResolvedValue({ path: appPath, supabaseProjectId: "project" });
     gitAdd.mockReset();
     for (const name of ["alpha", "beta", "_shared"]) {

@@ -58,10 +58,9 @@ function ReceiptShell({ children }: { children: React.ReactNode }) {
   );
 }
 
-export const TriadTestAssertionsCard: React.FC<TriadTestAssertionsCardProps> = ({
-  node,
-  children,
-}) => {
+export const TriadTestAssertionsCard: React.FC<
+  TriadTestAssertionsCardProps
+> = ({ node, children }) => {
   const rawPayload = useMemo(() => toText(children), [children]);
   const payload = useMemo(
     () => parseAssertionsPayload(rawPayload),

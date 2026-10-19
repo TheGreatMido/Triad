@@ -158,7 +158,8 @@ describe("registerChatHandlers", () => {
         .where(eq(chats.id, chatId))
         .get();
       expect(updated).toMatchObject({
-        executionBackend: executionBackend === "triad" ? "claude-code" : "triad",
+        executionBackend:
+          executionBackend === "triad" ? "claude-code" : "triad",
         modelSelection,
       });
       harness.db

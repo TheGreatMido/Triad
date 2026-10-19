@@ -11,7 +11,11 @@ describe("reading a failure off an error", () => {
 
     expect(
       sshFailureOf(
-        new SshError("unreachable", "nothing answered", TriadErrorKind.External),
+        new SshError(
+          "unreachable",
+          "nothing answered",
+          TriadErrorKind.External,
+        ),
       ),
     ).toBe("unreachable");
     expect(

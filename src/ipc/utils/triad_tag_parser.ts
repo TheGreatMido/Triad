@@ -94,7 +94,8 @@ export function getTriadCopyTags(fullResponse: string): {
   to: string;
   description?: string;
 }[] {
-  const triadCopyRegex = /<triad-copy([^>]*?)(?:>([\s\S]*?)<\/triad-copy>|\/>)/gi;
+  const triadCopyRegex =
+    /<triad-copy([^>]*?)(?:>([\s\S]*?)<\/triad-copy>|\/>)/gi;
   const fromRegex = /from="([^"]+)"/;
   const toRegex = /to="([^"]+)"/;
   const descriptionRegex = /description="([^"]+)"/;

@@ -69,7 +69,9 @@ export function toCloudflareTriadError(error: unknown, action: string): Error {
           : error.status === 429
             ? TriadErrorKind.RateLimited
             : TriadErrorKind.External;
-    return new TriadError(`${action}: ${error.message}`, kind, { cause: error });
+    return new TriadError(`${action}: ${error.message}`, kind, {
+      cause: error,
+    });
   }
   const message = error instanceof Error ? error.message : String(error);
   return new TriadError(`${action}: ${message}`, TriadErrorKind.External, {

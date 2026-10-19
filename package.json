@@ -16,6 +16,7 @@
   "scripts": {
     "bump": "node scripts/bump-version.mjs",
     "clean": "rimraf out scaffold/node_modules",
+    "build:launcher": "node scripts/build-launcher.mjs",
     "start": "node scripts/start-supervisor.mjs",
     "start:onboarding": "node scripts/start-onboarding.mjs",
     "start:out-of-quota": "cross-env NODE_ENV=development TRIAD_SIMULATE_FREE_AGENT_QUOTA_EXCEEDED=true npm start",

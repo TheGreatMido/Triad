@@ -94,7 +94,9 @@ function reset() {
   } catch {
     // A root that is already gone is fine.
   }
-  state.reposRoot = fs.mkdtempSync(path.join(os.tmpdir(), "triad-gitlab-mock-"));
+  state.reposRoot = fs.mkdtempSync(
+    path.join(os.tmpdir(), "triad-gitlab-mock-"),
+  );
 }
 
 function authed(req: Request, res: Response): boolean {

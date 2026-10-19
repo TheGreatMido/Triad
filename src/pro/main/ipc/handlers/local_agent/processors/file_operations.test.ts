@@ -634,7 +634,9 @@ describe("reconcileDeferredFunctionOperations", () => {
 
 describe("supabaseFunctionEntryExists", () => {
   it("requires the concrete index.ts entry point", async () => {
-    const appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-functions-"));
+    const appPath = await fs.mkdtemp(
+      path.join(os.tmpdir(), "triad-functions-"),
+    );
     const functionPath = path.join(appPath, "supabase", "functions", "hello");
     try {
       await fs.mkdir(functionPath, { recursive: true });

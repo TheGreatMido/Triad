@@ -11,6 +11,9 @@ export function assertAppPreviewOrigin(appId: number, origin: string): void {
     !url.port ||
     url.origin !== origin
   ) {
-    throw new TriadError("Invalid app preview origin", TriadErrorKind.Validation);
+    throw new TriadError(
+      "Invalid app preview origin",
+      TriadErrorKind.Validation,
+    );
   }
 }

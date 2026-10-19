@@ -343,7 +343,10 @@ export function registerThemesHandlers() {
 
       // Validate name
       if (!trimmedName) {
-        throw new TriadError("Theme name is required", TriadErrorKind.Validation);
+        throw new TriadError(
+          "Theme name is required",
+          TriadErrorKind.Validation,
+        );
       }
       if (trimmedName.length > 100) {
         throw new TriadError(
@@ -632,7 +635,10 @@ Modern dark theme with purple accents for testing.
       }
 
       if (params.imagePaths.length > 5) {
-        throw new TriadError("Maximum 5 images allowed", TriadErrorKind.External);
+        throw new TriadError(
+          "Maximum 5 images allowed",
+          TriadErrorKind.External,
+        );
       }
 
       // Validate keywords length
@@ -841,7 +847,10 @@ Modern theme extracted from website for testing.
       // Get API key for Triad Engine
       const apiKey = settings.providerSettings?.auto?.apiKey?.value;
       if (!apiKey) {
-        throw new TriadError("Triad Pro API key is required", TriadErrorKind.Auth);
+        throw new TriadError(
+          "Triad Pro API key is required",
+          TriadErrorKind.Auth,
+        );
       }
 
       // Crawl the website

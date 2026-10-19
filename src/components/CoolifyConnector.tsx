@@ -713,8 +713,8 @@ export function CoolifyConnector({ appId }: { appId: number | null }) {
 
         <div className="flex items-center justify-between">
           <p className="text-xs text-muted-foreground">
-            Triad cannot tell when servers or projects change in Coolify, so this
-            list is cached. Refresh after adding one.
+            Triad cannot tell when servers or projects change in Coolify, so
+            this list is cached. Refresh after adding one.
           </p>
           {/* Outside the error card: rotating a token or moving to another
               instance must not require breaking discovery first. */}

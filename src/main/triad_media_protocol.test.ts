@@ -267,7 +267,9 @@ describe("triad-media thumbnail protocol", () => {
     const { handler, createThumbnailFromPath } = makeHandler();
 
     const result = await handler(
-      new Request(`${buildTriadMediaUrl(appPath, "oversized.png")}?thumbnail=1`),
+      new Request(
+        `${buildTriadMediaUrl(appPath, "oversized.png")}?thumbnail=1`,
+      ),
     );
 
     expect(result.status).toBe(413);
@@ -297,7 +299,9 @@ describe("triad-media thumbnail protocol", () => {
     const { handler, createThumbnailFromPath } = makeHandler();
 
     const result = await handler(
-      new Request(`${buildTriadMediaUrl(appPath, "too-large.png")}?thumbnail=1`),
+      new Request(
+        `${buildTriadMediaUrl(appPath, "too-large.png")}?thumbnail=1`,
+      ),
     );
 
     expect(result.status).toBe(413);

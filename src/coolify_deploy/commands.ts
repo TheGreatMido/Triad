@@ -119,7 +119,10 @@ async function githubFetch(
 
 function githubError(err: unknown, signal: AbortSignal): TriadError {
   if (signal.aborted) {
-    return new TriadError("Deployment cancelled.", TriadErrorKind.UserCancelled);
+    return new TriadError(
+      "Deployment cancelled.",
+      TriadErrorKind.UserCancelled,
+    );
   }
   const timedOut = err instanceof Error && err.name === "TimeoutError";
   return new TriadError(

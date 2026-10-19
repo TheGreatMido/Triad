@@ -568,7 +568,10 @@ export class PageObject {
             /\.triad\/chats\/\d+\/compaction-[^\s<"]+\.md/g,
             "[[compaction-backup-path]]",
           )
-          .replace(/\[\[triad-dump-path=([^\]]+)\]\]/g, "[[triad-dump-path=*]]");
+          .replace(
+            /\[\[triad-dump-path=([^\]]+)\]\]/g,
+            "[[triad-dump-path=*]]",
+          );
       }
       return `${normalizedSnapshot.trimEnd()}\n`;
     }, name);

@@ -158,8 +158,8 @@ export function ChatErrorBox({
     return (
       <ChatErrorContainer onDismiss={onDismiss}>
         You have used all {messagesLimit} free Basic Agent messages for today.
-        {resetText} This message was not sent. Upgrade to Triad Pro for unlimited
-        Agent access
+        {resetText} This message was not sent. Upgrade to Triad Pro for
+        unlimited Agent access
         {onSwitchToBuildMode
           ? ", or switch this chat to Build mode and send it again."
           : ". To use Build mode, first choose a model other than Triad Free, then send it again."}

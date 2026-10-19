@@ -31,7 +31,10 @@ export function registerDependencyHandlers() {
       });
 
       if (!chat) {
-        throw new TriadError(`Chat ${chatId} not found`, TriadErrorKind.NotFound);
+        throw new TriadError(
+          `Chat ${chatId} not found`,
+          TriadErrorKind.NotFound,
+        );
       }
 
       // Get the app using the appId from the chat

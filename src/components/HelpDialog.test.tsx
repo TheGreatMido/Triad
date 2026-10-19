@@ -1299,7 +1299,9 @@ describe("HelpDialog disclosures", () => {
     fireEvent.click(screen.getByText("reopen-help"));
 
     await waitFor(() =>
-      expect(screen.queryByAltText("Screenshot of the Triad window")).toBeNull(),
+      expect(
+        screen.queryByAltText("Screenshot of the Triad window"),
+      ).toBeNull(),
     );
     // It must not simply vanish between one visit and the next.
     expect(mocks.showError).toHaveBeenCalledWith(
@@ -1352,7 +1354,9 @@ describe("HelpDialog disclosures", () => {
     submit();
 
     await waitFor(() =>
-      expect(screen.queryByAltText("Screenshot of the Triad window")).toBeNull(),
+      expect(
+        screen.queryByAltText("Screenshot of the Triad window"),
+      ).toBeNull(),
     );
   });
 
@@ -1390,7 +1394,9 @@ describe("HelpDialog disclosures", () => {
     );
 
     await waitFor(() =>
-      expect(screen.queryByAltText("Screenshot of the Triad window")).toBeNull(),
+      expect(
+        screen.queryByAltText("Screenshot of the Triad window"),
+      ).toBeNull(),
     );
   });
 
@@ -2673,7 +2679,9 @@ describe("HelpDialog screenshot", () => {
 
     // The image is gone from main, so the form must not keep offering it.
     await waitFor(() =>
-      expect(screen.queryByAltText("Screenshot of the Triad window")).toBeNull(),
+      expect(
+        screen.queryByAltText("Screenshot of the Triad window"),
+      ).toBeNull(),
     );
   });
 

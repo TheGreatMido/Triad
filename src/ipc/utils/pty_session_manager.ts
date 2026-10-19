@@ -357,7 +357,10 @@ export class PtySessionManager {
   ): SerializedTerminalSession {
     const session = this.findAuthorizedSession(sessionId, sender);
     if (!session) {
-      throw new TriadError("Terminal session not found", TriadErrorKind.NotFound);
+      throw new TriadError(
+        "Terminal session not found",
+        TriadErrorKind.NotFound,
+      );
     }
     if (sender) {
       const subscriber = session.subscribers.get(sender.id);

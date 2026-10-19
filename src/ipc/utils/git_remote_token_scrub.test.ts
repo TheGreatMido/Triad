@@ -47,7 +47,9 @@ async function createAppWithGitConfig(
 
 describe("scrubTokensFromRemotes", () => {
   beforeEach(async () => {
-    appsBaseDir = await fs.mkdtemp(path.join(os.tmpdir(), "triad-token-scrub-"));
+    appsBaseDir = await fs.mkdtemp(
+      path.join(os.tmpdir(), "triad-token-scrub-"),
+    );
     appRows = [];
   });
 

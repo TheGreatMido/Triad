@@ -76,7 +76,10 @@ export const TriadImageGeneration: React.FC<TriadImageGenerationProps> = ({
       >
         <div className="flex items-start">
           <div className="flex-1 min-w-0">
-            <TriadCardHeader icon={<ImageIcon size={15} />} accentColor="violet">
+            <TriadCardHeader
+              icon={<ImageIcon size={15} />}
+              accentColor="violet"
+            >
               <TriadBadge color="violet">Image Generation</TriadBadge>
               {!isExpanded && prompt && (
                 <span className="text-sm text-muted-foreground italic truncate">

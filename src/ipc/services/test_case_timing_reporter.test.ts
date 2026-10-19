@@ -24,7 +24,9 @@ afterEach(() => {
 
 function setup() {
   // The CLI reporter option must also work under parent paths containing commas.
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "triad,case-timing-"));
+  const directory = fs.mkdtempSync(
+    path.join(os.tmpdir(), "triad,case-timing-"),
+  );
   directories.push(directory);
   const artifacts = path.join(directory, "test-results", "invocation");
   fs.mkdirSync(artifacts, { recursive: true });

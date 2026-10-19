@@ -130,7 +130,10 @@ try {
     __dirname,
     "triad-recorder-client.js",
   );
-  triadRecorderClientContent = fs.readFileSync(triadRecorderClientPath, "utf-8");
+  triadRecorderClientContent = fs.readFileSync(
+    triadRecorderClientPath,
+    "utf-8",
+  );
   parentPort?.postMessage("[proxy-worker] triad-recorder-client.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
@@ -139,7 +142,10 @@ try {
 }
 
 try {
-  const triadAuthBootstrapPath = path.join(__dirname, "triad-auth-bootstrap.js");
+  const triadAuthBootstrapPath = path.join(
+    __dirname,
+    "triad-auth-bootstrap.js",
+  );
   triadAuthBootstrapContent = fs.readFileSync(triadAuthBootstrapPath, "utf-8");
   parentPort?.postMessage("[proxy-worker] triad-auth-bootstrap.js loaded.");
 } catch (error) {

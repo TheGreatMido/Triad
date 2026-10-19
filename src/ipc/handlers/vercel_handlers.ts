@@ -120,7 +120,10 @@ async function getDefaultTeamId(token: string): Promise<string> {
       return data.teams[0].id;
     }
 
-    throw new TriadError("No teams found for this user", TriadErrorKind.NotFound);
+    throw new TriadError(
+      "No teams found for this user",
+      TriadErrorKind.NotFound,
+    );
   } catch (error) {
     logger.error("Error getting default team ID:", error);
     throw new TriadError(
@@ -232,7 +235,10 @@ async function handleListVercelProjects(): Promise<VercelProject[]> {
     const settings = readSettings();
     const accessToken = settings.vercelAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with Vercel.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with Vercel.",
+        TriadErrorKind.Auth,
+      );
     }
 
     const response = await getVercelProjects(accessToken);
@@ -436,7 +442,10 @@ async function handleConnectToExistingProject(
     const settings = readSettings();
     const accessToken = settings.vercelAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with Vercel.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with Vercel.",
+        TriadErrorKind.Auth,
+      );
     }
 
     logger.info(
@@ -490,7 +499,10 @@ async function handleGetVercelDeployments(
     const settings = readSettings();
     const accessToken = settings.vercelAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with Vercel.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with Vercel.",
+        TriadErrorKind.Auth,
+      );
     }
 
     const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });

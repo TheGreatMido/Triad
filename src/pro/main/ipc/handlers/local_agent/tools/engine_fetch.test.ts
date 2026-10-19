@@ -64,9 +64,13 @@ describe("engineFetch", () => {
       });
     });
 
-    const request = engineFetch({ triadRequestId: "request-2" }, "/tools/test", {
-      signal: controller.signal,
-    });
+    const request = engineFetch(
+      { triadRequestId: "request-2" },
+      "/tools/test",
+      {
+        signal: controller.signal,
+      },
+    );
     const rejection = request.catch((error) => {
       expect(error).toBeInstanceOf(TriadError);
       expect(error).not.toBeInstanceOf(EngineFetchTimeoutError);
@@ -246,9 +250,13 @@ describe("engineFetch", () => {
       });
     });
 
-    const request = engineFetch({ triadRequestId: "request-5" }, "/tools/test", {
-      signal: controller.signal,
-    });
+    const request = engineFetch(
+      { triadRequestId: "request-5" },
+      "/tools/test",
+      {
+        signal: controller.signal,
+      },
+    );
     const rejection = expect(request).rejects.toMatchObject({
       kind: TriadErrorKind.UserCancelled,
     });

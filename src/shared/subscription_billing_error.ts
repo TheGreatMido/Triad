@@ -24,7 +24,9 @@ export class SubscriptionBillingError extends TriadError {
   constructor(readonly code: SubscriptionBillingErrorCode) {
     super(
       SUBSCRIPTION_BILLING_ERRORS[code].message,
-      code === "KEY_REJECTED" ? TriadErrorKind.Auth : TriadErrorKind.Precondition,
+      code === "KEY_REJECTED"
+        ? TriadErrorKind.Auth
+        : TriadErrorKind.Precondition,
     );
   }
 

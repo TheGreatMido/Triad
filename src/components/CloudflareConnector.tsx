@@ -291,8 +291,8 @@ function NitroConversionOffer({
   return (
     <div className="mt-3 space-y-2" data-testid="cloudflare-nitro-offer">
       <p>
-        This is a Vite app, so Triad can convert it into a Nitro app to deploy it
-        to Cloudflare; the app will keep working as it does now.
+        This is a Vite app, so Triad can convert it into a Nitro app to deploy
+        it to Cloudflare; the app will keep working as it does now.
       </p>
       <div className="flex items-center gap-2">
         <RecheckButton onCheck={onRecheck} />

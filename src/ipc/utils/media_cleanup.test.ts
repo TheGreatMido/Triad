@@ -240,7 +240,11 @@ describe("cleanupOldMediaFiles", () => {
     fsMocks.stat.mockResolvedValue({ isFile: () => true, mtimeMs: oldMtimeMs });
     fsMocks.unlink.mockResolvedValue(undefined);
     mediaPathMocks.pruneAttachmentManifest.mockRejectedValue(pruneError);
-    const mediaDir = path.join("/home/user/triad-apps", "my-app", ".triad/media");
+    const mediaDir = path.join(
+      "/home/user/triad-apps",
+      "my-app",
+      ".triad/media",
+    );
 
     await cleanupOldMediaFiles();
 

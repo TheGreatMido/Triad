@@ -5250,7 +5250,10 @@ describe("handleLocalAgentStream", () => {
           yield { type: "text-delta", text: "Partial response" };
           abortController.abort();
           // This will not be processed due to abort
-          throw new TriadError("Simulated abort error", TriadErrorKind.Internal);
+          throw new TriadError(
+            "Simulated abort error",
+            TriadErrorKind.Internal,
+          );
         })(),
         response: Promise.resolve({ messages: [] }),
       };

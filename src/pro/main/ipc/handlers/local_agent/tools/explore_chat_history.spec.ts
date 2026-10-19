@@ -66,7 +66,9 @@ describe("exploreChatHistoryTool contract", () => {
       exploreChatHistoryTool.isEnabled!(makeAgentContext({ isTriadPro: true })),
     ).toBe(true);
     expect(
-      exploreChatHistoryTool.isEnabled!(makeAgentContext({ isTriadPro: false })),
+      exploreChatHistoryTool.isEnabled!(
+        makeAgentContext({ isTriadPro: false }),
+      ),
     ).toBe(false);
   });
 });

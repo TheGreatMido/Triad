@@ -206,7 +206,9 @@ describe("GitHub connector actions (integration)", () => {
     ].join("\n");
     const runSpy = vi
       .spyOn(githubOpsService, "run")
-      .mockRejectedValueOnce(new TriadError(pushError, TriadErrorKind.Conflict));
+      .mockRejectedValueOnce(
+        new TriadError(pushError, TriadErrorKind.Conflict),
+      );
 
     fireEvent.click(
       within(connectedRepo).getByRole("button", { name: "Sync to GitHub" }),

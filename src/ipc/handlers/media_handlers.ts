@@ -131,7 +131,10 @@ function assertSafeBaseName(baseName: string): string {
   const trimmed = baseName.trim();
 
   if (!trimmed) {
-    throw new TriadError("New image name is required", TriadErrorKind.Validation);
+    throw new TriadError(
+      "New image name is required",
+      TriadErrorKind.Validation,
+    );
   }
 
   if (

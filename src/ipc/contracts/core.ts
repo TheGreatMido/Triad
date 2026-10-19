@@ -6,7 +6,11 @@ import {
   type InvocationRef,
   type InvocationClaim,
 } from "../../state_machines/invocation_ref";
-import { TriadError, TriadErrorKind, isTriadError } from "../../errors/triad_error";
+import {
+  TriadError,
+  TriadErrorKind,
+  isTriadError,
+} from "../../errors/triad_error";
 import type { QueryInvalidationScope } from "../../window_infrastructure/types";
 
 // =============================================================================

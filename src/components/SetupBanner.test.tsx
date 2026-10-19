@@ -58,7 +58,6 @@ vi.mock("@/hooks/useSettings", () => ({
         },
   }),
 }));
-vi.mock("./ProBanner", () => ({ SetupTriadProButton: () => null }));
 vi.mock("@/ipc/types", () => ({
   ipc: {
     settings: {

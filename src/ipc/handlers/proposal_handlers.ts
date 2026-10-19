@@ -177,7 +177,8 @@ const getProposalHandler = async (
           getTriadSearchReplaceTags(messageContent);
         const proposalRenameFiles = getTriadRenameTags(messageContent);
         const proposalDeleteFiles = getTriadDeleteTags(messageContent);
-        const proposalExecuteSqlQueries = getTriadExecuteSqlTags(messageContent);
+        const proposalExecuteSqlQueries =
+          getTriadExecuteSqlTags(messageContent);
         const packagesAdded = getTriadAddDependencyTags(messageContent);
 
         const filesChanged = [

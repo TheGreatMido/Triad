@@ -2177,7 +2177,10 @@ async function getThread(threadId: string) {
     where: eq(agentThreads.id, threadId),
   });
   if (!thread)
-    throw new TriadError("Sub-agent thread not found.", TriadErrorKind.NotFound);
+    throw new TriadError(
+      "Sub-agent thread not found.",
+      TriadErrorKind.NotFound,
+    );
   return thread;
 }
 
@@ -2186,7 +2189,10 @@ async function getOwnedThread(chatId: number, threadId: string) {
     where: and(eq(agentThreads.id, threadId), eq(agentThreads.chatId, chatId)),
   });
   if (!thread)
-    throw new TriadError("Sub-agent thread not found.", TriadErrorKind.NotFound);
+    throw new TriadError(
+      "Sub-agent thread not found.",
+      TriadErrorKind.NotFound,
+    );
   return thread;
 }
 

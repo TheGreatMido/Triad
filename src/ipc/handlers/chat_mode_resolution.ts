@@ -21,7 +21,10 @@ export function assertChatModeCompatibleWithModel(
   chatMode: ChatMode,
 ): void {
   if (isFreeProBuildModeCombination(settings.selectedModel, chatMode)) {
-    throw new TriadError(FREE_PRO_BUILD_MODE_ERROR, TriadErrorKind.Precondition);
+    throw new TriadError(
+      FREE_PRO_BUILD_MODE_ERROR,
+      TriadErrorKind.Precondition,
+    );
   }
 }
 

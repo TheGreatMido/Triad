@@ -82,9 +82,12 @@ function renderCard() {
     return <Provider store={store}>{children}</Provider>;
   }
 
-  return render(<TriadAddIntegration>Connect a database.</TriadAddIntegration>, {
-    wrapper: Wrapper,
-  });
+  return render(
+    <TriadAddIntegration>Connect a database.</TriadAddIntegration>,
+    {
+      wrapper: Wrapper,
+    },
+  );
 }
 
 describe("TriadAddIntegration", () => {

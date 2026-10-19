@@ -285,7 +285,8 @@ Final words.`;
   });
 
   it("handles a closing-tag that doesn't match the open tag as content", () => {
-    const content = '<triad-write path="a.ts">foo</triad-edit>still</triad-write>';
+    const content =
+      '<triad-write path="a.ts">foo</triad-edit>still</triad-write>';
     const { blocks } = parseFullMessage(content);
     expect(blocks).toHaveLength(1);
     expect(blocks[0]).toMatchObject({

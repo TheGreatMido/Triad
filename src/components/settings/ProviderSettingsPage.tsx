@@ -243,7 +243,8 @@ export function ProviderSettingsPage({ provider }: ProviderSettingsPageProps) {
 
       const isFirstProviderSetup = !isAnyProviderSetup();
       // Check if this is the first time user is setting up Triad Pro
-      const isNewTriadProSetup = isTriad && settings && !hasTriadProKey(settings);
+      const isNewTriadProSetup =
+        isTriad && settings && !hasTriadProKey(settings);
 
       const settingsUpdate: Partial<UserSettings> = {
         providerSettings: {

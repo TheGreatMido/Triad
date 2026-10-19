@@ -1981,9 +1981,9 @@ export function ModelPicker() {
                   Unlock {unlockTarget?.model.displayName} with Triad Pro
                 </DialogTitle>
                 <DialogDescription>
-                  Triad Pro gives you {unlockTarget?.model.displayName} and every
-                  other leading AI model with one subscription — no API keys
-                  needed.
+                  Triad Pro gives you {unlockTarget?.model.displayName} and
+                  every other leading AI model with one subscription — no API
+                  keys needed.
                 </DialogDescription>
               </DialogHeader>
               <div className="flex flex-col gap-3">

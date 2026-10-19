@@ -214,7 +214,10 @@ export function registerAppUpgradeHandlers() {
       { appId, upgradeId }: { appId: number; upgradeId: string },
     ) => {
       if (!upgradeId) {
-        throw new TriadError("upgradeId is required", TriadErrorKind.Validation);
+        throw new TriadError(
+          "upgradeId is required",
+          TriadErrorKind.Validation,
+        );
       }
 
       const app = await getApp(appId);

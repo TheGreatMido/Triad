@@ -1811,7 +1811,10 @@ export async function ensurePlaywrightBootstrap({
       testProcessTimingStatus,
     );
     if (installDep.aborted) {
-      throw new TriadError("Test setup cancelled.", TriadErrorKind.Precondition);
+      throw new TriadError(
+        "Test setup cancelled.",
+        TriadErrorKind.Precondition,
+      );
     }
     if (installDep.code !== 0) {
       throw new TriadError(
@@ -1907,7 +1910,10 @@ export async function ensurePlaywrightBootstrap({
       testProcessTimingStatus,
     );
     if (installBrowser.aborted) {
-      throw new TriadError("Test setup cancelled.", TriadErrorKind.Precondition);
+      throw new TriadError(
+        "Test setup cancelled.",
+        TriadErrorKind.Precondition,
+      );
     }
     if (installBrowser.code !== 0) {
       throw new TriadError(

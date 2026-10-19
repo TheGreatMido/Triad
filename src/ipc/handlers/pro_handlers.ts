@@ -100,7 +100,10 @@ export function parseBillingActionUrl(value: string) {
   try {
     url = new URL(value);
   } catch {
-    throw new TriadError("Invalid billing action URL", TriadErrorKind.Validation);
+    throw new TriadError(
+      "Invalid billing action URL",
+      TriadErrorKind.Validation,
+    );
   }
   if (
     url.protocol !== "https:" ||
@@ -109,7 +112,10 @@ export function parseBillingActionUrl(value: string) {
     url.password !== "" ||
     url.port !== ""
   ) {
-    throw new TriadError("Invalid billing action URL", TriadErrorKind.Validation);
+    throw new TriadError(
+      "Invalid billing action URL",
+      TriadErrorKind.Validation,
+    );
   }
   return url.toString();
 }

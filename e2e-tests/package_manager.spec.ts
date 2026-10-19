@@ -233,7 +233,8 @@ async function restorePackageManagerCache() {
   if (originalTestInstallPnpmVersion === undefined) {
     delete process.env.TRIAD_TEST_INSTALL_PNPM_VERSION;
   } else {
-    process.env.TRIAD_TEST_INSTALL_PNPM_VERSION = originalTestInstallPnpmVersion;
+    process.env.TRIAD_TEST_INSTALL_PNPM_VERSION =
+      originalTestInstallPnpmVersion;
   }
 
   if (originalDefaultApproveBuildsUrl === undefined) {

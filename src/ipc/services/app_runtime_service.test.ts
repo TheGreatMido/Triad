@@ -1765,7 +1765,9 @@ describe("executeApp", () => {
   it("surfaces a proxy port-exhaustion error to the renderer", async () => {
     const terminate = vi.fn();
     startProxyMock.mockImplementation(async (_originalUrl, opts) => {
-      opts.onError?.(new TriadError("all ports in use", TriadErrorKind.Conflict));
+      opts.onError?.(
+        new TriadError("all ports in use", TriadErrorKind.Conflict),
+      );
       return { terminate };
     });
     runningApps.set(42, {

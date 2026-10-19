@@ -42,7 +42,10 @@ export const TriadCopy: React.FC<TriadCopyProps> = ({ children, node }) => {
             <TriadStateIndicator state="pending" pendingLabel="Copying..." />
           )}
           {state === "aborted" && (
-            <TriadStateIndicator state="aborted" abortedLabel="Did not finish" />
+            <TriadStateIndicator
+              state="aborted"
+              abortedLabel="Did not finish"
+            />
           )}
           {state === "finished" && (
             <TriadStateIndicator state="finished" finishedLabel="Copied" />

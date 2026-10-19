@@ -339,7 +339,11 @@ function renderClosedBlock(
     }
     // Hide the standalone result only when its call is on screen to absorb it;
     // an unmatched result still renders on its own.
-    if (callId && block.tag === "triad-mcp-tool-result" && callIds.has(callId)) {
+    if (
+      callId &&
+      block.tag === "triad-mcp-tool-result" &&
+      callIds.has(callId)
+    ) {
       return null;
     }
   }

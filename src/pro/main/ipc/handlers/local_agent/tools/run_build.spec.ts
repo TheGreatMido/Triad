@@ -662,7 +662,9 @@ describe("run_build", () => {
   it.runIf(process.platform !== "win32")(
     "uses Dirent metadata instead of serial lstat calls on POSIX",
     async () => {
-      const root = await fs.mkdtemp(path.join(os.tmpdir(), "triad-build-test-"));
+      const root = await fs.mkdtemp(
+        path.join(os.tmpdir(), "triad-build-test-"),
+      );
       temporaryDirectories.push(root);
       const sourceRoot = path.join(root, "app");
       const snapshotRoot = path.join(root, "snapshot");

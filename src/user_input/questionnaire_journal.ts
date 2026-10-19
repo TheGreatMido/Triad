@@ -33,7 +33,10 @@ const receiptSchema = z.object({
 const directory = () => path.join(getUserDataPath(), "questionnaire-receipts");
 function chatDirectory(chatId: number) {
   if (!Number.isSafeInteger(chatId) || chatId <= 0)
-    throw new TriadError("Invalid questionnaire chat", TriadErrorKind.Validation);
+    throw new TriadError(
+      "Invalid questionnaire chat",
+      TriadErrorKind.Validation,
+    );
   return path.join(directory(), String(chatId));
 }
 function file(chatId: number, requestId: string) {

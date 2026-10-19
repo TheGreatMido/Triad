@@ -174,9 +174,11 @@ testSkipIfWindows(
     // Close the card without generating anything. The tool is parked on it, so
     // this resumes the turn, which says its piece and ends — no test file, and
     // nothing left to wait for.
-    await expect(po.page.getByTestId("triad-test-assertions-card")).toBeVisible({
-      timeout: Timeout.LONG,
-    });
+    await expect(po.page.getByTestId("triad-test-assertions-card")).toBeVisible(
+      {
+        timeout: Timeout.LONG,
+      },
+    );
     await po.page.getByTestId("triad-test-assertions-discard-button").click();
     await expect(
       po.page.getByTestId("triad-test-assertions-discarded-note"),

@@ -32,7 +32,9 @@ export function ClaudeCodeToolCard({ content }: { content: string }) {
       );
     case "list":
       return (
-        <TriadListFiles node={{ properties: { ...card, directory: card.path } }}>
+        <TriadListFiles
+          node={{ properties: { ...card, directory: card.path } }}
+        >
           {card.body}
         </TriadListFiles>
       );

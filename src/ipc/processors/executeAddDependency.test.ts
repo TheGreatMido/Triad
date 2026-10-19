@@ -386,7 +386,8 @@ describe("executeAddDependency", () => {
       packages: ["react"],
       message: {
         id: 1,
-        content: '<triad-add-dependency packages="react"></triad-add-dependency>',
+        content:
+          '<triad-add-dependency packages="react"></triad-add-dependency>',
       } as any,
       appPath: "/tmp/app",
     });
@@ -443,7 +444,8 @@ describe("executeAddDependency", () => {
       packages: ["react"],
       message: {
         id: 1,
-        content: '<triad-add-dependency packages="react"></triad-add-dependency>',
+        content:
+          '<triad-add-dependency packages="react"></triad-add-dependency>',
       } as any,
       appPath: "/tmp/app",
     });

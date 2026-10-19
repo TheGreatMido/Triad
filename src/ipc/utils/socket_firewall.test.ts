@@ -689,7 +689,9 @@ describe("updatePnpmAllowBuildsConfigContent", () => {
   });
 
   it("promotes tagged denials when the allow-list later includes the package", async () => {
-    const tempDir = await mkdtemp(path.join(os.tmpdir(), "triad-pnpm-promote-"));
+    const tempDir = await mkdtemp(
+      path.join(os.tmpdir(), "triad-pnpm-promote-"),
+    );
     const configPath = path.join(tempDir, "pnpm-workspace.yaml");
     const promotedAllowBuildsText = [
       "# triad-default-allow-builds-schema=v1",

@@ -132,7 +132,9 @@ it.skipIf(process.env.TRIAD_REAL_CLAUDE_SMOKE !== "1")(
 it.skipIf(process.env.TRIAD_REAL_CLAUDE_SMOKE !== "1")(
   "workflow interruption flushes authoritative usage without another tool invocation",
   async () => {
-    const directory = await mkdtemp(path.join(tmpdir(), "triad-cli-interrupt-"));
+    const directory = await mkdtemp(
+      path.join(tmpdir(), "triad-cli-interrupt-"),
+    );
     const abort = new AbortController();
     const watchdog = setTimeout(() => abort.abort(), 90_000);
     let calls = 0;

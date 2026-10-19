@@ -14,7 +14,8 @@ const { _electron: electron } = require("playwright");
       "--enable-logging",
       "--user-data-dir=/tmp/triad-e2e-tests",
     ],
-    executablePath: "../../out/triad-darwin-arm64/triad.app/Contents/MacOS/triad",
+    executablePath:
+      "../../out/triad-darwin-arm64/triad.app/Contents/MacOS/triad",
   });
   const context = await browser.context();
   await context.route("**/*", (route) => route.continue());

@@ -27,7 +27,8 @@ vi.mock("electron-log", () => ({
 describe("parseFilesFromMessage", () => {
   describe("triad-read tags", () => {
     it("should parse a single triad-read tag", () => {
-      const input = '<triad-read path="src/components/Button.tsx"></triad-read>';
+      const input =
+        '<triad-read path="src/components/Button.tsx"></triad-read>';
       const result = parseFilesFromMessage(input);
       expect(result).toEqual(["src/components/Button.tsx"]);
     });
@@ -522,7 +523,8 @@ describe("processChatMessagesWithVersionedFiles", () => {
       const chatMessages: ModelMessage[] = [
         {
           role: "assistant",
-          content: 'File here: <triad-read path="src/no-commit.ts"></triad-read>',
+          content:
+            'File here: <triad-read path="src/no-commit.ts"></triad-read>',
           // No providerOptions
         },
         {

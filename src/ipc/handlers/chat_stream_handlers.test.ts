@@ -425,7 +425,9 @@ describe("processStreamChunks", () => {
 
 describe("getTriadAddDependencyTags", () => {
   it("should return an empty array when no triad-add-dependency tags are found", () => {
-    const result = getTriadAddDependencyTags("No triad-add-dependency tags here");
+    const result = getTriadAddDependencyTags(
+      "No triad-add-dependency tags here",
+    );
     expect(result).toEqual([]);
   });
 
@@ -1519,7 +1521,9 @@ const component = <Component />;
   it("should handle malformed triad tags gracefully", () => {
     const text = `Before <triad-write path="file.js">unclosed tag After`;
     const result = removeTriadTags(text);
-    expect(result).toBe('Before <triad-write path="file.js">unclosed tag After');
+    expect(result).toBe(
+      'Before <triad-write path="file.js">unclosed tag After',
+    );
   });
 
   it("should handle triad tags with special characters in content", () => {

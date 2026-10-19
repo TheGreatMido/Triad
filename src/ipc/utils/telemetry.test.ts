@@ -136,7 +136,9 @@ describe("shouldFilterTelemetryException", () => {
       ),
     ).toBe(false);
     expect(
-      shouldFilterTelemetryException(new TriadError("?", TriadErrorKind.Unknown)),
+      shouldFilterTelemetryException(
+        new TriadError("?", TriadErrorKind.Unknown),
+      ),
     ).toBe(false);
   });
 });

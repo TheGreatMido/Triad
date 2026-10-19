@@ -47,7 +47,8 @@ describe("sub-agent activity persistence", () => {
           toolCallId: "call-grep",
           toolName: "grep",
           status: "completed",
-          presentationXml: '<triad-grep query="auth">src/auth.ts:1</triad-grep>',
+          presentationXml:
+            '<triad-grep query="auth">src/auth.ts:1</triad-grep>',
           inputJson: { query: "auth" },
           outputText: "src/auth.ts:1:export function authenticate()",
           completedAt: new Date(),

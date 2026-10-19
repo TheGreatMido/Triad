@@ -543,7 +543,10 @@ export function registerDebugHandlers() {
     const image = await win.capturePage();
     // Validate image
     if (!image || image.isEmpty()) {
-      throw new TriadError(SCREENSHOT_ERRORS.emptyImage, TriadErrorKind.External);
+      throw new TriadError(
+        SCREENSHOT_ERRORS.emptyImage,
+        TriadErrorKind.External,
+      );
     }
     // Held here, not written to the clipboard: the report uploads it when it
     // is filed, and only falls back to the clipboard if that fails. Writing

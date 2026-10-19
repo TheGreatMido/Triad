@@ -331,7 +331,9 @@ testSetup.describe("Setup Flow", () => {
         timeout: Timeout.EXTRA_LONG,
       });
       await expect(po.page.getByRole("dialog")).not.toBeVisible();
-      await expect(po.page.getByText("Welcome to Triad Pro!")).not.toBeVisible();
+      await expect(
+        po.page.getByText("Welcome to Triad Pro!"),
+      ).not.toBeVisible();
       await expectSelectedApp(po);
       await expectLocalAgentMode(po, "Agent");
     },

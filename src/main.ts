@@ -903,7 +903,7 @@ const createWindow = ({
       // transparent: true,
     },
     icon: path.join(app.getAppPath(), "assets/icon/logo.png"),
-    // backgroundColor: "#00000001",
+    backgroundColor: "#0d0d0f",
     // frame: false,
   });
   mainWindow = browserWindow;

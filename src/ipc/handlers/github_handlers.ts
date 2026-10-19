@@ -528,7 +528,10 @@ async function handleListGithubRepos(): Promise<
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     // Fetch user's repositories
@@ -572,7 +575,10 @@ async function handleGetRepoBranches(
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     // Fetch repository branches
@@ -774,7 +780,10 @@ export async function handleConnectToExistingRepo(
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     // Verify the repository exists and user has access
@@ -997,7 +1006,10 @@ async function handleListCollaborators(
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
@@ -1045,7 +1057,10 @@ async function handleInviteCollaborator(
     // Validate username
     const trimmedUsername = username.trim();
     if (!trimmedUsername) {
-      throw new TriadError("Username cannot be empty.", TriadErrorKind.External);
+      throw new TriadError(
+        "Username cannot be empty.",
+        TriadErrorKind.External,
+      );
     }
     if (trimmedUsername.length > 39) {
       throw new TriadError(
@@ -1072,7 +1087,10 @@ async function handleInviteCollaborator(
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
@@ -1120,7 +1138,10 @@ async function handleRemoveCollaborator(
     const settings = readSettings();
     const accessToken = settings.githubAccessToken?.value;
     if (!accessToken) {
-      throw new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth);
+      throw new TriadError(
+        "Not authenticated with GitHub.",
+        TriadErrorKind.Auth,
+      );
     }
 
     const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });

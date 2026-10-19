@@ -135,7 +135,14 @@ export const SETTINGS_SEARCH_INDEX: SearchableSettingItem[] = [
     label: "Customize Apps Folder",
     description:
       "Set the top-level folder that Triad will store new applications in",
-    keywords: ["customize", "apps", "path", "folder", "directory", "triad-apps"],
+    keywords: [
+      "customize",
+      "apps",
+      "path",
+      "folder",
+      "directory",
+      "triad-apps",
+    ],
     sectionId: SECTION_IDS.general,
     sectionLabel: "General",
   },

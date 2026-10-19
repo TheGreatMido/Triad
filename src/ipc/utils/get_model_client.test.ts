@@ -528,7 +528,9 @@ describe("getModelClient", () => {
       { provider: "openai", name: "gpt-6-luna" },
       getAuxiliarySettings(settings),
     );
-    expect((result.modelClient.model as any).provider).toContain("triad-engine");
+    expect((result.modelClient.model as any).provider).toContain(
+      "triad-engine",
+    );
     expect(result.isEngineEnabled).toBe(true);
     expect(createCodexSubscriptionModel).not.toHaveBeenCalled();
     expect(settings.proModelUsage).toBe("api-key");
@@ -551,7 +553,9 @@ describe("getModelClient", () => {
         connection: "pro",
       },
     );
-    expect((result.modelClient.model as any).provider).toContain("triad-engine");
+    expect((result.modelClient.model as any).provider).toContain(
+      "triad-engine",
+    );
     expect(createCodexSubscriptionModel).not.toHaveBeenCalled();
   });
   test.each([

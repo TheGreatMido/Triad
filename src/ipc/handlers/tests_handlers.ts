@@ -3202,9 +3202,13 @@ async function executeAppTestsWithIsolation(
     // routes it by kind instead of counting it as unclassified.
     throw isTriadError(error)
       ? error
-      : new TriadError(finalResult.infraError!.message, TriadErrorKind.Internal, {
-          cause: error,
-        });
+      : new TriadError(
+          finalResult.infraError!.message,
+          TriadErrorKind.Internal,
+          {
+            cause: error,
+          },
+        );
   } finally {
     // Before the finished event: the renderer drops the native view as
     // soon as it sees the run go idle, and a still-standing claim would

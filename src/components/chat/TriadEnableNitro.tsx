@@ -12,7 +12,9 @@ interface TriadEnableNitroProps {
   state?: CustomTagState;
 }
 
-export const TriadEnableNitro: React.FC<TriadEnableNitroProps> = ({ state }) => {
+export const TriadEnableNitro: React.FC<TriadEnableNitroProps> = ({
+  state,
+}) => {
   const isPending = state === "pending";
   const isAborted = state === "aborted";
   const headline = isPending

@@ -27,10 +27,9 @@ interface TriadExploreChatHistoryProps {
   };
 }
 
-export const TriadExploreChatHistory: React.FC<TriadExploreChatHistoryProps> = ({
-  children,
-  node,
-}) => {
+export const TriadExploreChatHistory: React.FC<
+  TriadExploreChatHistoryProps
+> = ({ children, node }) => {
   const { t } = useTranslation("chat");
   const state = node?.properties?.state as CustomTagState;
   const inProgress = state === "pending";

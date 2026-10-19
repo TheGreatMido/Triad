@@ -127,7 +127,11 @@ test("editor commit menu commits multiple staged files at once", async ({
     encoding: "utf-8",
   }).trim();
 
-  const madeWithTriadPath = path.join("src", "components", "made-with-triad.tsx");
+  const madeWithTriadPath = path.join(
+    "src",
+    "components",
+    "made-with-triad.tsx",
+  );
   const robotsPath = path.join("public", "robots.txt");
 
   await po.previewPanel.clickTogglePreviewPanel();

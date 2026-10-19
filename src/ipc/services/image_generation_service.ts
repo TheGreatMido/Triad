@@ -245,7 +245,10 @@ export class ImageGenerationService {
     } else if (imageData.url) {
       const imageUrl = new URL(imageData.url);
       if (imageUrl.protocol !== "https:") {
-        throw new TriadError("Image URL must use HTTPS", TriadErrorKind.External);
+        throw new TriadError(
+          "Image URL must use HTTPS",
+          TriadErrorKind.External,
+        );
       }
       const downloadTimeoutSignal = AbortSignal.timeout(
         IMAGE_GENERATION_TIMEOUT_MS,

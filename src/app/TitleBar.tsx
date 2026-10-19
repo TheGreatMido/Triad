@@ -138,7 +138,9 @@ export const TitleBar = () => {
             </TooltipTrigger>
             <TooltipContent>{displayText}</TooltipContent>
           </Tooltip>
-          {isTriadPro && <TriadProButton isTriadProEnabled={isTriadProEnabled} />}
+          {isTriadPro && (
+            <TriadProButton isTriadProEnabled={isTriadProEnabled} />
+          )}
         </div>
 
         <div className="flex-1 min-w-0 overflow-hidden self-end">
