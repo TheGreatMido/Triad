@@ -250,16 +250,16 @@ export class Settings {
     await expect(this.page.getByText(/test.+2345/)).toBeVisible();
   }
 
-  async setUpDyadProvider() {
+  async setUpTriadProvider() {
     await this.page
       .locator("div")
-      .filter({ hasText: /^DyadNeeds Setup$/ })
+      .filter({ hasText: /^TriadNeeds Setup$/ })
       .nth(1)
       .click();
-    await this.page.getByRole("textbox", { name: "Set Dyad API Key" }).click();
+    await this.page.getByRole("textbox", { name: "Set Triad API Key" }).click();
     await this.page
-      .getByRole("textbox", { name: "Set Dyad API Key" })
-      .fill("testdyadkey");
+      .getByRole("textbox", { name: "Set Triad API Key" })
+      .fill("testtriadkey");
     await this.page.getByRole("button", { name: "Save Key" }).click();
   }
 }

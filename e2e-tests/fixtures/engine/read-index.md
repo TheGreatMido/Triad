@@ -1,3 +1,3 @@
 Read the index page:
-<dyad-read path="src/pages/Index.tsx"></dyad-read>
+<triad-read path="src/pages/Index.tsx"></triad-read>
 Done.

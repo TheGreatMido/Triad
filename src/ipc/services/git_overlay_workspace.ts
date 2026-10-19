@@ -4,15 +4,15 @@ import path from "node:path";
 
 import log from "electron-log/main";
 
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { runBufferedProcess } from "@/ipc/utils/buffered_process";
 import { getGitProcessEnvironment } from "@/ipc/utils/git_utils";
 
 const WINDOWS_COPY_CONCURRENCY = 32;
 const MAX_GIT_OUTPUT_BYTES = 4 * 1024 * 1024;
 const MARKER_SUFFIX = ".owner.json";
-const MARKER_SCHEMA = "dyad-git-overlay-worktree-v1";
-const LEGACY_BUILD_MARKER_SCHEMA = "dyad-build-worktree-v1";
+const MARKER_SCHEMA = "triad-git-overlay-worktree-v1";
+const LEGACY_BUILD_MARKER_SCHEMA = "triad-build-worktree-v1";
 /**
  * Roots dropped at ANY depth in the repository, and never preserved even when
  * Git tracks them.
@@ -170,7 +170,7 @@ export interface GitOverlayWorkspaceOptions {
 
 function throwIfCancelled(signal?: AbortSignal): void {
   if (signal?.aborted) {
-    throw new DyadError("Operation cancelled.", DyadErrorKind.UserCancelled);
+    throw new TriadError("Operation cancelled.", TriadErrorKind.UserCancelled);
   }
 }
 
@@ -193,7 +193,7 @@ async function runWorkspaceGit(
     captureOutputOnSuccess: !onStdout,
   });
   if (result.aborted) {
-    throw new DyadError("Operation cancelled.", DyadErrorKind.UserCancelled);
+    throw new TriadError("Operation cancelled.", TriadErrorKind.UserCancelled);
   }
   if (result.timedOut) {
     throw new Error(`Git command timed out: git ${args.join(" ")}`);
@@ -661,10 +661,10 @@ async function copyWindowsEntry({
   return [];
 }
 
-function externalLinkError(relativePath: string): DyadError {
-  return new DyadError(
+function externalLinkError(relativePath: string): TriadError {
+  return new TriadError(
     `Cannot isolate the linked path ${relativePath} because it points outside the Git repository. Replace the external link with a repository-local dependency before trying again.`,
-    DyadErrorKind.Precondition,
+    TriadErrorKind.Precondition,
   );
 }
 
@@ -798,9 +798,9 @@ export async function secureGitOverlaySymlinks(
           await fs.unlink(entry.entryPath);
           continue;
         }
-        throw new DyadError(
+        throw new TriadError(
           `Cannot isolate the linked path ${path.relative(workspaceRoot, entry.entryPath)} because its target is unavailable.`,
-          DyadErrorKind.Precondition,
+          TriadErrorKind.Precondition,
         );
       }
       if (pathIsInside(realWorkspaceRoot, realTarget)) continue;
@@ -1358,10 +1358,10 @@ export async function createGitOverlayWorkspace({
         }
       }
     }
-    if (error instanceof DyadError) throw error;
-    throw new DyadError(
+    if (error instanceof TriadError) throw error;
+    throw new TriadError(
       `Could not prepare the isolated Git workspace: ${error instanceof Error ? error.message : String(error)}`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 }

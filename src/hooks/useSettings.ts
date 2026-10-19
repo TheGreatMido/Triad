@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useRef } from "react";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { ipc } from "@/ipc/types";
-import { type UserSettings, hasDyadProKey } from "@/lib/schemas";
+import { type UserSettings, hasTriadProKey } from "@/lib/schemas";
 import {
   getInitialLoadTelemetryProperties,
   getSettingsPersonTelemetryProperties,
@@ -11,9 +11,9 @@ import { useAppVersion } from "./useAppVersion";
 import { queryKeys } from "@/lib/queryKeys";
 import { useSubscriptionAccount } from "./useSubscriptionAccount";
 
-const TELEMETRY_CONSENT_KEY = "dyadTelemetryConsent";
-const TELEMETRY_USER_ID_KEY = "dyadTelemetryUserId";
-const DYAD_PRO_STATUS_KEY = "dyadProStatus";
+const TELEMETRY_CONSENT_KEY = "triadTelemetryConsent";
+const TELEMETRY_USER_ID_KEY = "triadTelemetryUserId";
+const TRIAD_PRO_STATUS_KEY = "triadProStatus";
 
 export function isTelemetryOptedIn() {
   return window.localStorage.getItem(TELEMETRY_CONSENT_KEY) === "opted_in";
@@ -23,8 +23,8 @@ export function getTelemetryUserId(): string | null {
   return window.localStorage.getItem(TELEMETRY_USER_ID_KEY);
 }
 
-export function isDyadProUser(): boolean {
-  return window.localStorage.getItem(DYAD_PRO_STATUS_KEY) === "true";
+export function isTriadProUser(): boolean {
+  return window.localStorage.getItem(TRIAD_PRO_STATUS_KEY) === "true";
 }
 
 let initialLoadTelemetryState: "idle" | "sent" = "idle";
@@ -188,7 +188,7 @@ function processSettingsForTelemetry(settings: UserSettings) {
     window.localStorage.removeItem(TELEMETRY_USER_ID_KEY);
   }
   window.localStorage.setItem(
-    DYAD_PRO_STATUS_KEY,
-    hasDyadProKey(settings) ? "true" : "false",
+    TRIAD_PRO_STATUS_KEY,
+    hasTriadProKey(settings) ? "true" : "false",
   );
 }

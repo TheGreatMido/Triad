@@ -2,7 +2,7 @@
  * Server-dump processing for the chat-flow harness.
  *
  * The fake-LLM server writes each `[dump]`-triggered request body to a JSON
- * file and embeds `[[dyad-dump-path=<file>]]` in its streamed reply. This
+ * file and embeds `[[triad-dump-path=<file>]]` in its streamed reply. This
  * module reads that file and applies the SAME normalizations the Playwright
  * PageObject.snapshotServerDump uses, so migrated payload snapshots stay
  * deterministic and comparable.
@@ -36,21 +36,21 @@ function isIgnoredSnapshotFile(filePath: string | undefined): boolean {
   );
 }
 
-function removeIgnoredDyadFileBlocks(text: string): string {
+function removeIgnoredTriadFileBlocks(text: string): string {
   return text
     .replace(
-      /\n?<dyad-file path="\.gitattributes">[\s\S]*?<\/dyad-file>\n*/g,
+      /\n?<triad-file path="\.gitattributes">[\s\S]*?<\/triad-file>\n*/g,
       "",
     )
     .replace(
-      /This is my codebase\.\s+(<dyad-file)/g,
+      /This is my codebase\.\s+(<triad-file)/g,
       "This is my codebase. $1",
     );
 }
 
 function sanitizeContentForSnapshot(content: unknown): unknown {
   if (typeof content === "string") {
-    return removeIgnoredDyadFileBlocks(content);
+    return removeIgnoredTriadFileBlocks(content);
   }
   if (Array.isArray(content)) {
     return content.map((part) => {
@@ -62,7 +62,7 @@ function sanitizeContentForSnapshot(content: unknown): unknown {
       ) {
         return {
           ...part,
-          text: removeIgnoredDyadFileBlocks((part as { text: string }).text),
+          text: removeIgnoredTriadFileBlocks((part as { text: string }).text),
         };
       }
       return part;
@@ -87,14 +87,14 @@ function removeIgnoredSnapshotFilesFromDump(dump: any): void {
     }
   }
 
-  if (Array.isArray(body.dyad_options?.files)) {
-    body.dyad_options.files = body.dyad_options.files.filter(
+  if (Array.isArray(body.triad_options?.files)) {
+    body.triad_options.files = body.triad_options.files.filter(
       (file: any) => !isIgnoredSnapshotFile(file.path),
     );
   }
 
-  if (Array.isArray(body.dyad_options?.mentioned_apps)) {
-    for (const mentionedApp of body.dyad_options.mentioned_apps) {
+  if (Array.isArray(body.triad_options?.mentioned_apps)) {
+    for (const mentionedApp of body.triad_options.mentioned_apps) {
       if (Array.isArray(mentionedApp.files)) {
         mentionedApp.files = mentionedApp.files.filter(
           (file: any) => !isIgnoredSnapshotFile(file.path),
@@ -103,7 +103,7 @@ function removeIgnoredSnapshotFilesFromDump(dump: any): void {
     }
   }
 
-  const vf = body.dyad_options?.versioned_files;
+  const vf = body.triad_options?.versioned_files;
   if (!vf) {
     return;
   }
@@ -233,19 +233,19 @@ export interface ServerDumpResult {
   dumpPath: string;
 }
 
-/** Extract every `[[dyad-dump-path=...]]` path from message text, in order. */
+/** Extract every `[[triad-dump-path=...]]` path from message text, in order. */
 export function extractDumpPaths(text: string): string[] {
-  const matches = text.match(/\[\[dyad-dump-path=([^\]]+)\]\]/g) ?? [];
+  const matches = text.match(/\[\[triad-dump-path=([^\]]+)\]\]/g) ?? [];
   return matches
-    .map((m) => m.match(/\[\[dyad-dump-path=([^\]]+)\]\]/)?.[1])
+    .map((m) => m.match(/\[\[triad-dump-path=([^\]]+)\]\]/)?.[1])
     .filter((p): p is string => Boolean(p));
 }
 
 function scrubDumpFileContent(raw: string): string {
   return raw
-    .replaceAll(/\[\[dyad-dump-path=([^\]]+)\]\]/g, "[[dyad-dump-path=*]]")
+    .replaceAll(/\[\[triad-dump-path=([^\]]+)\]\]/g, "[[triad-dump-path=*]]")
     .replaceAll(
-      /\.dyad[\\/]+chats[\\/]+\d+[\\/]+compaction-[^\s"\\]+\.md/g,
+      /\.triad[\\/]+chats[\\/]+\d+[\\/]+compaction-[^\s"\\]+\.md/g,
       "[[compaction-backup-path]]",
     );
 }

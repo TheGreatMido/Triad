@@ -12,12 +12,12 @@ import {
 } from "@modelcontextprotocol/sdk/types.js";
 import { StreamableHTTPServerTransport } from "@modelcontextprotocol/sdk/server/streamableHttp.js";
 import { asSchema, type ToolSet } from "ai";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const MAX_CANCELLATION_REASON_LENGTH = 200;
 
-/** Transport only. Tool callbacks are the same guarded callbacks used by Dyad. */
-export async function createDyadToolBridge(options: {
+/** Transport only. Tool callbacks are the same guarded callbacks used by Triad. */
+export async function createTriadToolBridge(options: {
   tools: ToolSet;
   signal: AbortSignal;
   /**
@@ -53,11 +53,11 @@ export async function createDyadToolBridge(options: {
         : reason instanceof Error
           ? reason.message.slice(0, MAX_CANCELLATION_REASON_LENGTH)
           : "";
-    return new DyadError(
+    return new TriadError(
       detail
         ? `Claude Code stopped waiting for this tool call: ${detail}`
         : "Claude Code stopped waiting for this tool call.",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   };
   const declarations = await Promise.all(
@@ -84,7 +84,7 @@ export async function createDyadToolBridge(options: {
       return;
     }
     const server = new Server(
-      { name: "dyad", version: "1.0.0" },
+      { name: "triad", version: "1.0.0" },
       { capabilities: { tools: {} } },
     );
     servers.add(server);
@@ -141,7 +141,7 @@ export async function createDyadToolBridge(options: {
                   params: {
                     progressToken,
                     progress: ++progress,
-                    message: "Waiting for Dyad tool completion",
+                    message: "Waiting for Triad tool completion",
                   },
                 })
                 .catch(() => {});
@@ -180,14 +180,14 @@ export async function createDyadToolBridge(options: {
   try {
     const address = http.address();
     if (!address || typeof address === "string")
-      throw new DyadError("Missing MCP listener", DyadErrorKind.External);
-    directory = await mkdtemp(path.join(tmpdir(), "dyad-tools-"));
+      throw new TriadError("Missing MCP listener", TriadErrorKind.External);
+    directory = await mkdtemp(path.join(tmpdir(), "triad-tools-"));
     configPath = path.join(directory, "mcp.json");
     await writeFile(
       configPath,
       JSON.stringify({
         mcpServers: {
-          dyad: {
+          triad: {
             type: "http",
             url: `http://127.0.0.1:${address.port}/mcp`,
             headers: { Authorization: `Bearer ${token}` },
@@ -203,7 +203,7 @@ export async function createDyadToolBridge(options: {
   }
   return {
     configPath,
-    names: declarations.map((tool) => `mcp__dyad__${tool.name}`),
+    names: declarations.map((tool) => `mcp__triad__${tool.name}`),
     async close() {
       closing.abort();
       http.close();

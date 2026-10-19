@@ -15,7 +15,7 @@ const {
 } = vi.hoisted(() => ({
   mockSafeSend: vi.fn(),
   mockStorePreCompactionMessages: vi.fn(
-    async () => ".dyad/chats/1/compaction-test.md",
+    async () => ".triad/chats/1/compaction-test.md",
   ),
   mockStreamText: vi.fn(),
   mockGetModelClient: vi.fn(async () => ({
@@ -58,7 +58,7 @@ vi.mock("@/ipc/utils/findLanguageModel", () => ({
 }));
 
 vi.mock("@/ipc/utils/provider_options", () => ({
-  DYAD_INTERNAL_REQUEST_ID_HEADER: "x-dyad-request-id",
+  TRIAD_INTERNAL_REQUEST_ID_HEADER: "x-triad-request-id",
   getAiHeaders: () => ({}),
   getProviderOptions: () => ({}),
 }));
@@ -245,19 +245,19 @@ describe("performCompaction", () => {
     expect(result).toMatchObject({
       success: true,
       summary: "Complete summary",
-      backupPath: ".dyad/chats/1/compaction-test.md",
+      backupPath: ".triad/chats/1/compaction-test.md",
     });
     await expect(loadSummaryMessages()).resolves.toHaveLength(1);
     await expect(loadChat()).resolves.toMatchObject({
       pendingCompaction: false,
-      compactionBackupPath: ".dyad/chats/1/compaction-test.md",
+      compactionBackupPath: ".triad/chats/1/compaction-test.md",
     });
     expect(mockSafeSend).toHaveBeenCalledWith(
       expect.anything(),
       "chat:compaction:complete",
       {
         chatId,
-        backupPath: ".dyad/chats/1/compaction-test.md",
+        backupPath: ".triad/chats/1/compaction-test.md",
       },
     );
   });
@@ -301,11 +301,11 @@ describe("performCompaction", () => {
   it("uses engine-backed Luna for Pro BYO compaction without an OpenAI key", async () => {
     const accepted = {
       selectedModel: { provider: "anthropic", name: "test-model" },
-      enableDyadPro: true,
+      enableTriadPro: true,
       proModelUsage: "api-key",
       selectedChatMode: "local-agent",
       providerSettings: {
-        auto: { apiKey: { value: "dyad-key" } },
+        auto: { apiKey: { value: "triad-key" } },
         anthropic: { apiKey: { value: "anthropic-key" } },
       },
     } as unknown as import("@/lib/schemas").UserSettings;
@@ -329,11 +329,11 @@ describe("performCompaction", () => {
     );
   });
 
-  it("pins the benchmarked compaction model for Dyad Pro users", async () => {
+  it("pins the benchmarked compaction model for Triad Pro users", async () => {
     settingsState.current = {
       selectedModel: { provider: "anthropic", name: "test-model" },
-      enableDyadPro: true,
-      providerSettings: { auto: { apiKey: { value: "dyad-pro-key" } } },
+      enableTriadPro: true,
+      providerSettings: { auto: { apiKey: { value: "triad-pro-key" } } },
     };
     mockStreamText.mockReturnValue({
       textStream: textStream(["Complete summary"]),
@@ -354,9 +354,9 @@ describe("performCompaction", () => {
         effortLevel: "high",
       },
       {
-        enableDyadPro: true,
+        enableTriadPro: true,
         selectedChatMode: "local-agent",
-        providerSettings: { auto: { apiKey: { value: "dyad-pro-key" } } },
+        providerSettings: { auto: { apiKey: { value: "triad-pro-key" } } },
         selectedModel: {
           provider: "openai",
           name: SMALL_MODEL_NAME,
@@ -376,7 +376,7 @@ describe("performCompaction", () => {
     async (selectedChatMode) => {
       const accepted = {
         selectedModel: { provider: "openai", name: "gpt-5" },
-        enableDyadPro: true,
+        enableTriadPro: true,
         selectedChatMode,
         providerSettings: { auto: { apiKey: { value: "accepted-key" } } },
       } as unknown as import("@/lib/schemas").UserSettings;
@@ -423,7 +423,7 @@ describe("performCompaction", () => {
         .where(eq(chats.id, chatId))
         .run();
       settingsState.current = {
-        enableDyadPro: false,
+        enableTriadPro: false,
         providerSettings: { openai: { apiKey: { value: "configured-key" } } },
       };
       mockStreamText.mockReturnValue({ textStream: textStream(["Summary"]) });
@@ -438,7 +438,7 @@ describe("performCompaction", () => {
       expect(result.success).toBe(true);
       expect(mockGetModelClient).toHaveBeenCalledWith(
         expect.objectContaining({ provider: "openai", name: "gpt-4o" }),
-        expect.objectContaining({ enableDyadPro: false }),
+        expect.objectContaining({ enableTriadPro: false }),
         expect.not.objectContaining({ connection: expect.anything() }),
       );
       expect((await loadChat())?.modelSelection?.connection).toBe(connection);

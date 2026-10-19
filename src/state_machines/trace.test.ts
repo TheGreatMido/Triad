@@ -224,17 +224,17 @@ describe("machine trace observer", () => {
     const machine = machineName("devtools");
     createTraceObserver<number, string, never>(machine);
 
-    expect(window.__dyadMachines?.index).toContain(machine);
-    expect(window.__dyadMachines?.dump(machine)).toEqual([]);
+    expect(window.__triadMachines?.index).toContain(machine);
+    expect(window.__triadMachines?.dump(machine)).toEqual([]);
   });
 
   it("does not expose machine devtools in production builds", async () => {
-    Reflect.deleteProperty(window, "__dyadMachines");
+    Reflect.deleteProperty(window, "__triadMachines");
     vi.stubEnv("NODE_ENV", "production");
     vi.resetModules();
     await import("./trace");
 
-    expect(window.__dyadMachines).toBeUndefined();
+    expect(window.__triadMachines).toBeUndefined();
 
     vi.unstubAllEnvs();
     vi.resetModules();

@@ -80,11 +80,11 @@ test("publishes to GitLab: connect, create a project, sync, link an existing one
   await expect(po.gitlabConnector.getSetupRepo()).toContainText("gitlabuser");
 
   const projectName = `gitlab-e2e-${Date.now()}`;
-  await po.gitlabConnector.createProject(projectName, "dyad-team");
+  await po.gitlabConnector.createProject(projectName, "triad-team");
   const connected = po.gitlabConnector.getConnectedRepo();
-  await expect(connected).toContainText(`dyad-team/${projectName}`);
+  await expect(connected).toContainText(`triad-team/${projectName}`);
   await po.gitlabConnector.expectPushEvent({
-    path: `dyad-team/${projectName}`,
+    path: `triad-team/${projectName}`,
     branch: "main",
     operation: "create",
   });
@@ -103,7 +103,7 @@ test("publishes to GitLab: connect, create a project, sync, link an existing one
   git(appPath, "commit", "-m", "Add GitLab E2E fixture");
   await po.gitlabConnector.sync();
   await po.gitlabConnector.expectPushEvent({
-    path: `dyad-team/${projectName}`,
+    path: `triad-team/${projectName}`,
     branch: "main",
     operation: "push",
   });
@@ -113,7 +113,7 @@ test("publishes to GitLab: connect, create a project, sync, link an existing one
   // entry, so read the whole config as well.
   const remoteUrl = git(appPath, "remote", "get-url", "origin");
   expect(remoteUrl).toBe(
-    `${po.gitlabConnector.instanceUrl()}/dyad-team/${projectName}.git`,
+    `${po.gitlabConnector.instanceUrl()}/triad-team/${projectName}.git`,
   );
   const gitConfig = fs.readFileSync(
     path.join(appPath, ".git", "config"),
@@ -142,7 +142,7 @@ test("publishes to GitLab: connect, create a project, sync, link an existing one
   git(appPath, "commit", "-m", "Add commit on the switched branch");
   await po.gitlabConnector.sync();
   await po.gitlabConnector.expectPushEvent({
-    path: `dyad-team/${projectName}`,
+    path: `triad-team/${projectName}`,
     branch: "feature-gitlab",
     operation: "create",
   });
@@ -150,12 +150,12 @@ test("publishes to GitLab: connect, create a project, sync, link an existing one
   // Link an existing project instead.
   await po.gitlabConnector.disconnectRepo();
   await po.gitlabConnector.connectExistingProject(
-    "dyad-team/existing-app",
+    "triad-team/existing-app",
     "main",
   );
-  await expect(connected).toContainText("dyad-team/existing-app");
+  await expect(connected).toContainText("triad-team/existing-app");
   await po.gitlabConnector.expectPushEvent({
-    path: "dyad-team/existing-app",
+    path: "triad-team/existing-app",
     branch: "main",
     operation: "create",
   });

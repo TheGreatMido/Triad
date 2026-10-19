@@ -7,8 +7,8 @@ import {
   type TestStepTiming,
 } from "./test_run_timing";
 
-export const TEST_CASE_ENDPOINT_ENV = "DYAD_TEST_CASE_ENDPOINT";
-export const TEST_CASE_TOKEN_ENV = "DYAD_TEST_CASE_TOKEN";
+export const TEST_CASE_ENDPOINT_ENV = "TRIAD_TEST_CASE_ENDPOINT";
+export const TEST_CASE_TOKEN_ENV = "TRIAD_TEST_CASE_TOKEN";
 
 /**
  * Budget for one before/after hook: tearing down the previous case's isolated

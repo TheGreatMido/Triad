@@ -15,7 +15,7 @@ import {
 } from "@/ipc/utils/stream_text_utils";
 import { getMaxTokens, getTemperature } from "@/ipc/utils/token_utils";
 import type { UserSettings } from "@/lib/schemas";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { searchChatsTool } from "./search_chats";
 import { readChatTool } from "./read_chat";
 import type { AgentContext, ToolDefinition } from "./types";
@@ -31,7 +31,7 @@ import {
 
 const logger = log.scope("explore_chat_history_subagent");
 
-// Shared with the other latency-sensitive Dyad tasks through SMALL_MODEL_NAME.
+// Shared with the other latency-sensitive Triad tasks through SMALL_MODEL_NAME.
 const SUBAGENT_MODEL = { provider: "openai", name: SMALL_MODEL_NAME } as const;
 // Max model turns. The chat-history corpus is small; benchmark runs
 // converged in well under this (mean 5 searches + 3 reads).
@@ -137,9 +137,9 @@ export async function runExploreChatHistorySubagent({
         builtinProviderId: modelInfo.modelClient.builtinProviderId,
       }),
       providerOptions: getProviderOptions({
-        dyadAppId: ctx.appId,
-        dyadRequestId: ctx.dyadRequestId,
-        dyadDisableFiles: true,
+        triadAppId: ctx.appId,
+        triadRequestId: ctx.triadRequestId,
+        triadDisableFiles: true,
         files: [],
         mentionedAppsCodebases: [],
         builtinProviderId: modelInfo.modelClient.builtinProviderId,
@@ -208,16 +208,16 @@ function assertHistoryExplorerAvailable(
   ctx: AgentContext,
 ): void {
   // Toolset exclusion is not an execution-time security boundary — re-check.
-  if (!ctx.isDyadPro || !settings.enableDyadPro) {
-    throw new DyadError(
-      "explore_chat_history requires Dyad Pro",
-      DyadErrorKind.Precondition,
+  if (!ctx.isTriadPro || !settings.enableTriadPro) {
+    throw new TriadError(
+      "explore_chat_history requires Triad Pro",
+      TriadErrorKind.Precondition,
     );
   }
   if (!settings.providerSettings?.auto?.apiKey) {
-    throw new DyadError(
-      "explore_chat_history requires a Dyad Pro auto provider API key",
-      DyadErrorKind.Precondition,
+    throw new TriadError(
+      "explore_chat_history requires a Triad Pro auto provider API key",
+      TriadErrorKind.Precondition,
     );
   }
 }

@@ -52,14 +52,14 @@ const authBootstrapToken = workerData?.authBootstrapToken;
 /* ---------- optional resources for HTML injection ---------------------- */
 
 let stacktraceJsContent = null;
-let dyadShimContent = null;
-let dyadComponentSelectorClientContent = null;
-let dyadRecorderClientContent = null;
-let dyadAuthBootstrapContent = null;
-let dyadScreenshotClientContent = null;
+let triadShimContent = null;
+let triadComponentSelectorClientContent = null;
+let triadRecorderClientContent = null;
+let triadAuthBootstrapContent = null;
+let triadScreenshotClientContent = null;
 let htmlToImageContent = null;
-let dyadVisualEditorClientContent = null;
-let dyadLogsContent = null;
+let triadVisualEditorClientContent = null;
+let triadLogsContent = null;
 
 try {
   const htmlToImagePath = path.join(
@@ -98,121 +98,121 @@ try {
 }
 
 try {
-  const dyadShimPath = path.join(__dirname, "dyad-shim.js");
-  dyadShimContent = fs.readFileSync(dyadShimPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad-shim.js loaded.");
+  const triadShimPath = path.join(__dirname, "triad-shim.js");
+  triadShimContent = fs.readFileSync(triadShimPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad-shim.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-shim.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-shim.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadComponentSelectorClientPath = path.join(
+  const triadComponentSelectorClientPath = path.join(
     __dirname,
-    "dyad-component-selector-client.js",
+    "triad-component-selector-client.js",
   );
-  dyadComponentSelectorClientContent = fs.readFileSync(
-    dyadComponentSelectorClientPath,
+  triadComponentSelectorClientContent = fs.readFileSync(
+    triadComponentSelectorClientPath,
     "utf-8",
   );
   parentPort?.postMessage(
-    "[proxy-worker] dyad-component-selector-client.js loaded.",
+    "[proxy-worker] triad-component-selector-client.js loaded.",
   );
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-component-selector-client.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-component-selector-client.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadRecorderClientPath = path.join(
+  const triadRecorderClientPath = path.join(
     __dirname,
-    "dyad-recorder-client.js",
+    "triad-recorder-client.js",
   );
-  dyadRecorderClientContent = fs.readFileSync(dyadRecorderClientPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad-recorder-client.js loaded.");
+  triadRecorderClientContent = fs.readFileSync(triadRecorderClientPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad-recorder-client.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-recorder-client.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-recorder-client.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadAuthBootstrapPath = path.join(__dirname, "dyad-auth-bootstrap.js");
-  dyadAuthBootstrapContent = fs.readFileSync(dyadAuthBootstrapPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad-auth-bootstrap.js loaded.");
+  const triadAuthBootstrapPath = path.join(__dirname, "triad-auth-bootstrap.js");
+  triadAuthBootstrapContent = fs.readFileSync(triadAuthBootstrapPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad-auth-bootstrap.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-auth-bootstrap.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-auth-bootstrap.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadScreenshotClientPath = path.join(
+  const triadScreenshotClientPath = path.join(
     __dirname,
-    "dyad-screenshot-client.js",
+    "triad-screenshot-client.js",
   );
-  dyadScreenshotClientContent = fs.readFileSync(
-    dyadScreenshotClientPath,
+  triadScreenshotClientContent = fs.readFileSync(
+    triadScreenshotClientPath,
     "utf-8",
   );
-  parentPort?.postMessage("[proxy-worker] dyad-screenshot-client.js loaded.");
+  parentPort?.postMessage("[proxy-worker] triad-screenshot-client.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-screenshot-client.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-screenshot-client.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadVisualEditorClientPath = path.join(
+  const triadVisualEditorClientPath = path.join(
     __dirname,
-    "dyad-visual-editor-client.js",
+    "triad-visual-editor-client.js",
   );
-  dyadVisualEditorClientContent = fs.readFileSync(
-    dyadVisualEditorClientPath,
+  triadVisualEditorClientContent = fs.readFileSync(
+    triadVisualEditorClientPath,
     "utf-8",
   );
   parentPort?.postMessage(
-    "[proxy-worker] dyad-visual-editor-client.js loaded.",
+    "[proxy-worker] triad-visual-editor-client.js loaded.",
   );
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-visual-editor-client.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-visual-editor-client.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadLogsPath = path.join(__dirname, "dyad_logs.js");
-  dyadLogsContent = fs.readFileSync(dyadLogsPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad_logs.js loaded.");
+  const triadLogsPath = path.join(__dirname, "triad_logs.js");
+  triadLogsContent = fs.readFileSync(triadLogsPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad_logs.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad_logs.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad_logs.js: ${error.message}`,
   );
 }
 
 // Load Service Worker files
-let dyadSwContent = null;
-let dyadSwRegisterContent = null;
+let triadSwContent = null;
+let triadSwRegisterContent = null;
 
 try {
-  const dyadSwPath = path.join(__dirname, "dyad-sw.js");
-  dyadSwContent = fs.readFileSync(dyadSwPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad-sw.js loaded.");
+  const triadSwPath = path.join(__dirname, "triad-sw.js");
+  triadSwContent = fs.readFileSync(triadSwPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad-sw.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-sw.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-sw.js: ${error.message}`,
   );
 }
 
 try {
-  const dyadSwRegisterPath = path.join(__dirname, "dyad-sw-register.js");
-  dyadSwRegisterContent = fs.readFileSync(dyadSwRegisterPath, "utf-8");
-  parentPort?.postMessage("[proxy-worker] dyad-sw-register.js loaded.");
+  const triadSwRegisterPath = path.join(__dirname, "triad-sw-register.js");
+  triadSwRegisterContent = fs.readFileSync(triadSwRegisterPath, "utf-8");
+  parentPort?.postMessage("[proxy-worker] triad-sw-register.js loaded.");
 } catch (error) {
   parentPort?.postMessage(
-    `[proxy-worker] Failed to read dyad-sw-register.js: ${error.message}`,
+    `[proxy-worker] Failed to read triad-sw-register.js: ${error.message}`,
   );
 }
 
@@ -225,8 +225,8 @@ function needsInjection(pathname) {
 
 function injectHTML(buf) {
   let txt = buf.toString("utf8");
-  // These are strings that were used since the first version of the dyad shim.
-  // If the dyad shim is used from legacy apps which came pre-baked with the shim
+  // These are strings that were used since the first version of the triad shim.
+  // If the triad shim is used from legacy apps which came pre-baked with the shim
   // as a vite plugin, then do not inject the shim twice to avoid weird behaviors.
   const legacyAppWithShim =
     txt.includes("window-error") && txt.includes("unhandled-rejection");
@@ -250,37 +250,37 @@ function injectHTML(buf) {
       );
     }
 
-    if (dyadShimContent) {
-      scripts.push(`<script>${dyadShimContent}</script>`);
+    if (triadShimContent) {
+      scripts.push(`<script>${triadShimContent}</script>`);
     } else {
       scripts.push(
-        '<script>console.warn("[proxy-worker] dyad shim was not injected.");</script>',
+        '<script>console.warn("[proxy-worker] triad shim was not injected.");</script>',
       );
     }
   }
-  if (dyadComponentSelectorClientContent) {
-    scripts.push(`<script>${dyadComponentSelectorClientContent}</script>`);
+  if (triadComponentSelectorClientContent) {
+    scripts.push(`<script>${triadComponentSelectorClientContent}</script>`);
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad component selector client was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad component selector client was not injected.");</script>',
     );
   }
-  if (dyadRecorderClientContent) {
+  if (triadRecorderClientContent) {
     scripts.push(
-      `<script data-dyad-recorder-token="${escapedProxyToken}">${dyadRecorderClientContent}</script>`,
+      `<script data-triad-recorder-token="${escapedProxyToken}">${triadRecorderClientContent}</script>`,
     );
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad recorder client was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad recorder client was not injected.");</script>',
     );
   }
-  if (dyadAuthBootstrapContent) {
+  if (triadAuthBootstrapContent) {
     scripts.push(
-      `<script data-dyad-auth-token="${escapedProxyToken}">${dyadAuthBootstrapContent}</script>`,
+      `<script data-triad-auth-token="${escapedProxyToken}">${triadAuthBootstrapContent}</script>`,
     );
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad auth bootstrap was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad auth bootstrap was not injected.");</script>',
     );
   }
   if (htmlToImageContent) {
@@ -296,32 +296,32 @@ function injectHTML(buf) {
       "[proxy-worker] WARNING: html-to-image not injected!",
     );
   }
-  if (dyadScreenshotClientContent) {
-    scripts.push(`<script>${dyadScreenshotClientContent}</script>`);
+  if (triadScreenshotClientContent) {
+    scripts.push(`<script>${triadScreenshotClientContent}</script>`);
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad screenshot client was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad screenshot client was not injected.");</script>',
     );
   }
-  if (dyadVisualEditorClientContent) {
-    scripts.push(`<script>${dyadVisualEditorClientContent}</script>`);
+  if (triadVisualEditorClientContent) {
+    scripts.push(`<script>${triadVisualEditorClientContent}</script>`);
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad visual editor client was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad visual editor client was not injected.");</script>',
     );
   }
-  if (dyadLogsContent) {
-    scripts.push(`<script>${dyadLogsContent}</script>`);
+  if (triadLogsContent) {
+    scripts.push(`<script>${triadLogsContent}</script>`);
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad_logs.js was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad_logs.js was not injected.");</script>',
     );
   }
-  if (dyadSwRegisterContent) {
-    scripts.push(`<script>${dyadSwRegisterContent}</script>`);
+  if (triadSwRegisterContent) {
+    scripts.push(`<script>${triadSwRegisterContent}</script>`);
   } else {
     scripts.push(
-      '<script>console.warn("[proxy-worker] dyad-sw-register.js was not injected.");</script>',
+      '<script>console.warn("[proxy-worker] triad-sw-register.js was not injected.");</script>',
     );
   }
   const allScripts = scripts.join("\n");
@@ -368,7 +368,7 @@ function buildTargetURL(clientReq) {
 /* ----------------------------------------------------------------------- */
 /* Cookie rewriting for the embedded preview iframe                        */
 /*                                                                         */
-/* In a packaged build the Dyad shell loads from file://, a cross-site     */
+/* In a packaged build the Triad shell loads from file://, a cross-site     */
 /* top-level ancestor to the http://localhost preview. That makes the      */
 /* request's "site for cookies" cross-site, so the browser withholds       */
 /* default Lax/Strict cookies and auth sessions fail to stick. (Dev mode   */
@@ -454,14 +454,14 @@ const server = http.createServer((clientReq, clientRes) => {
     return;
   }
   // Special handling for Service Worker file
-  if (clientReq.url === "/dyad-sw.js") {
-    if (dyadSwContent) {
+  if (clientReq.url === "/triad-sw.js") {
+    if (triadSwContent) {
       clientRes.writeHead(200, {
         "content-type": "application/javascript",
         "service-worker-allowed": "/",
         "cache-control": "no-cache",
       });
-      clientRes.end(dyadSwContent);
+      clientRes.end(triadSwContent);
       return;
     } else {
       clientRes.writeHead(404, { "content-type": "text/plain" });
@@ -547,7 +547,7 @@ const server = http.createServer((clientReq, clientRes) => {
         // Never cache an injected document. The scripts above are stamped with
         // this proxy instance's capability token, and a restart mints a new one
         // — so a cached copy carries a token the proxy no longer honors, and
-        // recorder control and `dyad-auth-login` messages sent with it are
+        // recorder control and `triad-auth-login` messages sent with it are
         // rejected with nothing on screen explaining why. `last-modified` and
         // `expires` go too: left behind they still permit heuristic freshness
         // and conditional revalidation into the same stale document.

@@ -3,12 +3,12 @@ import { resolveBuiltinModelAlias } from "../shared/remote_language_model_catalo
 import { resolveModelSelection } from "../utils/model_effort";
 import { resolveSubscriptionModel } from "./resolve_subscription_model";
 
-export const AUTO_DYAD_PRO_MODEL_ALIASES = [
-  "dyad/auto/openai",
-  "dyad/auto/anthropic",
-  "dyad/auto/google",
+export const AUTO_TRIAD_PRO_MODEL_ALIASES = [
+  "triad/auto/openai",
+  "triad/auto/anthropic",
+  "triad/auto/google",
 ] as const;
-export const AUTO_BALANCED_ALIAS = "dyad/auto/balanced";
+export const AUTO_BALANCED_ALIAS = "triad/auto/balanced";
 
 export type ResolvedAliasModel = NonNullable<
   Awaited<ReturnType<typeof resolveBuiltinModelAlias>>

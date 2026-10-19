@@ -26,13 +26,13 @@ import { Button } from "@/components/ui/button";
 export function ChatErrorBox({
   onDismiss,
   error,
-  isDyadProEnabled,
+  isTriadProEnabled,
   onStartNewChat,
   onSwitchToBuildMode,
 }: {
   onDismiss: () => void;
   error: string;
-  isDyadProEnabled: boolean;
+  isTriadProEnabled: boolean;
   onStartNewChat?: () => void;
   onSwitchToBuildMode?: () => void;
 }) {
@@ -42,10 +42,10 @@ export function ChatErrorBox({
     : error;
   const freeAgentQuotaError = parseFreeAgentQuotaError(normalizedError);
   const isFreeModelQuotaError =
-    normalizedError.includes("dyad_free_model_quota_exceeded") ||
+    normalizedError.includes("triad_free_model_quota_exceeded") ||
     normalizedError.includes("FREE_MODEL_QUOTA_EXCEEDED") ||
-    normalizedError.includes("Dyad Free has reached its daily limit.") ||
-    normalizedError.includes("Dyad Free limit");
+    normalizedError.includes("Triad Free has reached its daily limit.") ||
+    normalizedError.includes("Triad Free limit");
   const { messagesLimit, resetTime } = useFreeAgentQuota();
   const {
     messagesLimit: freeModelMessagesLimit,
@@ -82,7 +82,7 @@ export function ChatErrorBox({
             href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=free-quota-error"
             variant="primary"
           >
-            Access with Dyad Pro
+            Access with Triad Pro
           </ExternalLink>
         </span>{" "}
         or switch to another model.
@@ -93,11 +93,11 @@ export function ChatErrorBox({
   // Important, this needs to come after the "free quota tier" check
   // because it also includes this URL in the error message
   //
-  // Sometimes Dyad Pro can return rate limit errors and we do not want to
-  // show the upgrade to Dyad Pro link in that case because they are
-  // already on the Dyad Pro plan.
+  // Sometimes Triad Pro can return rate limit errors and we do not want to
+  // show the upgrade to Triad Pro link in that case because they are
+  // already on the Triad Pro plan.
   if (
-    !isDyadProEnabled &&
+    !isTriadProEnabled &&
     (error.includes("Resource has been exhausted") ||
       error.includes("https://ai.google.dev/gemini-api/docs/rate-limits") ||
       error.includes("Provider returned error"))
@@ -110,7 +110,7 @@ export function ChatErrorBox({
             href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=rate-limit-error"
             variant="primary"
           >
-            Upgrade to Dyad Pro
+            Upgrade to Triad Pro
           </ExternalLink>
 
           <ExternalLink href="https://dyad.sh/docs/help/ai-rate-limit">
@@ -121,7 +121,7 @@ export function ChatErrorBox({
     );
   }
 
-  if (isDyadProEnabled && error.includes("ExceededBudget:")) {
+  if (isTriadProEnabled && error.includes("ExceededBudget:")) {
     return (
       <BillingNotice
         onDismiss={onDismiss}
@@ -158,17 +158,17 @@ export function ChatErrorBox({
     return (
       <ChatErrorContainer onDismiss={onDismiss}>
         You have used all {messagesLimit} free Basic Agent messages for today.
-        {resetText} This message was not sent. Upgrade to Dyad Pro for unlimited
+        {resetText} This message was not sent. Upgrade to Triad Pro for unlimited
         Agent access
         {onSwitchToBuildMode
           ? ", or switch this chat to Build mode and send it again."
-          : ". To use Build mode, first choose a model other than Dyad Free, then send it again."}
+          : ". To use Build mode, first choose a model other than Triad Free, then send it again."}
         <div className="mt-2 flex flex-wrap gap-2">
           <ExternalLink
             href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=free-agent-quota-exceeded"
             variant="primary"
           >
-            Upgrade to Dyad Pro
+            Upgrade to Triad Pro
           </ExternalLink>
           {onSwitchToBuildMode && (
             <Button
@@ -199,7 +199,7 @@ export function ChatErrorBox({
     return (
       <ChatErrorContainer onDismiss={onDismiss}>
         <span>
-          You have reached the {freeModelMessagesLimit}-message Dyad Free model
+          You have reached the {freeModelMessagesLimit}-message Triad Free model
           limit.
           {resetText} Switch to paid models.{" "}
           <ExternalLink
@@ -219,17 +219,17 @@ export function ChatErrorBox({
         <ErrorMarkdown>{error}</ErrorMarkdown>
       </div>
       <div className="mt-2 space-y-2 space-x-2">
-        {!isDyadProEnabled &&
+        {!isTriadProEnabled &&
           error.includes(AI_STREAMING_ERROR_MESSAGE_PREFIX) &&
           !error.includes("TypeError: terminated") && (
             <ExternalLink
               href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=general-error"
               variant="primary"
             >
-              Upgrade to Dyad Pro
+              Upgrade to Triad Pro
             </ExternalLink>
           )}
-        {isDyadProEnabled && onStartNewChat && (
+        {isTriadProEnabled && onStartNewChat && (
           <Tooltip>
             <TooltipTrigger
               onClick={onStartNewChat}

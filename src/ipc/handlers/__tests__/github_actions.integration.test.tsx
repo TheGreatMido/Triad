@@ -27,7 +27,7 @@ import {
   type HybridChatHarness,
 } from "@/testing/hybrid_chat_harness";
 import { h } from "@/testing/hybrid.setup";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { githubOpsService } from "@/ipc/services/github_ops_service";
 
 type TestApp = {
@@ -206,7 +206,7 @@ describe("GitHub connector actions (integration)", () => {
     ].join("\n");
     const runSpy = vi
       .spyOn(githubOpsService, "run")
-      .mockRejectedValueOnce(new DyadError(pushError, DyadErrorKind.Conflict));
+      .mockRejectedValueOnce(new TriadError(pushError, TriadErrorKind.Conflict));
 
     fireEvent.click(
       within(connectedRepo).getByRole("button", { name: "Sync to GitHub" }),
@@ -231,7 +231,7 @@ describe("GitHub connector actions (integration)", () => {
     ).toBeTruthy();
 
     runSpy.mockRejectedValueOnce(
-      new DyadError("Not authenticated with GitHub.", DyadErrorKind.Auth),
+      new TriadError("Not authenticated with GitHub.", TriadErrorKind.Auth),
     );
     fireEvent.click(
       within(connectedRepo).getByRole("button", { name: "Sync to GitHub" }),

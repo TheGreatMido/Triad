@@ -1,5 +1,5 @@
 /**
- * The Cloudflare API calls Dyad makes to set up and watch Worker deployments.
+ * The Cloudflare API calls Triad makes to set up and watch Worker deployments.
  *
  * Every function takes the user's API token. Failures surface as
  * `CloudflareApiError`, which keeps Cloudflare's numeric error codes because
@@ -7,7 +7,7 @@
  */
 
 import { IS_TEST_BUILD } from "@/ipc/utils/test_utils";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import type { DeployRuleBody } from "./build_config";
 
 export function getCloudflareApiBase(): string {
@@ -56,23 +56,23 @@ export function isCloudflareAuthFailure(error: unknown): boolean {
 }
 
 /** Classifies an API failure so expected ones stay out of error telemetry. */
-export function toCloudflareDyadError(error: unknown, action: string): Error {
-  if (error instanceof DyadError) {
+export function toCloudflareTriadError(error: unknown, action: string): Error {
+  if (error instanceof TriadError) {
     return error;
   }
   if (error instanceof CloudflareApiError) {
     const kind =
       error.status === 401 || error.status === 403
-        ? DyadErrorKind.Auth
+        ? TriadErrorKind.Auth
         : error.status === 404
-          ? DyadErrorKind.NotFound
+          ? TriadErrorKind.NotFound
           : error.status === 429
-            ? DyadErrorKind.RateLimited
-            : DyadErrorKind.External;
-    return new DyadError(`${action}: ${error.message}`, kind, { cause: error });
+            ? TriadErrorKind.RateLimited
+            : TriadErrorKind.External;
+    return new TriadError(`${action}: ${error.message}`, kind, { cause: error });
   }
   const message = error instanceof Error ? error.message : String(error);
-  return new DyadError(`${action}: ${message}`, DyadErrorKind.External, {
+  return new TriadError(`${action}: ${message}`, TriadErrorKind.External, {
     cause: error,
   });
 }
@@ -382,7 +382,7 @@ export interface CloudflareWorkerDomain {
   enabled: boolean;
 }
 
-/** The custom domains attached to the Worker, which Dyad never sets itself. */
+/** The custom domains attached to the Worker, which Triad never sets itself. */
 export async function listWorkerDomains(
   token: string,
   accountId: string,
@@ -515,7 +515,7 @@ export async function ensureBuildToken(
     "POST",
     apiPath`/accounts/${accountId}/builds/tokens`,
     {
-      build_token_name: "Dyad",
+      build_token_name: "Triad",
       build_token_secret: token,
       cloudflare_token_id: tokenId,
     },

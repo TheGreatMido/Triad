@@ -8,7 +8,7 @@ import { eq, isNotNull } from "drizzle-orm";
 
 import { db } from "../../db";
 import { apps } from "../../db/schema";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { IS_TEST_BUILD } from "@/ipc/utils/test_utils";
 import { fetchWithRetry } from "@/ipc/utils/retryWithRateLimit";
 import { retryTestDatabaseCleanup } from "./test_database_cleanup_retry";
@@ -31,7 +31,7 @@ type AppRow = typeof apps.$inferSelect;
 export interface TempTestUser {
   /** The auth user's id (also persisted on the app row while live). */
   userId: string;
-  /** Login email, of the form `dyad-test+<appId>-<ts>@dyad.test`. */
+  /** Login email, of the form `triad-test+<appId>-<ts>@triad.test`. */
   email: string;
   /** Generated login password (handed to the test runner, never persisted). */
   password: string;
@@ -122,7 +122,7 @@ function isUserCreationDatabaseError(status: number, detail: string): boolean {
  * on the app row (`supabaseTestUserId`) so a crash mid-run can be reconciled on
  * next launch.
  *
- * Throws `DyadError` if the app isn't connected to a Supabase project/org.
+ * Throws `TriadError` if the app isn't connected to a Supabase project/org.
  */
 export async function createTempTestUser(
   appData: AppRow,
@@ -136,24 +136,24 @@ export async function createTempTestUser(
   const projectId = appData.supabaseProjectId;
   const organizationSlug = appData.supabaseOrganizationSlug;
   if (!projectId) {
-    throw new DyadError(
+    throw new TriadError(
       `App ${appData.id} is not connected to a Supabase project.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   if (!organizationSlug) {
-    throw new DyadError(
+    throw new TriadError(
       `App ${appData.id} is not connected to a Supabase organization.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
   const projectUrl = projectUrlFor(projectId);
-  const email = `dyad-test+${appData.id}-${Date.now()}@dyad.test`;
+  const email = `triad-test+${appData.id}-${Date.now()}@triad.test`;
   const password = crypto.randomBytes(24).toString("base64url");
 
   if (IS_TEST_BUILD) {
-    // Don't hit the network in Dyad's own E2E build (fake Supabase project).
+    // Don't hit the network in Triad's own E2E build (fake Supabase project).
     const userId = "00000000-0000-4000-8000-000000000000";
     await persistTestUserId(appData.id, userId);
     return { userId, email, password, projectUrl };
@@ -180,9 +180,9 @@ export async function createTempTestUser(
       (result) => (result ? "completed" : "failed"),
     );
     if (!priorCleanupOk) {
-      throw new DyadError(
+      throw new TriadError(
         `Couldn't clean up the previous Supabase test user for app ${appData.id}. Skipping this run to avoid leaking a test user; it will be retried on the next launch.`,
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
   }
@@ -208,7 +208,7 @@ export async function createTempTestUser(
         // trip. Inserting into auth tables directly produces a user that
         // can't log in — the Admin API avoids that.
         email_confirm: true,
-        app_metadata: { dyad_test: true, dyad_app_id: appData.id },
+        app_metadata: { triad_test: true, triad_app_id: appData.id },
       }),
     },
     `Create test user for app ${appData.id}`,
@@ -220,9 +220,9 @@ export async function createTempTestUser(
     // use instead. That's fixable in the Supabase dashboard, so say how rather
     // than surfacing raw Supabase JSON as an unexplained External failure.
     if (response.status === 401 && /legacy api keys/i.test(detail)) {
-      throw new DyadError(
-        "This Supabase project has its legacy API keys (anon, service_role) disabled, and Dyad couldn't find a secret key to use instead. Create a secret key in Supabase under Settings → API Keys, then run the tests again.",
-        DyadErrorKind.Precondition,
+      throw new TriadError(
+        "This Supabase project has its legacy API keys (anon, service_role) disabled, and Triad couldn't find a secret key to use instead. Create a secret key in Supabase under Settings → API Keys, then run the tests again.",
+        TriadErrorKind.Precondition,
       );
     }
     // `bad_jwt` means Supabase tried to read a JWT it couldn't parse. With a
@@ -233,9 +233,9 @@ export async function createTempTestUser(
       (response.status === 401 || response.status === 403) &&
       /bad_jwt|invalid jwt/i.test(detail)
     ) {
-      throw new DyadError(
-        `Supabase rejected the ${adminKey.isLegacyJwt ? "legacy service_role" : "secret"} key Dyad used to create the test user (${response.status}). ${detail}`,
-        DyadErrorKind.External,
+      throw new TriadError(
+        `Supabase rejected the ${adminKey.isLegacyJwt ? "legacy service_role" : "secret"} key Triad used to create the test user (${response.status}). ${detail}`,
+        TriadErrorKind.External,
       );
     }
     if (isUserCreationDatabaseError(response.status, detail)) {
@@ -260,16 +260,16 @@ export async function createTempTestUser(
         throw new SupabaseTestUserCreationRejectedError();
       }
     }
-    throw new DyadError(
+    throw new TriadError(
       `Supabase rejected the test-user creation (${response.status}). ${detail}`,
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   }
   const created = (await response.json()) as { id?: string };
   if (!created?.id) {
-    throw new DyadError(
+    throw new TriadError(
       "Supabase did not return an id for the test user.",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   }
 
@@ -516,7 +516,7 @@ WHERE n.nspname = 'public'
       if (!SAFE_IDENT_RE.test(table) || !SAFE_IDENT_RE.test(column)) {
         continue;
       }
-      // Belt-and-suspenders: the static `$dyad_cleanup$` dollar-quote tag below
+      // Belt-and-suspenders: the static `$triad_cleanup$` dollar-quote tag below
       // is only safe as long as no interpolated value can contain `$`. SAFE_IDENT_RE
       // already forbids it, but enforce the invariant explicitly here so relaxing
       // that regex can never silently open a dollar-quote breakout.
@@ -562,15 +562,15 @@ WHERE n.nspname = 'public'
     let batchResult: string | undefined;
     try {
       batchResult = await runCleanup(
-        `CREATE OR REPLACE FUNCTION pg_temp.dyad_cleanup() RETURNS text[] LANGUAGE plpgsql AS $dyad_cleanup$
+        `CREATE OR REPLACE FUNCTION pg_temp.triad_cleanup() RETURNS text[] LANGUAGE plpgsql AS $triad_cleanup$
 DECLARE failures text[] := '{}';
 BEGIN ${targets
           .map(
             ({ label, statement }) =>
               `BEGIN ${statement} EXCEPTION WHEN others THEN failures := failures || ('${label}: ' || SQLERRM); END;`,
           )
-          .join(" ")} RETURN failures; END $dyad_cleanup$;
-SELECT pg_temp.dyad_cleanup() AS failures;`,
+          .join(" ")} RETURN failures; END $triad_cleanup$;
+SELECT pg_temp.triad_cleanup() AS failures;`,
         `Clean up ${targets.length} owner column(s) for test user ${userId}`,
       );
     } catch (error) {
@@ -595,7 +595,7 @@ SELECT pg_temp.dyad_cleanup() AS failures;`,
     for (const { label, statement } of targets) {
       try {
         await runCleanup(
-          `DO $dyad_cleanup$ BEGIN ${statement} END $dyad_cleanup$;`,
+          `DO $triad_cleanup$ BEGIN ${statement} END $triad_cleanup$;`,
           `Clean up ${label} for test user ${userId}`,
         );
       } catch (error) {

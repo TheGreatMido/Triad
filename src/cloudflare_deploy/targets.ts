@@ -5,7 +5,7 @@
  * Wrangler config, or a Nitro app, whose build writes the Worker and its
  * Wrangler config itself once the deploy rule sets the Cloudflare preset.
  * Cloudflare builds from the GitHub repository, so detection runs over the
- * app's committed files rather than over anything Dyad would have to generate.
+ * app's committed files rather than over anything Triad would have to generate.
  */
 
 import {
@@ -286,7 +286,7 @@ function stripJsonComments(contents: string): string {
 /**
  * Whether the repository root is a Vite app with nothing that would make it
  * a target: no Nitro and no Wrangler config. Such an app cannot be deployed
- * as it is, but Dyad can add a Nitro server layer to it, after which it is a
+ * as it is, but Triad can add a Nitro server layer to it, after which it is a
  * Nitro target. A Vite config at the root settles that the app is Vite,
  * unless a Next.js config sits beside it, which framework detection ranks
  * first; the manifest is read to rule Nitro out, and must exist for the

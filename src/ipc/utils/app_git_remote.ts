@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { readSettings } from "@/main/settings";
 import {
   gitLabInstanceLabel,
@@ -145,9 +145,9 @@ export function resolveAppGitRemote(
 export function requireAppGitRemote(app: AppGitRemoteColumns): AppGitRemote {
   const remote = resolveAppGitRemote(app);
   if (!remote) {
-    throw new DyadError(
+    throw new TriadError(
       "App is not linked to a repository.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   return remote;
@@ -168,10 +168,10 @@ export function assertRemoteProvider(
   provider: GitRemoteProvider | undefined,
 ): void {
   if (!provider || remote.provider === provider) return;
-  throw new DyadError(
+  throw new TriadError(
     `This app is linked to ${remote.providerLabel}, but the request named ` +
       `${provider === "gitlab" ? "GitLab" : "GitHub"}. Reopen the app and try again.`,
-    DyadErrorKind.Precondition,
+    TriadErrorKind.Precondition,
   );
 }
 
@@ -186,10 +186,10 @@ export function assertCanLinkProvider(
   const current = resolveAppGitRemote(app);
   if (current && current.provider !== provider) {
     const target = provider === "github" ? "GitHub" : "GitLab";
-    throw new DyadError(
+    throw new TriadError(
       `This app is already linked to ${current.providerLabel} (${current.displayPath}). ` +
         `Disconnect it before linking a ${target} repository.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 }
@@ -207,9 +207,9 @@ export function getAppGitRemoteAuth(remote: AppGitRemote): GitRemoteAuth {
     case "github": {
       const auth = getGitHubRemoteAuth();
       if (!auth) {
-        throw new DyadError(
+        throw new TriadError(
           "Not authenticated with GitHub.",
-          DyadErrorKind.Auth,
+          TriadErrorKind.Auth,
         );
       }
       return auth;
@@ -227,15 +227,15 @@ function requireGitLabToken(remote: GitLabRemote): string {
   const gitlab = readSettings().gitlab;
   const token = gitlab?.accessToken?.value;
   if (!token || !gitlab?.instanceUrl) {
-    throw new DyadError("Not authenticated with GitLab.", DyadErrorKind.Auth);
+    throw new TriadError("Not authenticated with GitLab.", TriadErrorKind.Auth);
   }
   const connectedHost = normalizeGitLabInstanceUrl(gitlab.instanceUrl);
   if (connectedHost !== remote.host) {
-    throw new DyadError(
+    throw new TriadError(
       `This app is linked to ${remote.displayPath} on ${gitLabInstanceLabel(remote.host)}, ` +
-        `but Dyad is connected to ${gitLabInstanceLabel(connectedHost)}. ` +
+        `but Triad is connected to ${gitLabInstanceLabel(connectedHost)}. ` +
         `Connect to ${gitLabInstanceLabel(remote.host)} to sync this app.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   return token;

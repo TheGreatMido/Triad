@@ -3,7 +3,7 @@ import { ipc } from "@/ipc/types";
 import { queryKeys } from "@/lib/queryKeys";
 
 /**
- * Whether Dyad is connected to a GitLab instance, and which. Never carries
+ * Whether Triad is connected to a GitLab instance, and which. Never carries
  * the token; the main process keeps that to itself.
  */
 export function useGitLabStatus() {

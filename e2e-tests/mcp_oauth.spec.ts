@@ -57,11 +57,11 @@ testSkipIfWindows("mcp - oauth connects and calls a tool", async ({ po }) => {
   });
 
   try {
-    await po.setUpDyadPro({ localAgent: true });
+    await po.setUpTriadPro({ localAgent: true });
 
     // Drive the OAuth authorize URL via fetch (redirect:follow) so
     // the test doesn't open the OS browser. The fake's /authorize
-    // auto-redirects to the loopback callback, and Dyad's listener
+    // auto-redirects to the loopback callback, and Triad's listener
     // resolves the flow normally.
     await po.electronApp.evaluate(({ shell }) => {
       shell.openExternal = async (url) => {
@@ -157,7 +157,7 @@ testSkipIfWindows(
     });
 
     try {
-      await po.setUpDyadPro({ localAgent: true });
+      await po.setUpTriadPro({ localAgent: true });
 
       await po.electronApp.evaluate(({ shell }) => {
         shell.openExternal = async (url) => {
@@ -254,7 +254,7 @@ testSkipIfWindows(
     });
 
     try {
-      await po.setUpDyadPro({ localAgent: true });
+      await po.setUpTriadPro({ localAgent: true });
       // Stub openExternal so an unintended browser pop is harmless; the
       // discovery 404 should bail before any redirect would happen.
       await po.electronApp.evaluate(({ shell }) => {
@@ -361,7 +361,7 @@ testSkipIfWindows(
     });
 
     try {
-      await po.setUpDyadPro({ localAgent: true });
+      await po.setUpTriadPro({ localAgent: true });
       await po.electronApp.evaluate(({ shell }) => {
         shell.openExternal = async (url) => {
           await fetch(url, { redirect: "follow" });

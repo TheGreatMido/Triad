@@ -12,7 +12,7 @@ import {
   chats,
   messages,
 } from "@/db/schema";
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import { getModelClient } from "@/ipc/utils/get_model_client";
 import { getAuxiliarySettings } from "@/lib/auxiliaryModel";
 import { getAiHeaders, getProviderOptions } from "@/ipc/utils/provider_options";
@@ -31,10 +31,10 @@ import type {
   SubagentThreadSummary,
 } from "@/ipc/types";
 import { isSubagentAcceptingMessages, isSubagentActive } from "@/ipc/types";
-import { isDyadProEnabled, type UserSettings } from "@/lib/schemas";
+import { isTriadProEnabled, type UserSettings } from "@/lib/schemas";
 import { getChatInferenceSettings } from "@/ipc/services/chat_inference_settings";
 import { readSettings } from "@/main/settings";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 import { sanitizeStepMessages } from "../prepare_step_utils";
 import type { AgentContext } from "../tools/types";
 import { runExploreCodeSubagent } from "../tools/explore_code_subagent";
@@ -139,9 +139,9 @@ export function raceWithAbort<T>(
     // rejection handler before returning the cancellation result.
     void promise.catch(() => {});
     return drain().then(() => {
-      throw new DyadError(
+      throw new TriadError(
         "Sub-agent run aborted.",
-        DyadErrorKind.UserCancelled,
+        TriadErrorKind.UserCancelled,
       );
     });
   }
@@ -160,9 +160,9 @@ export function raceWithAbort<T>(
         () => {
           finish(() =>
             reject(
-              new DyadError(
+              new TriadError(
                 "Sub-agent run aborted.",
-                DyadErrorKind.UserCancelled,
+                TriadErrorKind.UserCancelled,
               ),
             ),
           );
@@ -291,9 +291,9 @@ export async function settleSubagentsForChatDeletion(
             error,
           ),
         );
-      throw new DyadError(
+      throw new TriadError(
         "A sub-agent tool is still finishing. Try deleting again shortly.",
-        DyadErrorKind.Conflict,
+        TriadErrorKind.Conflict,
       );
     }
     await Promise.all(
@@ -466,9 +466,9 @@ export async function spawnModelSubagent(params: {
     params.ctx.canUseImplementerSubagent === true,
   );
   if (params.persona === "implementer" && params.scope.length === 0) {
-    throw new DyadError(
+    throw new TriadError(
       "Implementer requires an explicit path scope.",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   await preflightPersonaModel(
@@ -494,9 +494,9 @@ export async function spawnModelSubagent(params: {
         params.persona === "implementer" &&
         !params.ctx.mutationActivityOwner
       ) {
-        throw new DyadError(
+        throw new TriadError(
           "Writable sub-agent is missing its owning root turn.",
-          DyadErrorKind.Precondition,
+          TriadErrorKind.Precondition,
         );
       }
       const thread = await createThread({
@@ -578,9 +578,9 @@ export async function startReview(params: {
     !params.allowWhenAutoReviewDisabled &&
     readSettings().enableAutoReview !== true
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "Automatic review is disabled in Settings.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const chat = await db.query.chats.findFirst({
@@ -594,9 +594,9 @@ export async function startReview(params: {
     ),
   });
   if (!chat?.app || !source || source.role !== "assistant") {
-    throw new DyadError(
+    throw new TriadError(
       "Assistant message or chat not found.",
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
   const { target, appPath } = await buildCoordinatedReviewTarget({
@@ -605,9 +605,9 @@ export async function startReview(params: {
     targetCommit: source.commitHash,
   });
   if (!target.diff.trim() && target.exclusions.length === 0) {
-    throw new DyadError(
+    throw new TriadError(
       "There are no changes to review.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   // Every renderer window observes stream completion, but review creation is
@@ -741,9 +741,9 @@ export async function skipReviewAutoFix(
     });
     autoFixOwnerByThread.delete(threadId);
     if (result === "conflict") {
-      throw new DyadError(
+      throw new TriadError(
         "Review remediation changed before failure settlement.",
-        DyadErrorKind.Conflict,
+        TriadErrorKind.Conflict,
       );
     }
     return;
@@ -760,9 +760,9 @@ export async function skipReviewAutoFix(
       current = latest;
       continue;
     }
-    throw new DyadError(
+    throw new TriadError(
       "Automatic fixes have already started for this review.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   autoFixOwnerByThread.delete(threadId);
@@ -781,9 +781,9 @@ export async function buildFixFindingsPrompt(
     Number(thread.resultJson.findingCount ?? 0) <= 0 ||
     thread.status === "partial"
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "This review has no findings to fix.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const sourceMessageId = Number(thread.contextJson?.sourceMessageId);
@@ -806,9 +806,9 @@ export async function buildFixFindingsPrompt(
     where: and(eq(messages.id, sourceMessageId), eq(messages.chatId, chatId)),
   });
   if (!chat?.app || !source || latest?.id !== sourceMessageId) {
-    throw new DyadError(
+    throw new TriadError(
       "This review is no longer for the latest assistant message.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const { target } = await buildCoordinatedReviewTarget({
@@ -823,9 +823,9 @@ export async function buildFixFindingsPrompt(
       thread.resultJson,
       "The review target changed before remediation started.",
     );
-    throw new DyadError(
+    throw new TriadError(
       "The reviewed changes have changed. Run Reviewer again.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const reviewedFiles = Array.isArray(thread.contextJson?.files)
@@ -843,9 +843,9 @@ export async function buildFixFindingsPrompt(
     source: remediationSource,
   });
   if (claim !== "applied") {
-    throw new DyadError(
+    throw new TriadError(
       "Fixes have already been started for this review.",
-      DyadErrorKind.Conflict,
+      TriadErrorKind.Conflict,
     );
   }
   return prompt;
@@ -865,9 +865,9 @@ export function buildRemediationPrompt(
     reviewedFiles,
   );
   if (parsed.status !== "findings" || parsed.findingCount === 0) {
-    throw new DyadError(
+    throw new TriadError(
       "This review does not contain valid structured findings.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const serialized = JSON.stringify(
@@ -901,7 +901,7 @@ export async function runAutoReviewBarrier(params: {
 }> {
   params.deadlineAt ??= Date.now() + AUTO_REVIEW_BARRIER_MAX_WAIT_MS;
   const settings = readSettings();
-  const isPro = isDyadProEnabled(settings);
+  const isPro = isTriadProEnabled(settings);
   if ((!settings.enableAutoReview && !params.verification) || !isPro) {
     return { outcome: "skipped" };
   }
@@ -927,9 +927,9 @@ export async function runAutoReviewBarrier(params: {
     });
   } catch (error) {
     if (
-      !isDyadError(error) ||
-      (error.kind !== DyadErrorKind.Precondition &&
-        error.kind !== DyadErrorKind.NotFound)
+      !isTriadError(error) ||
+      (error.kind !== TriadErrorKind.Precondition &&
+        error.kind !== TriadErrorKind.NotFound)
     ) {
       throw error;
     }
@@ -1122,18 +1122,18 @@ async function sendSubagentMessageAdmitted(
   const append = async () => {
     const current = await getOwnedThread(chatId, threadId);
     if (!isSubagentAcceptingMessages(current.status)) {
-      throw new DyadError(
+      throw new TriadError(
         "Messages can only be sent while a sub-agent is active. Use a follow-up assignment to resume an inactive sub-agent.",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     await appendThreadMessage({ threadId, role: "root", content });
     emit(current.chatId, threadId);
   };
   if (abortSignal?.aborted) {
-    throw new DyadError(
+    throw new TriadError(
       "Sending the sub-agent message was cancelled.",
-      DyadErrorKind.UserCancelled,
+      TriadErrorKind.UserCancelled,
     );
   }
   await append();
@@ -1188,18 +1188,18 @@ async function followupSubagentAdmitted(
     currentTurn?.ctx.canUseImplementerSubagent === true,
   );
   if (thread.persona === "implementer" && !currentTurn) {
-    throw new DyadError(
+    throw new TriadError(
       "Implementer follow-ups must run through an active root Agent turn so their changes are verified, deployed, and committed.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   let run = followupRunners.get(threadId);
   if (currentTurn && thread.persona !== "reviewer") {
     const persona = thread.persona;
     if (currentTurn.ctx.chatId !== chatId) {
-      throw new DyadError(
+      throw new TriadError(
         "The follow-up must belong to the current root chat.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
     const scope = Array.isArray(thread.contextJson?.scope)
@@ -1213,9 +1213,9 @@ async function followupSubagentAdmitted(
       if (persona === "implementer") {
         const rootOwner = currentTurn.ctx.mutationActivityOwner;
         if (!rootOwner) {
-          throw new DyadError(
+          throw new TriadError(
             "Writable follow-up is missing its owning root turn.",
-            DyadErrorKind.Precondition,
+            TriadErrorKind.Precondition,
           );
         }
         owner = createMutationActivityOwner({
@@ -1261,9 +1261,9 @@ async function followupSubagentAdmitted(
     run = await reconstructReviewerRunner(thread);
   }
   if (!run) {
-    throw new DyadError(
+    throw new TriadError(
       "This sub-agent was interrupted by an app restart and cannot resume.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const selectedRun = run;
@@ -1288,9 +1288,9 @@ export function assertSubagentFollowupAllowed(
   status: SubagentThreadSummary["status"],
 ): void {
   if (status !== "stopping") return;
-  throw new DyadError(
+  throw new TriadError(
     "This sub-agent is still stopping. Wait for its current tool to finish before sending a follow-up.",
-    DyadErrorKind.Precondition,
+    TriadErrorKind.Precondition,
   );
 }
 
@@ -1306,15 +1306,15 @@ export async function waitForSubagents(
   await Promise.all(uniqueIds.map((id) => getOwnedThread(chatId, id)));
   while (true) {
     if (abortSignal?.aborted) {
-      throw new DyadError(
+      throw new TriadError(
         "Waiting for sub-agents was cancelled.",
-        DyadErrorKind.UserCancelled,
+        TriadErrorKind.UserCancelled,
       );
     }
     if (Date.now() >= deadlineAt) {
-      throw new DyadError(
+      throw new TriadError(
         "Timed out waiting for sub-agents to finish.",
-        DyadErrorKind.Conflict,
+        TriadErrorKind.Conflict,
       );
     }
     const rows = await Promise.all(
@@ -1433,20 +1433,20 @@ function assertFinalizationWaitActive(
   turnId?: string,
 ): void {
   if (abortSignal?.aborted) {
-    throw new DyadError(
+    throw new TriadError(
       "Waiting to finalize the app was cancelled.",
-      DyadErrorKind.UserCancelled,
+      TriadErrorKind.UserCancelled,
     );
   }
   if (Date.now() >= deadlineAt) {
     // Name only this turn's blocking actor/activity; unrelated chats continue.
     const blocker = turnId ? describeTurnActivity(turnId) : null;
-    throw new DyadError(
+    throw new TriadError(
       `Timed out waiting to finalize this turn's app changes. ${
         blocker ??
         "Owned agent work may still be active; other chats can continue."
       }`,
-      DyadErrorKind.Conflict,
+      TriadErrorKind.Conflict,
     );
   }
 }
@@ -1458,7 +1458,7 @@ function assertFinalizationWaitActive(
  * records the status, so the root agent has something to act on either way.
  *
  * The root agent already handles its OWN step limit this way: it appends a
- * `<dyad-step-limit>` notice and finishes the turn (see local_agent_handler).
+ * `<triad-step-limit>` notice and finishes the turn (see local_agent_handler).
  * Treating the same condition in a sub-agent as fatal threw away the parent's
  * entire turn — including work unrelated to the sub-agent — over a budget the
  * caller never set. Genuine failures still surface as "failed"/"cancelled" and
@@ -1662,7 +1662,7 @@ async function runThread(
     if (controller.signal.aborted) return;
     await finishThread(
       threadId,
-      isDyadProEnabled(readSettings()) ? "failed" : "entitlement_revoked",
+      isTriadProEnabled(readSettings()) ? "failed" : "entitlement_revoked",
       null,
       errorMessage(error),
     );
@@ -1752,7 +1752,7 @@ async function runReview(
     if (controller.signal.aborted) return;
     await finishThread(
       threadId,
-      isDyadProEnabled(readSettings()) ? "failed" : "entitlement_revoked",
+      isTriadProEnabled(readSettings()) ? "failed" : "entitlement_revoked",
       null,
       errorMessage(error),
     );
@@ -1795,8 +1795,8 @@ async function runModel(
       builtinProviderId: modelInfo.modelClient.builtinProviderId,
     }),
     providerOptions: getProviderOptions({
-      dyadAppId: params.appId,
-      dyadDisableFiles: true,
+      triadAppId: params.appId,
+      triadDisableFiles: true,
       files: [],
       mentionedAppsCodebases: [],
       builtinProviderId: modelInfo.modelClient.builtinProviderId,
@@ -1937,18 +1937,18 @@ async function preflightPersonaModel(
     (model) => model.apiName === defaults.name,
   );
   if (!available) {
-    throw new DyadError(
-      `${persona} requires ${defaults.name}, which is not currently available. Check your Dyad Pro model access and try again.`,
-      DyadErrorKind.Precondition,
+    throw new TriadError(
+      `${persona} requires ${defaults.name}, which is not currently available. Check your Triad Pro model access and try again.`,
+      TriadErrorKind.Precondition,
     );
   }
 
   try {
     await getModelClient(settings.selectedModel, settings);
   } catch (error) {
-    throw new DyadError(
+    throw new TriadError(
       `${persona} could not start because ${settings.selectedModel.name} is not configured. Check your selected model and credentials and try again.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
       { cause: error },
     );
   }
@@ -2030,10 +2030,10 @@ export function shouldDrainMutationOnAbort(persona: SubagentPersona): boolean {
 
 function systemPrompt(persona: SubagentPersona): string {
   if (persona === "reviewer")
-    return "You are Dyad Reviewer. Be independent, concise, evidence-based, and read-only.";
+    return "You are Triad Reviewer. Be independent, concise, evidence-based, and read-only.";
   if (persona === "implementer")
-    return "You are Dyad Implementer. Complete the focused assignment using only provided tools. Treat assigned paths as the expected focus, but cross them when correctness requires it and report every changed file and unresolved issue.";
-  return "You are Dyad Explorer. Investigate read-only, cite files and evidence, and return a concise report with confidence and recommended next action.";
+    return "You are Triad Implementer. Complete the focused assignment using only provided tools. Treat assigned paths as the expected focus, but cross them when correctness requires it and report every changed file and unresolved issue.";
+  return "You are Triad Explorer. Investigate read-only, cite files and evidence, and return a concise report with confidence and recommended next action.";
 }
 
 export function resolveSubagentSystemPrompt(
@@ -2177,7 +2177,7 @@ async function getThread(threadId: string) {
     where: eq(agentThreads.id, threadId),
   });
   if (!thread)
-    throw new DyadError("Sub-agent thread not found.", DyadErrorKind.NotFound);
+    throw new TriadError("Sub-agent thread not found.", TriadErrorKind.NotFound);
   return thread;
 }
 
@@ -2186,7 +2186,7 @@ async function getOwnedThread(chatId: number, threadId: string) {
     where: and(eq(agentThreads.id, threadId), eq(agentThreads.chatId, chatId)),
   });
   if (!thread)
-    throw new DyadError("Sub-agent thread not found.", DyadErrorKind.NotFound);
+    throw new TriadError("Sub-agent thread not found.", TriadErrorKind.NotFound);
   return thread;
 }
 
@@ -2198,7 +2198,7 @@ async function reconstructReviewerRunner(
     with: { app: true },
   });
   if (!chat?.app) {
-    throw new DyadError("Chat app not found.", DyadErrorKind.NotFound);
+    throw new TriadError("Chat app not found.", TriadErrorKind.NotFound);
   }
   let target: ReviewTarget;
   let appPath: string;
@@ -2215,9 +2215,9 @@ async function reconstructReviewerRunner(
       thread,
       `The persisted review target could not be reconstructed: ${errorMessage(error)}`,
     );
-    throw new DyadError(
+    throw new TriadError(
       "The reviewed changes are no longer available. Run Reviewer again.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const availability = reviewFollowupAvailability(
@@ -2229,15 +2229,15 @@ async function reconstructReviewerRunner(
       thread,
       "The review target changed before the follow-up started.",
     );
-    throw new DyadError(
+    throw new TriadError(
       "The reviewed changes have changed. Run Reviewer again.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   if (availability === "all_excluded") {
-    throw new DyadError(
+    throw new TriadError(
       `Reviewer cannot follow up because every changed file is excluded from automated review: ${target.exclusions.join(", ")}`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const run = (followup: string) =>
@@ -2261,7 +2261,7 @@ async function buildCoordinatedReviewTarget(params: {
     with: { app: true },
   });
   if (!initial?.app) {
-    throw new DyadError("Chat app not found.", DyadErrorKind.NotFound);
+    throw new TriadError("Chat app not found.", TriadErrorKind.NotFound);
   }
   return appOperationCoordinator.run(
     {
@@ -2276,9 +2276,9 @@ async function buildCoordinatedReviewTarget(params: {
         with: { app: true },
       });
       if (!current?.app || current.app.id !== initial.app.id) {
-        throw new DyadError("Chat app not found.", DyadErrorKind.NotFound);
+        throw new TriadError("Chat app not found.", TriadErrorKind.NotFound);
       }
-      const appPath = getDyadAppPath(current.app.path);
+      const appPath = getTriadAppPath(current.app.path);
       return {
         appId: current.app.id,
         appPath,
@@ -2305,9 +2305,9 @@ function assertPersonaEnabled(
 ): void {
   const settings = readSettings();
   if (persona === "explorer" && !settings.enableExplorerSubagent) {
-    throw new DyadError(
+    throw new TriadError(
       "Explorer is disabled in Settings.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   if (
@@ -2315,20 +2315,20 @@ function assertPersonaEnabled(
     !settings.enableImplementerSubagent &&
     !implementerEnabledForTurn
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "Implementer is disabled in Settings.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 }
 
 function assertPro(persona?: SubagentPersona): void {
-  if (!isDyadProEnabled(readSettings())) {
-    throw new DyadError(
+  if (!isTriadProEnabled(readSettings())) {
+    throw new TriadError(
       persona
-        ? `${persona} sub-agents require Dyad Pro.`
-        : "Sub-agents require Dyad Pro.",
-      DyadErrorKind.Auth,
+        ? `${persona} sub-agents require Triad Pro.`
+        : "Sub-agents require Triad Pro.",
+      TriadErrorKind.Auth,
     );
   }
 }
@@ -2365,9 +2365,9 @@ function buildPromptForPersistedReview(
       )
     : [];
   if (!thread.resultJson) {
-    throw new DyadError(
+    throw new TriadError(
       "This review no longer has findings to fix.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   return buildRemediationPrompt(
@@ -2439,7 +2439,7 @@ function errorMessage(error: unknown): string {
 
 function boundDurableReport(value: string): string {
   if (value.length <= MAX_DURABLE_REPORT_CHARS) return value;
-  return `${value.slice(0, MAX_DURABLE_REPORT_CHARS)}\n\n[Report truncated by Dyad]`;
+  return `${value.slice(0, MAX_DURABLE_REPORT_CHARS)}\n\n[Report truncated by Triad]`;
 }
 
 export function isReusableReviewStatus(status: string): boolean {
@@ -2524,9 +2524,9 @@ export async function waitForAbortableDelay(
     const onAbort = () => {
       clearTimeout(timer);
       reject(
-        new DyadError(
+        new TriadError(
           "Waiting for sub-agents was cancelled.",
-          DyadErrorKind.UserCancelled,
+          TriadErrorKind.UserCancelled,
         ),
       );
     };
@@ -2536,9 +2536,9 @@ export async function waitForAbortableDelay(
 
 function assertAutoReviewNotAborted(abortSignal?: AbortSignal): void {
   if (!abortSignal?.aborted) return;
-  throw new DyadError(
+  throw new TriadError(
     "Waiting for sub-agents was cancelled.",
-    DyadErrorKind.UserCancelled,
+    TriadErrorKind.UserCancelled,
   );
 }
 
@@ -2697,14 +2697,14 @@ function watchEntitlement(
   controller: AbortController,
 ): ReturnType<typeof setInterval> {
   const timer = setInterval(() => {
-    if (isDyadProEnabled(readSettings())) return;
+    if (isTriadProEnabled(readSettings())) return;
     clearInterval(timer);
     controller.abort();
     void finishThread(
       threadId,
       "entitlement_revoked",
       null,
-      "Dyad Pro entitlement was revoked while this sub-agent was running.",
+      "Triad Pro entitlement was revoked while this sub-agent was running.",
     ).catch((error) =>
       logger.error(
         `Failed to persist entitlement revocation for ${threadId}`,

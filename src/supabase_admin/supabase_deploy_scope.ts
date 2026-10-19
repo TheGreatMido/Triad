@@ -64,7 +64,7 @@ export function describeSupabaseFallbackReason(
         ? `dependency analysis failed: ${reason.detail.replace(/\.+$/, "")}`
         : "dependency analysis failed";
     case "changed_shared_paths_missing":
-      return "Dyad couldn't tell which shared modules changed";
+      return "Triad couldn't tell which shared modules changed";
     case "typescript_not_installed":
       return "TypeScript isn't installed in the app, and dependency analysis needs it";
     case "relative_import_outside_supabase_functions":
@@ -86,13 +86,13 @@ export function describeSupabaseFallbackReason(
     case "unknown_bare_specifier":
       return `${file} imports ${specifier}, which isn't a relative path or an npm:, jsr:, node:, URL, or @supabase/ import`;
     case "unsupported_changed_shared_path":
-      return `the changed shared file ${file} isn't a JavaScript or TypeScript module, so Dyad can't tell which functions use it`;
+      return `the changed shared file ${file} isn't a JavaScript or TypeScript module, so Triad can't tell which functions use it`;
     case "changed_shared_path_outside_functions":
       return `the changed path ${file} is outside supabase/functions`;
     case "changed_shared_directory":
       return `the changed shared path ${file} is a directory`;
     case "unable_to_enumerate_functions":
-      return "Dyad couldn't list the functions in supabase/functions";
+      return "Triad couldn't list the functions in supabase/functions";
   }
 }
 

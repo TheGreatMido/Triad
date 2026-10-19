@@ -1,5 +1,5 @@
 I found a safe package to add for this app.
 
-<dyad-add-dependency packages="lodash"></dyad-add-dependency>
+<triad-add-dependency packages="lodash"></triad-add-dependency>
 
 Please review and approve the dependency addition.

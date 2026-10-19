@@ -6,7 +6,7 @@ const REPO_ROOT = path.resolve(__dirname, "..", "..", "..", "..", "..");
 /**
  * Builds the sandbox worker bundle that the packaged app ships, so a test can
  * run scripts on a real worker thread instead of the in-process fallback.
- * Returns the bundle path; assign it to `DYAD_SANDBOX_WORKER_PATH` before
+ * Returns the bundle path; assign it to `TRIAD_SANDBOX_WORKER_PATH` before
  * calling the runner. Each caller passes its own output directory name so
  * suites running in parallel do not overwrite each other's build.
  */

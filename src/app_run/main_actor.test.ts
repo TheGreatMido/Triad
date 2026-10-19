@@ -12,7 +12,7 @@ import {
   createSequentialIdSource,
 } from "@/state_machines/testing";
 import { TwoWindowHarness } from "@/testing/two_window_harness";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { AppRunActorService } from "@/ipc/services/app_run_actor_service";
 import { appRunClientDefinition } from "./client_definition";
 import { appRunDefinition } from "./definition";
@@ -161,14 +161,14 @@ describe("main-hosted app-run actor", () => {
     const service = new AppRunActorService();
 
     await expect(service.getRunState(7)).rejects.toMatchObject({
-      kind: DyadErrorKind.NotFound,
+      kind: TriadErrorKind.NotFound,
     });
     await expect(
       appRunDefinition.remote.authorizeSubscribe?.({
         key: appRunKey(7),
       } as never),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Auth,
+      kind: TriadErrorKind.Auth,
     });
   });
 
@@ -202,7 +202,7 @@ describe("main-hosted app-run actor", () => {
       type: "stdout",
       appId: 7,
       message:
-        "[dyad-proxy-server]started=[http://localhost:3210] original=[http://localhost:5173] mode=[host]",
+        "[triad-proxy-server]started=[http://localhost:3210] original=[http://localhost:5173] mode=[host]",
     });
     expect(actorA.getSnapshot()).toMatchObject({
       phase: "starting",
@@ -397,7 +397,7 @@ describe("main-hosted app-run actor", () => {
 
   it("rejects renderer dispatch when the runtime settlement fails", async () => {
     runtime.start.mockRejectedValue(
-      new DyadError("spawn failed", DyadErrorKind.External),
+      new TriadError("spawn failed", TriadErrorKind.External),
     );
     const { duplex } = createHarness();
     const manager = new AppRunRemoteManager(
@@ -410,7 +410,7 @@ describe("main-hosted app-run actor", () => {
       manager.dispatch(7, { type: "START", startedAt: 10 }),
     ).rejects.toMatchObject({
       message: "spawn failed",
-      kind: DyadErrorKind.External,
+      kind: TriadErrorKind.External,
     });
     manager.dispose();
   });
@@ -629,7 +629,7 @@ describe("main-hosted app-run actor", () => {
     await service.disposeAllApps();
 
     await expect(dispatch).rejects.toMatchObject({
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
     });
   });
 
@@ -652,7 +652,7 @@ describe("main-hosted app-run actor", () => {
         },
       }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Conflict,
+      kind: TriadErrorKind.Conflict,
     });
   });
 
@@ -1559,7 +1559,7 @@ describe("main-hosted app-run actor", () => {
       type: "stdout",
       appId: 7,
       message:
-        "[dyad-proxy-server]started=[http://localhost:3210] original=[http://localhost:5173] mode=[host]",
+        "[triad-proxy-server]started=[http://localhost:3210] original=[http://localhost:5173] mode=[host]",
     });
     oldOutput.send({
       type: "app-exit",

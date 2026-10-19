@@ -17,7 +17,7 @@ import { createTypedHandler } from "./base";
 import { helpContracts } from "../types/help";
 import { getTestFetchOption } from "../utils/test_fetch_override";
 import { resolveBuiltinModelAlias } from "../shared/remote_language_model_catalog";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const logger = log.scope("help-bot");
 
@@ -41,9 +41,9 @@ export function registerHelpBotHandlers() {
     const { sessionId, message } = params;
     try {
       if (!sessionId || !message?.trim()) {
-        throw new DyadError(
+        throw new TriadError(
           "Missing sessionId or message",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
 
@@ -71,7 +71,7 @@ export function registerHelpBotHandlers() {
         ...getTestFetchOption(),
       });
       const helpBotModel = await resolveBuiltinModelAlias(
-        "dyad/help-bot/default",
+        "triad/help-bot/default",
       );
 
       if (!helpBotModel || helpBotModel.providerId !== "openai") {
@@ -79,7 +79,7 @@ export function registerHelpBotHandlers() {
         // responses API via a custom baseURL (helpchat.dyad.sh).
         throw new Error(
           `Help bot requires an OpenAI model (got provider: ${helpBotModel?.providerId ?? "none"}). ` +
-            `The 'dyad/help-bot/default' alias must resolve to an OpenAI model.`,
+            `The 'triad/help-bot/default' alias must resolve to an OpenAI model.`,
         );
       }
 

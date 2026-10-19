@@ -7,7 +7,7 @@ import {
   chatQueueStates,
   chatTurnIntents,
 } from "@/db/schema";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   hasMatchingDueFollowUp,
   rejectDueFollowUp,
@@ -89,9 +89,9 @@ function assertMatchingIntent(
     existing.chatId !== intent.chatId ||
     existing.payloadHash !== intent.payloadHash
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "Intent id was already used with a different immutable payload",
-      DyadErrorKind.Conflict,
+      TriadErrorKind.Conflict,
     );
   }
 }
@@ -111,9 +111,9 @@ export function assertChatTurnPayloadHash(
 ): void {
   const expected = computeChatTurnPayloadHash(intent);
   if (expected !== intent.payloadHash) {
-    throw new DyadError(
+    throw new TriadError(
       "Chat turn payload hash does not match its immutable payload",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
 }
@@ -143,9 +143,9 @@ export function assertQueueSnapshotWithinLimit(
   maxBytes = CHAT_STREAM_MAX_QUEUE_BYTES,
 ): void {
   if (serialize(entries).byteLength <= maxBytes) return;
-  throw new DyadError(
+  throw new TriadError(
     "The queued messages are too large to synchronize between windows",
-    DyadErrorKind.RateLimited,
+    TriadErrorKind.RateLimited,
   );
 }
 
@@ -297,9 +297,9 @@ export function hydrateChatStreamPersistence(
 
 function assertMatchingDueFollowUp(intent: SerializableChatTurnIntent): void {
   if (intent.owner?.kind !== "user-input-follow-up") {
-    throw new DyadError(
+    throw new TriadError(
       "Session queue requires a live user-input owner",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   if (
@@ -309,9 +309,9 @@ function assertMatchingDueFollowUp(intent: SerializableChatTurnIntent): void {
       prompt: intent.prompt,
     })
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "No matching due user-input follow-up",
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
 }
@@ -521,9 +521,9 @@ export function persistQueuedIntent(
   options?: { resumeQueue?: boolean },
 ): PersistAdmissionResult {
   if (intent.owner?.kind === "user-input-follow-up") {
-    throw new DyadError(
+    throw new TriadError(
       "Memory-owned follow-ups must use the live session queue",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   return persistIntentInQueue(
@@ -774,7 +774,7 @@ export function markIntentAccepted(
   if (!intentId) return;
   const record = recordFor(intentId);
   if (!record) {
-    throw new DyadError("Chat turn intent not found", DyadErrorKind.NotFound);
+    throw new TriadError("Chat turn intent not found", TriadErrorKind.NotFound);
   }
   record.acceptance = "message-accepted";
   record.recovery = "started";
@@ -796,9 +796,9 @@ export async function mutateChatQueue(
   return withChatQueueLock(chatId, async () => {
     const aggregate = queueFor(chatId);
     if (aggregate.revision !== command.expectedQueueRevision) {
-      throw new DyadError(
+      throw new TriadError(
         "Chat queue changed in another window",
-        DyadErrorKind.Conflict,
+        TriadErrorKind.Conflict,
       );
     }
     const mutation = command.mutation;
@@ -818,18 +818,18 @@ export async function mutateChatQueue(
         ({ record }) => record.intent.owner?.kind === "plan-handoff",
       )
     ) {
-      throw new DyadError(
+      throw new TriadError(
         "Plan implementation turns cannot be removed while their handoff is active",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     if (
       (mutation.type === "edit" || mutation.type === "reorder") &&
       selected.some(({ entry }) => !entry.editable)
     ) {
-      throw new DyadError(
+      throw new TriadError(
         "Machine-owned queued messages cannot be edited or reordered",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
 
@@ -862,9 +862,9 @@ export async function mutateChatQueue(
       case "edit": {
         const selectedRecord = selected[0]?.record;
         if (!selectedRecord) {
-          throw new DyadError(
+          throw new TriadError(
             "Queued message not found",
-            DyadErrorKind.NotFound,
+            TriadErrorKind.NotFound,
           );
         }
         const withoutHash = {
@@ -891,9 +891,9 @@ export async function mutateChatQueue(
       case "reorder": {
         const from = aggregate.intentIds.indexOf(mutation.itemId);
         if (from < 0 || mutation.toIndex >= aggregate.intentIds.length) {
-          throw new DyadError(
+          throw new TriadError(
             "Queued message reorder is out of range",
-            DyadErrorKind.Validation,
+            TriadErrorKind.Validation,
           );
         }
         const [moved] = aggregate.intentIds.splice(from, 1);
@@ -902,9 +902,9 @@ export async function mutateChatQueue(
       }
       case "remove": {
         if (selected.length === 0) {
-          throw new DyadError(
+          throw new TriadError(
             "Queued message not found",
-            DyadErrorKind.NotFound,
+            TriadErrorKind.NotFound,
           );
         }
         const removedId = selected[0].record.intent.intentId;
@@ -1036,7 +1036,7 @@ export function markIntentTerminal(
     if (intent.owner?.kind === "user-input-follow-up") {
       return loadChatQueue(database, intent.chatId);
     }
-    throw new DyadError("Chat turn intent not found", DyadErrorKind.NotFound);
+    throw new TriadError("Chat turn intent not found", TriadErrorKind.NotFound);
   }
   const aggregate = queueFor(record.chatId);
   const originalAggregate = {
@@ -1151,9 +1151,9 @@ export async function claimQueueHead(
           )
           .run();
         if (claimed.changes !== 1) {
-          throw new DyadError(
+          throw new TriadError(
             "Queued chat intent could not be claimed",
-            DyadErrorKind.Conflict,
+            TriadErrorKind.Conflict,
           );
         }
         tx.update(chatQueueStates)

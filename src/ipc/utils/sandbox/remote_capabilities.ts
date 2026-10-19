@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   deserializeSandboxWorkerError,
   serializeSandboxWorkerError,
@@ -53,11 +53,11 @@ export function createRemoteCapabilityProxies(
           // cannot cross the thread boundary. Surface it as the call's error.
           pending.delete(callId);
           reject(
-            new DyadError(
+            new TriadError(
               `Host function ${name} received an argument that cannot cross the worker boundary: ${
                 error instanceof Error ? error.message : String(error)
               }`,
-              DyadErrorKind.Validation,
+              TriadErrorKind.Validation,
             ),
           );
         }
@@ -91,9 +91,9 @@ export function createRemoteCapabilityProxies(
     dispose(reason?: Error) {
       const error =
         reason ??
-        new DyadError(
+        new TriadError(
           "Sandbox host call abandoned because the script stopped.",
-          DyadErrorKind.Internal,
+          TriadErrorKind.Internal,
         );
       for (const call of pending.values()) {
         call.reject(error);
@@ -109,7 +109,7 @@ export function createRemoteCapabilityProxies(
 /**
  * Main side of the host-function bridge: executes a worker's `remoteCall`
  * against the real capability and posts the outcome back. Errors keep their
- * `DyadErrorKind` across the boundary so consent denial, validation and
+ * `TriadErrorKind` across the boundary so consent denial, validation and
  * precondition failures reach the guest with the same classification as an
  * in-process call.
  */
@@ -138,9 +138,9 @@ export function createRemoteCallDispatcher(
       if (typeof capability !== "function") {
         postError(
           call.callId,
-          new DyadError(
+          new TriadError(
             `Unknown sandbox host function: ${call.name}`,
-            DyadErrorKind.Internal,
+            TriadErrorKind.Internal,
           ),
         );
         return;
@@ -156,11 +156,11 @@ export function createRemoteCallDispatcher(
           // the guest hang on a reply that never arrives.
           postError(
             call.callId,
-            new DyadError(
+            new TriadError(
               `Host function ${call.name} returned a value that cannot cross the worker boundary: ${
                 error instanceof Error ? error.message : String(error)
               }`,
-              DyadErrorKind.Internal,
+              TriadErrorKind.Internal,
             ),
           );
         }

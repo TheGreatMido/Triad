@@ -50,7 +50,7 @@ describe("classifyMcpToolConsent", () => {
   it("uses the engine helper model for BYO consent classification", async () => {
     withText('{"reason":"safe read","decision":"allow"}');
     const settings = {
-      enableDyadPro: true,
+      enableTriadPro: true,
       providerSettings: { auto: { apiKey: { value: "pro-key" } } },
       proModelUsage: "api-key",
       selectedModel: { provider: "anthropic", name: "chosen-model" },
@@ -108,7 +108,7 @@ describe("classifyMcpToolConsent", () => {
 describe("buildMcpAutoApprove", () => {
   const baseParams = {
     settings: { autoApproveSafeMcpTools: true } as any,
-    isDyadPro: true,
+    isTriadPro: true,
     chatId: 1,
     serverName: "srv",
     toolName: "tool",
@@ -117,7 +117,7 @@ describe("buildMcpAutoApprove", () => {
     args: { a: 1 },
   };
 
-  it("does not build an auto-approve callback for Dyad Free turns", () => {
+  it("does not build an auto-approve callback for Triad Free turns", () => {
     const autoApprove = buildMcpAutoApprove({
       ...baseParams,
       freeModelMode: true,

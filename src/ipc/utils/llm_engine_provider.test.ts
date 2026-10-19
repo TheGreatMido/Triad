@@ -7,21 +7,21 @@ import type {
 
 import type { UserSettings } from "../../lib/schemas";
 import {
-  createDyadEngine,
-  transcribeWithDyadEngine,
+  createTriadEngine,
+  transcribeWithTriadEngine,
 } from "./llm_engine_provider";
 
-describe("createDyadEngine", () => {
+describe("createTriadEngine", () => {
   test("uses Anthropic messages API for Anthropic engine models", async () => {
     const requests: Array<{
       input: RequestInfo | URL;
       init?: RequestInit;
     }> = [];
 
-    const provider = createDyadEngine({
-      apiKey: "dyad-pro-key",
+    const provider = createTriadEngine({
+      apiKey: "triad-pro-key",
       baseURL: "https://engine.example.test/v1",
-      dyadOptions: {
+      triadOptions: {
         enableLazyEdits: true,
         enableSmartFilesContext: true,
         enableWebSearch: false,
@@ -65,10 +65,10 @@ describe("createDyadEngine", () => {
         { role: "user", content: [{ type: "text", text: "Hello" }] },
       ],
       providerOptions: {
-        "dyad-engine": {
-          dyadAppId: 42,
-          dyadRequestId: "request-1",
-          dyadFiles: [{ path: "src/App.tsx", content: "export {}" }],
+        "triad-engine": {
+          triadAppId: 42,
+          triadRequestId: "request-1",
+          triadFiles: [{ path: "src/App.tsx", content: "export {}" }],
         },
       },
     } satisfies LanguageModelV3CallOptions);
@@ -79,9 +79,9 @@ describe("createDyadEngine", () => {
       "https://engine.example.test/v1/messages",
     );
     expect(new Headers(request.init?.headers).get("authorization")).toBe(
-      "Bearer dyad-pro-key",
+      "Bearer triad-pro-key",
     );
-    expect(new Headers(request.init?.headers).get("X-Dyad-Request-Id")).toBe(
+    expect(new Headers(request.init?.headers).get("X-Triad-Request-Id")).toBe(
       "request-1:attempt-1",
     );
     expect(new Headers(request.init?.headers).get("anthropic-beta")).toContain(
@@ -99,7 +99,7 @@ describe("createDyadEngine", () => {
         block_binding: { prefix_mismatch_behavior: "drop_block" },
       },
       output_config: { effort: "medium" },
-      dyad_options: {
+      triad_options: {
         app_id: 42,
         enable_lazy_edits: true,
         enable_smart_files_context: true,
@@ -107,9 +107,9 @@ describe("createDyadEngine", () => {
         files: [{ path: "src/App.tsx", content: "export {}" }],
       },
     });
-    expect(body).not.toHaveProperty("dyadAppId");
-    expect(body).not.toHaveProperty("dyadRequestId");
-    expect(body).not.toHaveProperty("dyadFiles");
+    expect(body).not.toHaveProperty("triadAppId");
+    expect(body).not.toHaveProperty("triadRequestId");
+    expect(body).not.toHaveProperty("triadFiles");
     expect(body).not.toHaveProperty("reasoning_effort");
   });
 
@@ -119,14 +119,14 @@ describe("createDyadEngine", () => {
       init?: RequestInit;
     }> = [];
 
-    const provider = createDyadEngine({
-      apiKey: "dyad-pro-key",
+    const provider = createTriadEngine({
+      apiKey: "triad-pro-key",
       baseURL: "https://engine.example.test/v1",
       queryParams: {
         feature: "anthropic-direct",
         source: "test",
       },
-      dyadOptions: {},
+      triadOptions: {},
       settings: {} as UserSettings,
       fetch: async (input, init) => {
         requests.push({ input, init });
@@ -173,10 +173,10 @@ describe("createDyadEngine", () => {
       init?: RequestInit;
     }> = [];
 
-    const provider = createDyadEngine({
-      apiKey: "dyad-pro-key",
+    const provider = createTriadEngine({
+      apiKey: "triad-pro-key",
       baseURL: "https://engine.example.test/v1",
-      dyadOptions: {},
+      triadOptions: {},
       settings: {} as UserSettings,
       fetch: async (input, init) => {
         requests.push({ input, init });
@@ -214,8 +214,8 @@ describe("createDyadEngine", () => {
     await model.doGenerate({
       prompt: [{ role: "user", content: [{ type: "text", text: "Hello" }] }],
       providerOptions: {
-        "dyad-engine": {
-          dyadRequestId: "visible-turn-1",
+        "triad-engine": {
+          triadRequestId: "visible-turn-1",
         },
       },
     } satisfies LanguageModelV3CallOptions);
@@ -225,24 +225,24 @@ describe("createDyadEngine", () => {
       "https://engine.example.test/v1/free/chat/completions",
     );
     expect(requests[0].init?.headers).toMatchObject({
-      "X-Dyad-Request-Id": "visible-turn-1:attempt-1",
-      "X-Dyad-Free-Quota-Key": "visible-turn-1",
+      "X-Triad-Request-Id": "visible-turn-1:attempt-1",
+      "X-Triad-Free-Quota-Key": "visible-turn-1",
     });
   });
 });
 
-describe("transcribeWithDyadEngine", () => {
-  test("uses the Dyad transcription model alias", async () => {
+describe("transcribeWithTriadEngine", () => {
+  test("uses the Triad transcription model alias", async () => {
     let request: { input: RequestInfo | URL; init?: RequestInit } | undefined;
 
-    const text = await transcribeWithDyadEngine(
+    const text = await transcribeWithTriadEngine(
       Buffer.from("audio"),
       "recording.webm",
       "request-1",
       {
-        apiKey: "dyad-pro-key",
+        apiKey: "triad-pro-key",
         baseURL: "https://engine.example.test/v1",
-        dyadOptions: {},
+        triadOptions: {},
         settings: {} as UserSettings,
         fetch: async (input, init) => {
           request = { input, init };
@@ -256,6 +256,6 @@ describe("transcribeWithDyadEngine", () => {
       "https://engine.example.test/v1/audio/transcriptions",
     );
     const formData = request?.init?.body as FormData;
-    expect(formData.get("model")).toBe("dyad/transcribe");
+    expect(formData.get("model")).toBe("triad/transcribe");
   });
 });

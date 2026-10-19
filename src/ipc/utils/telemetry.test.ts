@@ -17,7 +17,7 @@ vi.mock("electron", () => ({
     ],
   },
 }));
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   GITLAB_REQUEST_ERROR_NAME,
   GITLAB_TRANSPORT_ERROR_NAME,
@@ -52,7 +52,7 @@ describe("shouldFilterTelemetryException", () => {
         new SshError(
           "unreachable",
           "Could not reach the server (ENOTFOUND).",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         ),
       ),
     ).toBe(true);
@@ -61,7 +61,7 @@ describe("shouldFilterTelemetryException", () => {
         new SshError(
           "timeout",
           "The server did not answer in time.",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         ),
       ),
     ).toBe(true);
@@ -75,7 +75,7 @@ describe("shouldFilterTelemetryException", () => {
         new SshError(
           "unknown",
           "Could not connect over SSH: something new",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         ),
       ),
     ).toBe(false);
@@ -111,32 +111,32 @@ describe("shouldFilterTelemetryException", () => {
     ).toBe(false);
   });
 
-  it("filters DyadError kinds that are non-actionable for telemetry", () => {
+  it("filters TriadError kinds that are non-actionable for telemetry", () => {
     expect(
       shouldFilterTelemetryException(
-        new DyadError("bad input", DyadErrorKind.Validation),
+        new TriadError("bad input", TriadErrorKind.Validation),
       ),
     ).toBe(true);
     expect(
       shouldFilterTelemetryException(
-        new DyadError("missing", DyadErrorKind.NotFound),
+        new TriadError("missing", TriadErrorKind.NotFound),
       ),
     ).toBe(true);
   });
 
-  it("does not filter DyadError Internal, External, or Unknown", () => {
+  it("does not filter TriadError Internal, External, or Unknown", () => {
     expect(
       shouldFilterTelemetryException(
-        new DyadError("bug", DyadErrorKind.Internal),
+        new TriadError("bug", TriadErrorKind.Internal),
       ),
     ).toBe(false);
     expect(
       shouldFilterTelemetryException(
-        new DyadError("upstream", DyadErrorKind.External),
+        new TriadError("upstream", TriadErrorKind.External),
       ),
     ).toBe(false);
     expect(
-      shouldFilterTelemetryException(new DyadError("?", DyadErrorKind.Unknown)),
+      shouldFilterTelemetryException(new TriadError("?", TriadErrorKind.Unknown)),
     ).toBe(false);
   });
 });
@@ -200,7 +200,7 @@ describe("Vercel project diagnostics", () => {
 
   it("continues filtering expected failures before reporting classification", () => {
     sendTelemetryException(
-      new DyadError("private-auth-details", DyadErrorKind.Auth),
+      new TriadError("private-auth-details", TriadErrorKind.Auth),
       {
         ipc_channel: "vercel:create-project",
       },
@@ -305,14 +305,14 @@ describe("GitLab errors are not reported at all", () => {
   it("filters a non-2xx from the instance and a failed connection to it", () => {
     // The Coolify deploy talks to GitLab on a `coolify:` channel, so the
     // channel prefix alone would not have covered every path.
-    const requestError = new DyadError(
+    const requestError = new TriadError(
       "GitLab answered 500: <the instance's own error page>",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
     requestError.name = GITLAB_REQUEST_ERROR_NAME;
-    const transportError = new DyadError(
+    const transportError = new TriadError(
       "Could not reach GitLab at https://gitlab.acme-internal.example: refused",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
     transportError.name = GITLAB_TRANSPORT_ERROR_NAME;
 

@@ -70,7 +70,7 @@ export async function redactTestRunArtifacts(
         // in compressed/encoded or visual form. Retain only sanitizable text.
         if (
           !/\.(json|md|txt|log)$/.test(entry.name) &&
-          entry.name !== ".dyad-test-run"
+          entry.name !== ".triad-test-run"
         ) {
           await fs.rm(target, { force: true });
           continue;

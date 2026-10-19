@@ -1,7 +1,7 @@
 import { withAnthropicPreservedThinking } from "./anthropic_preserved_thinking";
 import type { ExternalModelAdmission } from "../services/external_model_admission";
 import {
-  AUTO_DYAD_PRO_MODEL_ALIASES,
+  AUTO_TRIAD_PRO_MODEL_ALIASES,
   AUTO_BALANCED_ALIAS,
   resolveAutoModelCandidate,
   type AutoModelCandidates,
@@ -33,18 +33,18 @@ import { getLanguageModelProviders } from "../shared/language_model_helpers";
 import { resolveBuiltinModelAlias } from "../shared/remote_language_model_catalog";
 import { LanguageModelProvider } from "@/ipc/types";
 import {
-  createDyadEngine,
-  isDyadEngineFreeModel,
-  type DyadEngineProvider,
+  createTriadEngine,
+  isTriadEngineFreeModel,
+  type TriadEngineProvider,
 } from "./llm_engine_provider";
 
 import { getLmStudioBaseUrl } from "./lm_studio_utils";
 import { createOllamaProvider } from "./ollama_provider";
 import { getOllamaApiUrl } from "../handlers/local_model_ollama_handler";
 import { createFallback } from "./fallback_ai_model";
-import { getDyadEngineBaseUrl } from "./dyad_engine_url";
+import { getTriadEngineBaseUrl } from "./triad_engine_url";
 import { getTestFetchOption } from "./test_fetch_override";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   findInvalidProviderApiKeyCharacter,
   formatInvalidProviderApiKeyMessage,
@@ -71,8 +71,8 @@ function getModelClientFetchOption(): { fetch?: FetchFunction } {
 }
 
 const AUTO_MODEL_ALIASES = [
-  ...AUTO_DYAD_PRO_MODEL_ALIASES,
-  "dyad/auto/openrouter",
+  ...AUTO_TRIAD_PRO_MODEL_ALIASES,
+  "triad/auto/openrouter",
 ] as const;
 
 const OPENROUTER_FREE_MODEL_NAME = "openrouter/free";
@@ -94,7 +94,7 @@ const PDF_UNSUPPORTED_PROVIDERS = new Set(["xai", "ollama", "lmstudio"]);
  * assumed to support them; their API errors surface like any other.
  */
 export function modelClientSupportsPdfInput(modelClient: ModelClient) {
-  if (isDyadEngineFreeModel(modelClient.model)) {
+  if (isTriadEngineFreeModel(modelClient.model)) {
     return false;
   }
   return !PDF_UNSUPPORTED_PROVIDERS.has(modelClient.builtinProviderId ?? "");
@@ -108,7 +108,7 @@ async function createResolvedAliasClient({
   settings,
   context,
 }: {
-  provider: DyadEngineProvider;
+  provider: TriadEngineProvider;
   resolvedModel: ResolvedAliasModel;
   modelId: string;
   selection: ModelSelection;
@@ -125,7 +125,7 @@ async function createResolvedAliasClient({
             context,
             settings.chatgptFastMode,
           )
-        : createDyadEngineAliasModel({ provider, resolvedModel, modelId }),
+        : createTriadEngineAliasModel({ provider, resolvedModel, modelId }),
   };
 }
 
@@ -136,12 +136,12 @@ export interface ModelClientResult {
   isSmartContextEnabled?: boolean;
 }
 
-function createDyadEngineAliasModel({
+function createTriadEngineAliasModel({
   provider,
   resolvedModel,
   modelId,
 }: {
-  provider: DyadEngineProvider;
+  provider: TriadEngineProvider;
   resolvedModel: ResolvedAliasModel;
   modelId: string;
 }): LanguageModel {
@@ -193,10 +193,10 @@ export async function getModelClient(
         settings.modelEffortPreferences?.[getModelPreferenceKey(selectedModel)],
     }));
   const model = getAutoSidekickRuntimeModel(selectedModel);
-  if (selectedModelSelection.connection === "pro" && !settings.enableDyadPro)
-    throw new DyadError(
-      "Enable Dyad Pro before using Pro credits.",
-      DyadErrorKind.Auth,
+  if (selectedModelSelection.connection === "pro" && !settings.enableTriadPro)
+    throw new TriadError(
+      "Enable Triad Pro before using Pro credits.",
+      TriadErrorKind.Auth,
     );
   // A supplied connection is the source already accepted for this turn.
   // Auxiliary callers without one resolve their own concrete model here.
@@ -211,9 +211,9 @@ export async function getModelClient(
     model.provider === "auto" &&
     ["value", "free-pro"].includes(model.name)
   )
-    throw new DyadError(
+    throw new TriadError(
       "This Auto option requires Pro credits. Select Pro credits or choose an API-key or local model.",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   if (connection === "subscription") {
     if (modelSelection.provider === "claude-code") {
@@ -231,9 +231,9 @@ export async function getModelClient(
       };
     }
     if (modelSelection.provider !== "openai")
-      throw new DyadError(
+      throw new TriadError(
         "Subscription supports OpenAI models only. Choose a ChatGPT model.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     return {
       modelClient: {
@@ -252,30 +252,30 @@ export async function getModelClient(
   }
   const allProviders = await getLanguageModelProviders();
 
-  const dyadApiKey = settings.enableDyadPro
+  const triadApiKey = settings.enableTriadPro
     ? getProviderApiKeyForRequest(
         settings.providerSettings?.auto?.apiKey?.value,
-        "Dyad",
+        "Triad",
       )
     : undefined;
   const isLocalProvider = ["ollama", "lmstudio"].includes(model.provider);
-  const isDyadProEnabledForRequest = Boolean(
-    dyadApiKey && settings.enableDyadPro,
+  const isTriadProEnabledForRequest = Boolean(
+    triadApiKey && settings.enableTriadPro,
   );
-  if (connection === "pro" && !isDyadProEnabledForRequest)
-    throw new DyadError(
-      "Enable Dyad Pro before using Pro credits.",
-      DyadErrorKind.Auth,
+  if (connection === "pro" && !isTriadProEnabledForRequest)
+    throw new TriadError(
+      "Enable Triad Pro before using Pro credits.",
+      TriadErrorKind.Auth,
     );
 
   if (
     model.provider === "auto" &&
     model.name === AUTO_BALANCED_MODEL_NAME &&
-    !isDyadProEnabledForRequest
+    !isTriadProEnabledForRequest
   ) {
-    throw new DyadError(
-      "Auto (balanced) requires Dyad Pro. Switch to another model or enable Dyad Pro.",
-      DyadErrorKind.Auth,
+    throw new TriadError(
+      "Auto (balanced) requires Triad Pro. Switch to another model or enable Triad Pro.",
+      TriadErrorKind.Auth,
     );
   }
 
@@ -283,22 +283,22 @@ export async function getModelClient(
   const providerConfig = allProviders.find((p) => p.id === model.provider);
 
   if (!providerConfig) {
-    throw new DyadError(
+    throw new TriadError(
       `Configuration not found for provider: ${model.provider}`,
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
 
-  if (isFreeProModel(model) && (!settings.enableDyadPro || !dyadApiKey)) {
-    throw new DyadError(
-      "Dyad Free requires an active Dyad Pro API key. Switch to another model or enable Dyad Pro.",
-      DyadErrorKind.Auth,
+  if (isFreeProModel(model) && (!settings.enableTriadPro || !triadApiKey)) {
+    throw new TriadError(
+      "Triad Free requires an active Triad Pro API key. Switch to another model or enable Triad Pro.",
+      TriadErrorKind.Auth,
     );
   }
 
   // Direct providers retain their transport while Engine bills reported usage.
   if (
-    isDyadProEnabledForRequest &&
+    isTriadProEnabledForRequest &&
     model.provider !== "auto" &&
     (connection === "api-key" ||
       isLocalProvider ||
@@ -320,7 +320,7 @@ export async function getModelClient(
             connection: isLocalProvider ? "local" : "byok",
             modelProvider: model.provider,
           },
-          dyadApiKey!,
+          triadApiKey!,
           context?.externalModelAdmission,
         ),
       },
@@ -329,27 +329,27 @@ export async function getModelClient(
     };
   }
 
-  // Handle Dyad Pro override
+  // Handle Triad Pro override
   if (
-    isDyadProEnabledForRequest &&
+    isTriadProEnabledForRequest &&
     !isLocalProvider &&
     connection !== "api-key"
   ) {
-    const dyadEngineUrl = process.env.DYAD_ENGINE_URL;
-    // Check if the selected provider supports Dyad Pro (has a gateway prefix) OR
+    const triadEngineUrl = process.env.TRIAD_ENGINE_URL;
+    // Check if the selected provider supports Triad Pro (has a gateway prefix) OR
     // we're using local engine.
     // IMPORTANT: some providers like OpenAI have an empty string gateway prefix,
     // so we do a nullish and not a truthy check here.
-    if (providerConfig.gatewayPrefix != null || dyadEngineUrl) {
+    if (providerConfig.gatewayPrefix != null || triadEngineUrl) {
       // Native tool-backed modes select and edit files themselves. Retired
       // engine-side Build options remain in stored settings only for backwards
       // compatibility and must not affect requests.
       const enableSmartFilesContext = false;
-      const provider = createDyadEngine({
-        apiKey: dyadApiKey,
-        baseURL: getDyadEngineBaseUrl(),
+      const provider = createTriadEngine({
+        apiKey: triadApiKey,
+        baseURL: getTriadEngineBaseUrl(),
         ...getModelClientFetchOption(),
-        dyadOptions: {
+        triadOptions: {
           enableLazyEdits: false,
           enableSmartFilesContext,
           enableWebSearch: false,
@@ -359,11 +359,11 @@ export async function getModelClient(
       });
 
       logger.debug(
-        `\x1b[1;97;44m Using Dyad Pro API key for model: ${model.name} \x1b[0m`,
+        `\x1b[1;97;44m Using Triad Pro API key for model: ${model.name} \x1b[0m`,
       );
 
       logger.debug(
-        `\x1b[1;30;42m Using Dyad Pro engine: ${dyadEngineUrl ?? "<prod>"} \x1b[0m`,
+        `\x1b[1;30;42m Using Triad Pro engine: ${triadEngineUrl ?? "<prod>"} \x1b[0m`,
       );
 
       // Do not use free variant (for openrouter).
@@ -385,9 +385,9 @@ export async function getModelClient(
         isSmartContextEnabled: enableSmartFilesContext,
       };
     } else {
-      throw new DyadError(
+      throw new TriadError(
         "This provider is not available through Pro credits. Select Your API keys in the Pro menu.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
   }
@@ -398,9 +398,9 @@ export async function getModelClient(
         (p) => p.id === "openrouter",
       );
       if (!openRouterProvider) {
-        throw new DyadError(
+        throw new TriadError(
           "OpenRouter provider not found",
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       return {
@@ -460,7 +460,7 @@ export async function getModelClient(
         );
         if (
           resolvedModel.providerId === "openrouter" &&
-          !isDyadProEnabledForRequest &&
+          !isTriadProEnabledForRequest &&
           providerInfo
         ) {
           return {
@@ -494,9 +494,9 @@ export async function getModelClient(
       }
     }
     // If no models have API keys, throw an error
-    throw new DyadError(
+    throw new TriadError(
       `No API key is available for ${model.name === AUTO_BALANCED_MODEL_NAME ? "Auto (balanced)" : "Auto"}. Configure an API key for ${[...candidateProviders].join(" or ") || "a supported provider"} in Settings, or select Pro credits.`,
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   const regular = getRegularModelClient(model, settings, providerConfig);
@@ -544,7 +544,7 @@ async function getProModelClient({
 }: {
   model: LargeLanguageModel;
   settings: UserSettings;
-  provider: DyadEngineProvider;
+  provider: TriadEngineProvider;
   modelId: string;
   context?: { chatId: number; externalModelAdmission?: ExternalModelAdmission };
   autoModelCandidates?: AutoModelCandidates;
@@ -565,9 +565,9 @@ async function getProModelClient({
       autoModelCandidates,
     );
     if (!candidate) {
-      throw new DyadError(
+      throw new TriadError(
         "Auto (balanced) could not be resolved from the model catalog",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
     const { resolvedModel, selection } = candidate;
@@ -577,16 +577,16 @@ async function getProModelClient({
       (providerInfo) => providerInfo.id === resolvedModel.providerId,
     );
     if (!resolvedProvider) {
-      throw new DyadError(
+      throw new TriadError(
         `Configuration not found for provider: ${resolvedModel.providerId}`,
-        DyadErrorKind.NotFound,
+        TriadErrorKind.NotFound,
       );
     }
 
     if (resolvedModel.apiProtocol !== "responses") {
-      throw new DyadError(
+      throw new TriadError(
         "Auto (balanced) must use the Responses API according to the model catalog",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
 
@@ -610,7 +610,7 @@ async function getProModelClient({
   if (model.provider === "auto" && model.name === "auto") {
     const providers = await getLanguageModelProviders();
     const fallbackEntries = await Promise.all(
-      AUTO_DYAD_PRO_MODEL_ALIASES.map(async (aliasId) => {
+      AUTO_TRIAD_PRO_MODEL_ALIASES.map(async (aliasId) => {
         const candidate = await resolveAutoModelCandidate(
           aliasId,
           settings,
@@ -640,10 +640,10 @@ async function getProModelClient({
         // The stream's call options are computed for the PRIMARY selection, so
         // give each chain entry the options it would have received had IT been
         // selected: its own temperature and output cap from the catalog.
-        // Provider-family thinking options are already injected by the Dyad
+        // Provider-family thinking options are already injected by the Triad
         // Engine fetch wrapper from this entry's providerId; adding e.g.
         // providerOptions.google here would be ignored because these AI SDK
-        // model instances read the dyad-engine provider-options key.
+        // model instances read the triad-engine provider-options key.
         const chainModelSelection = {
           provider: resolvedModel.providerId,
           name: resolvedModel.apiName,
@@ -665,9 +665,9 @@ async function getProModelClient({
 
     const validEntries = fallbackEntries.filter((entry) => entry !== null);
     if (validEntries.length === 0) {
-      throw new DyadError(
+      throw new TriadError(
         "No auto-mode models could be resolved from the catalog",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
 
@@ -1011,9 +1011,9 @@ function getRegularModelClient(
         };
       }
       // If it's not a known ID and not type 'custom', it's unsupported
-      throw new DyadError(
+      throw new TriadError(
         `Unsupported model provider: ${model.provider}`,
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
   }
@@ -1029,9 +1029,9 @@ function getProviderApiKeyForRequest(
   }
   const invalidCharacter = findInvalidProviderApiKeyCharacter(normalizedValue);
   if (invalidCharacter) {
-    throw new DyadError(
+    throw new TriadError(
       formatInvalidProviderApiKeyMessage(providerDisplayName, invalidCharacter),
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   return normalizedValue;

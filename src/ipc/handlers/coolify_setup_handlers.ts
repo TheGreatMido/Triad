@@ -1,6 +1,6 @@
 import { BrowserWindow } from "electron";
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { createTypedHandler } from "./base";
 import {
   SETUP_MACHINE_REPORTED,
@@ -178,19 +178,19 @@ function setupController(): CoolifySetupController {
             // and the handler is marked not to be logged, so what went wrong
             // goes to the log and the user gets words of ours.
             logger.error("Could not store the admin account early", error);
-            throw new DyadError(
-              "Dyad could not save the admin password on this computer, so " +
+            throw new TriadError(
+              "Triad could not save the admin password on this computer, so " +
                 "it has not started the install — a server it cannot record " +
                 "the password for is one nobody can sign in to. Nothing was " +
                 "sent to the server. Try again once there is room on disk " +
                 "and the keychain is available.",
-              DyadErrorKind.External,
+              TriadErrorKind.External,
             );
           }
         },
         // Written the moment the account exists rather than at the end. A
         // server whose dashboard never answers still has this account on it,
-        // and Dyad is the only thing that knows the password it invented.
+        // and Triad is the only thing that knows the password it invented.
         onAccountKnown: ({ credentials, dashboardUrl }) => {
           try {
             writeSettings({
@@ -239,7 +239,7 @@ function setupController(): CoolifySetupController {
           } else if (provisional && !accountConfirmed) {
             // Nothing was ever seeded, so the password written on the way in
             // opens nothing and comes back off. Nothing stood here before it:
-            // a run cannot start while Dyad holds an account, which is what
+            // a run cannot start while Triad holds an account, which is what
             // the gate above is for.
             try {
               const now = readSettings().coolify;
@@ -279,11 +279,11 @@ function setupController(): CoolifySetupController {
             error instanceof SshError &&
             error.failure === "host-key-rejected"
           ) {
-            throw new DyadError(
-              "This server is not the one Dyad looked at: its SSH identity " +
+            throw new TriadError(
+              "This server is not the one Triad looked at: its SSH identity " +
                 "has changed since. Nothing was sent to it. Check the address " +
                 "and look at the server again before installing.",
-              DyadErrorKind.External,
+              TriadErrorKind.External,
             );
           }
           throw error;
@@ -295,7 +295,7 @@ function setupController(): CoolifySetupController {
           // one case the user needs it — where they must sign in to Coolify and
           // make a token by hand, which is what the token failing means.
           //
-          // Whether this write points Dyad at a new instance. The address and
+          // Whether this write points Triad at a new instance. The address and
           // token go together only on the secure path, so only that path can
           // move the host — and only a move is the reason to stop what is
           // running, mirroring `coolify:save-token`. Read before the write,
@@ -314,7 +314,7 @@ function setupController(): CoolifySetupController {
                   instanceUrl: result.dashboardUrl,
                 },
                 // The address and token go together: an address stored without a
-                // token would read as an instance Dyad can talk to and cannot.
+                // token would read as an instance Triad can talk to and cannot.
                 //
                 // Only when the address is encrypted. `coolify:save-token`
                 // will not store a token against a plain-HTTP address without
@@ -370,7 +370,7 @@ function setupController(): CoolifySetupController {
                 // panel, and the sentence the screen appends after this one
                 // already says "the details above". On this path the screen
                 // is the only copy of that password.
-                "Dyad could not save these details on this computer. Copy the " +
+                "Triad could not save these details on this computer. Copy the " +
                 "password above before leaving this screen.",
             version: result.version,
           };
@@ -407,7 +407,7 @@ function serverKeyFor(input: SetupServer): string {
  * goes through.
  */
 function sshPort(input: SetupServer): number | undefined {
-  const override = IS_TEST_BUILD ? process.env.DYAD_E2E_SSH_PORT : undefined;
+  const override = IS_TEST_BUILD ? process.env.TRIAD_E2E_SSH_PORT : undefined;
   return override ? Number(override) : input.port;
 }
 
@@ -527,10 +527,10 @@ export function registerCoolifySetupHandlers() {
           inspectTimer = setTimeout(
             () =>
               reject(
-                new DyadError(
+                new TriadError(
                   "The server did not answer. It is reachable over SSH, so " +
                     "something on it is not responding — try again in a moment.",
-                  DyadErrorKind.External,
+                  TriadErrorKind.External,
                 ),
               ),
             INSPECT_TIMEOUT_MS,
@@ -572,13 +572,13 @@ export function registerCoolifySetupHandlers() {
     // preflight, and an account record written and then taken back off.
     const emailRefusal = adminEmailRefusal(input.adminEmail);
     if (emailRefusal) {
-      throw new DyadError(emailRefusal, DyadErrorKind.Validation);
+      throw new TriadError(emailRefusal, TriadErrorKind.Validation);
     }
     if (input.customDomain && !isPlausibleInstanceDomain(input.customDomain)) {
-      throw new DyadError(
+      throw new TriadError(
         "Enter the domain on its own, with no port or path — for example " +
           "coolify.yourdomain.com.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
     // Not while one is going: a run in flight has already written a record of
@@ -589,7 +589,7 @@ export function registerCoolifySetupHandlers() {
       selectCoolifySetupCapabilities(setupController().getState()).canStart &&
       readSettings().coolify?.admin
     ) {
-      // Dyad holds the only copy of one server's admin password, and a run
+      // Triad holds the only copy of one server's admin password, and a run
       // writes its own over it before the installer starts. The screen that
       // offers this refuses while an account is held, but not over a failure
       // it is reporting — the message and the log live on that screen, so it
@@ -597,19 +597,19 @@ export function registerCoolifySetupHandlers() {
       // already impossible by then, because preflight refuses a machine that
       // has Coolify on it; what is left is installing a different one, which
       // is this.
-      throw new DyadError(
-        "Dyad is holding the admin password for a server it set up. Sign out " +
+      throw new TriadError(
+        "Triad is holding the admin password for a server it set up. Sign out " +
           "of Coolify first — that shows the password one last time and then " +
           "forgets it — before setting up another.",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     if (!readyHosts.has(serverKeyFor(input))) {
-      throw new DyadError(
-        "Check the server before installing. Dyad shows you its fingerprint " +
+      throw new TriadError(
+        "Check the server before installing. Triad shows you its fingerprint " +
           "first, so the install goes to the machine that answered rather " +
           "than to whatever holds the address by then.",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     // One at a time is the machine's rule, not a check here; it refuses by
@@ -649,7 +649,7 @@ export function registerCoolifySetupHandlers() {
   // DO NOT LOG this handler: it exists to return secrets.
   createTypedHandler(coolifySetupContracts.revealCredentials, async () => {
     // The user's own credentials for their own server, on their own machine.
-    // Dyad generated the password on their behalf, so refusing to show it
+    // Triad generated the password on their behalf, so refusing to show it
     // would lock them out of something they own.
     const coolify = readSettings().coolify;
     // Each with the address it belongs to, rather than one address over both.
@@ -699,7 +699,7 @@ export function registerCoolifySetupHandlers() {
   createTypedHandler(coolifySetupContracts.cancel, async () => {
     // Abandoning mid-install leaves whatever the installer had done on the
     // server. Nothing here tries to undo it: a half-installed Coolify is
-    // something the user can see and remove, whereas a Dyad that started
+    // something the user can see and remove, whereas a Triad that started
     // deleting directories on their machine is not.
     logger.info("Cancelling Coolify server setup");
     setupController().cancel();

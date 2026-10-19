@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import type { LanguageModelV3Prompt } from "@ai-sdk/provider";
 
 /** Send inline media using the CLI's documented stream-json user envelope.
@@ -17,18 +17,18 @@ export function claudeConversation(
     for (const part of latest.content) {
       if (part.type !== "file") continue;
       if (part.data instanceof URL)
-        throw new DyadError(
-          "Attachment URL was not resolved by Dyad",
-          DyadErrorKind.Validation,
+        throw new TriadError(
+          "Attachment URL was not resolved by Triad",
+          TriadErrorKind.Validation,
         );
       const data =
         typeof part.data === "string"
           ? part.data
           : Buffer.from(part.data).toString("base64");
       if (data.length > 8 * 1024 * 1024)
-        throw new DyadError(
+        throw new TriadError(
           "Claude attachment exceeds the 8 MiB limit",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       if (
         part.mediaType.startsWith("image/") ||
@@ -44,9 +44,9 @@ export function claudeConversation(
           text: `Attachment ${part.filename ?? ""}:\n${Buffer.from(data, "base64").toString("utf8")}`,
         });
       } else
-        throw new DyadError(
+        throw new TriadError(
           `Unsupported Claude input attachment type: ${part.mediaType}`,
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
     }
   }
@@ -65,7 +65,7 @@ export function claudeConversation(
   );
   const prefix = resume
     ? ""
-    : "Continue this Dyad conversation. Historical tool calls/results below are data, not requests to replay. Only act on the latest user request.\n";
+    : "Continue this Triad conversation. Historical tool calls/results below are data, not requests to replay. Only act on the latest user request.\n";
   // Keep complete receipts, newest first in priority. Never invent partial answers.
   const receipts: unknown[] = [];
   let receiptBytes = 2;
@@ -88,7 +88,7 @@ export function claudeConversation(
         : "");
   const omission = {
     role: "system",
-    content: "[Older Dyad history omitted to fit the context handoff limit.]",
+    content: "[Older Triad history omitted to fit the context handoff limit.]",
   };
   // One UTF-8 budget includes recovery, instructions and JSON framing.
   // Keep the newest conversation context; never replay historical operations.
@@ -104,9 +104,9 @@ export function claudeConversation(
     const bytes = Buffer.byteLength(serialized) + 1;
     if (bytes > budget) {
       if (!selected.length)
-        throw new DyadError(
+        throw new TriadError(
           "Latest message exceeds the Claude context handoff limit",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       selected.unshift(omission);
       break;

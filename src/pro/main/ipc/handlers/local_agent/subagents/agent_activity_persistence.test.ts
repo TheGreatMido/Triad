@@ -47,7 +47,7 @@ describe("sub-agent activity persistence", () => {
           toolCallId: "call-grep",
           toolName: "grep",
           status: "completed",
-          presentationXml: '<dyad-grep query="auth">src/auth.ts:1</dyad-grep>',
+          presentationXml: '<triad-grep query="auth">src/auth.ts:1</triad-grep>',
           inputJson: { query: "auth" },
           outputText: "src/auth.ts:1:export function authenticate()",
           completedAt: new Date(),
@@ -58,7 +58,7 @@ describe("sub-agent activity persistence", () => {
           toolCallId: "call-read",
           toolName: "read_file",
           status: "pending",
-          presentationXml: '<dyad-read path="src/auth.ts"></dyad-read>',
+          presentationXml: '<triad-read path="src/auth.ts"></triad-read>',
         },
       ])
       .run();

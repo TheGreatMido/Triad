@@ -8,7 +8,7 @@ import anthropicLogo from "../../assets/ai-logos/anthropic-logo.svg";
 import { ipc } from "@/ipc/types";
 import { useState } from "react";
 import { KeyRound } from "lucide-react";
-import { hasDyadProKey } from "@/lib/schemas";
+import { hasTriadProKey } from "@/lib/schemas";
 import { useSettings } from "@/hooks/useSettings";
 
 export function ProBanner() {
@@ -19,7 +19,7 @@ export function ProBanner() {
     return options[Math.floor(Math.random() * options.length)];
   });
 
-  if (settings && hasDyadProKey(settings)) {
+  if (settings && hasTriadProKey(settings)) {
     return null;
   }
 
@@ -30,7 +30,7 @@ export function ProBanner() {
   );
 }
 
-export function SetupDyadProButton() {
+export function SetupTriadProButton() {
   const { t } = useTranslation("home");
   return (
     <button
@@ -72,10 +72,10 @@ export function AiAccessBanner() {
           </div>
           <button
             type="button"
-            aria-label="Subscribe to Dyad Pro"
+            aria-label="Subscribe to Triad Pro"
             className="inline-flex items-center rounded-md bg-white/90 text-indigo-800 hover:bg-white shadow px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-white/50"
           >
-            {t("proBanner.getDyadPro")}
+            {t("proBanner.getTriadPro")}
           </button>
         </div>
 
@@ -144,10 +144,10 @@ export function SmartContextBanner() {
           </div>
           <button
             type="button"
-            aria-label="Get Dyad Pro"
+            aria-label="Get Triad Pro"
             className="inline-flex items-center rounded-md bg-white/90 text-emerald-800 hover:bg-white shadow px-3 py-1.5 text-xs sm:text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-white/50"
           >
-            {t("proBanner.getDyadPro")}
+            {t("proBanner.getTriadPro")}
           </button>
         </div>
       </div>

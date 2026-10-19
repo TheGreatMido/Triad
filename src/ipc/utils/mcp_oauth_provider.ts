@@ -220,7 +220,7 @@ interface ProviderConfig {
   writeAuthority?: McpOAuthWriteAuthority;
 }
 
-export class DyadOAuthClientProvider implements OAuthClientProvider {
+export class TriadOAuthClientProvider implements OAuthClientProvider {
   private readonly serverId: number;
   private readonly callbackPort: number;
   private readonly scope: string | undefined;
@@ -293,7 +293,7 @@ export class DyadOAuthClientProvider implements OAuthClientProvider {
       grant_types: ["authorization_code", "refresh_token"],
       response_types: ["code"],
       token_endpoint_auth_method: tokenEndpointAuthMethod,
-      client_name: "Dyad",
+      client_name: "Triad",
       scope: this.scope,
     };
   }

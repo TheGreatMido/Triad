@@ -10,11 +10,11 @@ const { _electron: electron } = require("playwright");
 (async () => {
   const browser = await electron.launch({
     args: [
-      "../../out/dyad-darwin-arm64/dyad.app/Contents/Resources/app.asar/.vite/build/main_bootstrap.js",
+      "../../out/triad-darwin-arm64/triad.app/Contents/Resources/app.asar/.vite/build/main_bootstrap.js",
       "--enable-logging",
-      "--user-data-dir=/tmp/dyad-e2e-tests",
+      "--user-data-dir=/tmp/triad-e2e-tests",
     ],
-    executablePath: "../../out/dyad-darwin-arm64/dyad.app/Contents/MacOS/dyad",
+    executablePath: "../../out/triad-darwin-arm64/triad.app/Contents/MacOS/triad",
   });
   const context = await browser.context();
   await context.route("**/*", (route) => route.continue());

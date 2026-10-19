@@ -1,8 +1,8 @@
 {
-  "name": "dyad-keychain-reader",
+  "name": "triad-keychain-reader",
   "version": "1.0.0",
   "private": true,
-  "description": "macOS Security.framework Keychain reader for Dyad safeStorage recovery",
+  "description": "macOS Security.framework Keychain reader for Triad safeStorage recovery",
   "main": "index.js",
   "scripts": {
     "install": "node-gyp rebuild"

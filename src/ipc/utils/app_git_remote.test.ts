@@ -203,7 +203,7 @@ describe("remote auth", () => {
     };
 
     expect(() => getAppGitRemoteAuth(resolveAppGitRemote(gitlabApp)!)).toThrow(
-      /linked to group\/my-app on gitlab\.example\.com, but Dyad is connected to gitlab\.com/,
+      /linked to group\/my-app on gitlab\.example\.com, but Triad is connected to gitlab\.com/,
     );
   });
 });

@@ -1,7 +1,7 @@
 import { unescapeXmlAttr, unescapeXmlContent } from "../../shared/xmlEscape";
 
 /**
- * Incremental dyad-tag parser.
+ * Incremental triad-tag parser.
  *
  * Feed the message content as it grows; emit a list of stable Block
  * objects for the renderer. Committed Block objects keep referential
@@ -20,72 +20,72 @@ import { unescapeXmlAttr, unescapeXmlContent } from "../../shared/xmlEscape";
  * only mark blocks as `complete` (closing tag seen) vs not.
  */
 
-// Recognised dyad custom-tag names. Anything outside this set with a
+// Recognised triad custom-tag names. Anything outside this set with a
 // leading "<NAME" is treated as markdown text, matching the rendering
-// behavior in DyadMarkdownParser.
-const DYAD_CUSTOM_TAG_NAMES = [
-  "dyad-write",
-  "dyad-rename",
-  "dyad-delete",
-  "dyad-add-dependency",
-  "dyad-execute-sql",
-  "dyad-read-logs",
-  "dyad-add-integration",
-  "dyad-suggest-plugin",
-  "dyad-enable-nitro",
-  "dyad-output",
-  "dyad-problem-report",
-  "dyad-chat-summary",
-  "dyad-edit",
-  "dyad-grep",
-  "dyad-explore-code",
-  "dyad-search-replace",
-  "dyad-codebase-context",
-  "dyad-web-search-result",
-  "dyad-web-search",
-  "dyad-web-crawl",
-  "dyad-web-fetch",
-  "dyad-code-search-result",
-  "dyad-code-search",
-  "dyad-read",
-  "dyad-git",
+// behavior in TriadMarkdownParser.
+const TRIAD_CUSTOM_TAG_NAMES = [
+  "triad-write",
+  "triad-rename",
+  "triad-delete",
+  "triad-add-dependency",
+  "triad-execute-sql",
+  "triad-read-logs",
+  "triad-add-integration",
+  "triad-suggest-plugin",
+  "triad-enable-nitro",
+  "triad-output",
+  "triad-problem-report",
+  "triad-chat-summary",
+  "triad-edit",
+  "triad-grep",
+  "triad-explore-code",
+  "triad-search-replace",
+  "triad-codebase-context",
+  "triad-web-search-result",
+  "triad-web-search",
+  "triad-web-crawl",
+  "triad-web-fetch",
+  "triad-code-search-result",
+  "triad-code-search",
+  "triad-read",
+  "triad-git",
   "think",
-  "dyad-command",
-  "dyad-mcp-tool-call",
-  "dyad-mcp-tool-result",
-  "dyad-mcp-tool-search",
-  "dyad-mcp-tool-schema",
-  "dyad-list-files",
-  "dyad-database-schema",
-  "dyad-db-table-schema",
-  "dyad-supabase-table-schema",
-  "dyad-supabase-project-info",
-  "dyad-neon-project-info",
-  "dyad-neon-table-schema",
-  "dyad-read-guide",
-  "dyad-status",
-  "dyad-claude-tool",
-  "dyad-compaction",
-  "dyad-copy",
-  "dyad-image-generation",
-  "dyad-write-plan",
-  "dyad-exit-plan",
-  "dyad-questionnaire",
-  "dyad-step-limit",
-  "dyad-script",
-  "dyad-app-blueprint",
-  "dyad-security-finding",
-  "dyad-test-assertions",
+  "triad-command",
+  "triad-mcp-tool-call",
+  "triad-mcp-tool-result",
+  "triad-mcp-tool-search",
+  "triad-mcp-tool-schema",
+  "triad-list-files",
+  "triad-database-schema",
+  "triad-db-table-schema",
+  "triad-supabase-table-schema",
+  "triad-supabase-project-info",
+  "triad-neon-project-info",
+  "triad-neon-table-schema",
+  "triad-read-guide",
+  "triad-status",
+  "triad-claude-tool",
+  "triad-compaction",
+  "triad-copy",
+  "triad-image-generation",
+  "triad-write-plan",
+  "triad-exit-plan",
+  "triad-questionnaire",
+  "triad-step-limit",
+  "triad-script",
+  "triad-app-blueprint",
+  "triad-security-finding",
+  "triad-test-assertions",
   // Legacy: no longer emitted (test writing moved to the agent's write_file /
   // run_tests tools), but historical chats still contain it and must render as
   // a file-write card rather than raw markup.
-  "dyad-generate-test",
-  "dyad-search-chats",
-  "dyad-read-chat",
-  "dyad-explore-chat-history",
-  "dyad-subagent",
+  "triad-generate-test",
+  "triad-search-chats",
+  "triad-read-chat",
+  "triad-explore-chat-history",
+  "triad-subagent",
 ];
-const DYAD_CUSTOM_TAG_SET = new Set(DYAD_CUSTOM_TAG_NAMES);
+const TRIAD_CUSTOM_TAG_SET = new Set(TRIAD_CUSTOM_TAG_NAMES);
 
 export type Block =
   | {
@@ -126,7 +126,7 @@ export interface ParserState {
   /** Bytes from `content` already consumed. */
   cursor: number;
   mode: Mode;
-  /** Bytes seen but not yet committed (e.g. partial "<dyad-..."). */
+  /** Bytes seen but not yet committed (e.g. partial "<triad-..."). */
   pending: string;
   /** While in tag-attrs, the tag name. */
   pendingTagName: string;
@@ -279,7 +279,7 @@ export function advanceParser(prev: ParserState, content: string): ParserState {
       // tag, NAME must be in the set AND the next char must be ws or '>'.
       const name = state.pending.slice(1);
       if (
-        DYAD_CUSTOM_TAG_SET.has(name) &&
+        TRIAD_CUSTOM_TAG_SET.has(name) &&
         (ch === " " || ch === "\t" || ch === "\n" || ch === "\r" || ch === ">")
       ) {
         state.pendingTagName = name;

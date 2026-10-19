@@ -3,7 +3,7 @@ import log from "electron-log";
 import { eq } from "drizzle-orm";
 import { ToolDefinition, AgentContext } from "./types";
 import { safeSend } from "@/ipc/utils/safe_sender";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { db } from "@/db";
 import { apps } from "@/db/schema";
 import { startPlanHandoffFromMain } from "@/ipc/services/plan_handoff_service";
@@ -57,14 +57,14 @@ export const exitPlanTool: ToolDefinition<z.infer<typeof exitPlanSchema>> = {
   buildXml: (args) => {
     if (!args.confirmation) return undefined;
 
-    return `<dyad-exit-plan></dyad-exit-plan>`;
+    return `<triad-exit-plan></triad-exit-plan>`;
   },
 
   execute: async (args, ctx: AgentContext) => {
     if (!args.confirmation) {
-      throw new DyadError(
+      throw new TriadError(
         "User must confirm the plan before exiting plan mode",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
 
@@ -96,18 +96,18 @@ export const exitPlanTool: ToolDefinition<z.infer<typeof exitPlanSchema>> = {
       response.decision === "decline" ||
       ctx.abortSignal?.aborted
     )
-      throw new DyadError(
+      throw new TriadError(
         "Plan acceptance cancelled",
-        DyadErrorKind.UserCancelled,
+        TriadErrorKind.UserCancelled,
       );
     if (
       serializePlanDocument(
         await readPlanFromDisk({ appPath: ctx.appPath, chatId: ctx.chatId }),
       ) !== acceptedVersion
     )
-      throw new DyadError(
+      throw new TriadError(
         "The plan changed. Review and accept the current version.",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
 
     try {

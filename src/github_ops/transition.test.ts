@@ -43,7 +43,7 @@ const REPRESENTATIVE_OPS: readonly GithubOperation[] = [
     type: "connect-repo",
     provider: "github",
     mode: "existing",
-    owner: "dyad",
+    owner: "triad",
     repo: "app",
     branch: "main",
     thenAutoPush: true,

@@ -1,6 +1,6 @@
 import { MessageChannel } from "node:worker_threads";
 import { afterEach, describe, expect, it } from "vitest";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   createRemoteCallDispatcher,
   createRemoteCapabilityProxies,
@@ -69,10 +69,10 @@ describe("sandbox remote capability bridge", () => {
     expect(bridge.dispatcher.inFlightCount).toBe(0);
   });
 
-  it("preserves DyadError kinds across the boundary", async () => {
+  it("preserves TriadError kinds across the boundary", async () => {
     const bridge = createBridge({
       write_file: async () => {
-        throw new DyadError("Consent denied", DyadErrorKind.UserCancelled);
+        throw new TriadError("Consent denied", TriadErrorKind.UserCancelled);
       },
       mcp__tool: async () => {
         throw new Error("plain failure");
@@ -84,13 +84,13 @@ describe("sandbox remote capability bridge", () => {
       bridge.proxies.capabilities.write_file("src/a.txt", "x"),
     ).rejects.toMatchObject({
       message: "Consent denied",
-      kind: DyadErrorKind.UserCancelled,
+      kind: TriadErrorKind.UserCancelled,
     });
     const plain = await (
       bridge.proxies.capabilities.mcp__tool() as Promise<unknown>
     ).catch((error: unknown) => error);
     expect(plain).toBeInstanceOf(Error);
-    expect(plain).not.toBeInstanceOf(DyadError);
+    expect(plain).not.toBeInstanceOf(TriadError);
     expect((plain as Error).message).toBe("plain failure");
   });
 
@@ -123,7 +123,7 @@ describe("sandbox remote capability bridge", () => {
 
     await expect(bridge.proxies.capabilities.ghost()).rejects.toMatchObject({
       message: "Unknown sandbox host function: ghost",
-      kind: DyadErrorKind.Internal,
+      kind: TriadErrorKind.Internal,
     });
   });
 
@@ -132,11 +132,11 @@ describe("sandbox remote capability bridge", () => {
     bridges.push(bridge);
 
     await expect(bridge.proxies.capabilities.toString()).rejects.toMatchObject({
-      kind: DyadErrorKind.Internal,
+      kind: TriadErrorKind.Internal,
     });
     await expect(
       bridge.proxies.capabilities.constructor(),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Internal });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Internal });
   });
 
   it("reports a result that cannot cross the boundary as the call's error", async () => {
@@ -146,7 +146,7 @@ describe("sandbox remote capability bridge", () => {
     bridges.push(bridge);
 
     await expect(bridge.proxies.capabilities.handle()).rejects.toMatchObject({
-      kind: DyadErrorKind.Internal,
+      kind: TriadErrorKind.Internal,
       message: expect.stringContaining("cannot cross the worker boundary"),
     });
     expect(bridge.dispatcher.inFlightCount).toBe(0);
@@ -163,7 +163,7 @@ describe("sandbox remote capability bridge", () => {
     });
 
     await expect(proxies.capabilities.echo(() => 1)).rejects.toMatchObject({
-      kind: DyadErrorKind.Validation,
+      kind: TriadErrorKind.Validation,
     });
     expect(posted).toHaveLength(1);
     expect(proxies.pendingCount).toBe(0);
@@ -177,7 +177,7 @@ describe("sandbox remote capability bridge", () => {
     proxies.dispose();
 
     await expect(pending).rejects.toMatchObject({
-      kind: DyadErrorKind.Internal,
+      kind: TriadErrorKind.Internal,
       message: expect.stringContaining("abandoned"),
     });
     expect(proxies.pendingCount).toBe(0);

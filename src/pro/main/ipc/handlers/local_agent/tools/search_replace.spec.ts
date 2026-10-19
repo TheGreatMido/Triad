@@ -55,9 +55,9 @@ describe("searchReplaceTool", () => {
     isSharedModulesChanged: false,
     sharedServerModulePaths: [],
     pendingFunctionDeploys: [],
-    isDyadPro: false,
+    isTriadPro: false,
     todos: [],
-    dyadRequestId: "test-request",
+    triadRequestId: "test-request",
     fileEditTracker: {},
     testingEnabled: true,
     testRunAttempts: new Map(),
@@ -501,7 +501,7 @@ describe("searchReplaceTool", () => {
       expect(result).toContain("=======");
       expect(result).toContain("new content");
       expect(result).toContain(">>>>>>> REPLACE");
-      expect(result).toContain("</dyad-search-replace>");
+      expect(result).toContain("</triad-search-replace>");
     });
   });
 

@@ -22,7 +22,7 @@ import {
 } from "@/db/schema";
 import { and, eq } from "drizzle-orm";
 import { IpcMainInvokeEvent } from "electron";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const logger = log.scope("language_model_handlers");
 const handle = createLoggedHandler(logger);
@@ -46,23 +46,23 @@ export function registerLanguageModelHandlers() {
 
       // Validation
       if (!id) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
       if (!name) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
       if (!apiBaseUrl) {
-        throw new DyadError(
+        throw new TriadError(
           "API base URL is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -74,9 +74,9 @@ export function registerLanguageModelHandlers() {
         .get();
 
       if (existingProvider) {
-        throw new DyadError(
+        throw new TriadError(
           `A provider with ID "${id}" already exists`,
-          DyadErrorKind.Conflict,
+          TriadErrorKind.Conflict,
         );
       }
 
@@ -117,21 +117,21 @@ export function registerLanguageModelHandlers() {
 
       // Validation
       if (!apiName) {
-        throw new DyadError(
+        throw new TriadError(
           "Model API name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!displayName) {
-        throw new DyadError(
+        throw new TriadError(
           "Model display name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!providerId) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -139,9 +139,9 @@ export function registerLanguageModelHandlers() {
       const providers = await getLanguageModelProviders();
       const provider = providers.find((p) => p.id === providerId);
       if (!provider) {
-        throw new DyadError(
+        throw new TriadError(
           `Provider with ID "${providerId}" not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -176,21 +176,21 @@ export function registerLanguageModelHandlers() {
       } = params;
 
       if (!apiName) {
-        throw new DyadError(
+        throw new TriadError(
           "Model API name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!displayName) {
-        throw new DyadError(
+        throw new TriadError(
           "Model display name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!providerId) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -199,15 +199,15 @@ export function registerLanguageModelHandlers() {
         (candidate) => candidate.id === providerId,
       );
       if (!provider) {
-        throw new DyadError(
+        throw new TriadError(
           `Provider with ID "${providerId}" not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       if (provider.type === "local") {
-        throw new DyadError(
+        throw new TriadError(
           "Local models cannot be updated",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -232,9 +232,9 @@ export function registerLanguageModelHandlers() {
         .run();
 
       if (result.changes === 0) {
-        throw new DyadError(
+        throw new TriadError(
           `Custom model with ID "${id}" was not found for provider "${providerId}"`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -251,21 +251,21 @@ export function registerLanguageModelHandlers() {
       const { id, name, apiBaseUrl, envVarName } = params;
 
       if (!id) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!name) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider name is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       if (!apiBaseUrl) {
-        throw new DyadError(
+        throw new TriadError(
           "API base URL is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -277,9 +277,9 @@ export function registerLanguageModelHandlers() {
         .get();
 
       if (!existingProvider) {
-        throw new DyadError(
+        throw new TriadError(
           `Provider with ID "${id}" not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -300,9 +300,9 @@ export function registerLanguageModelHandlers() {
           .run();
 
         if (updateResult.changes === 0) {
-          throw new DyadError(
+          throw new TriadError(
             `Failed to update provider with ID "${id}"`,
-            DyadErrorKind.External,
+            TriadErrorKind.External,
           );
         }
 
@@ -329,9 +329,9 @@ export function registerLanguageModelHandlers() {
 
       // Validation
       if (!apiName) {
-        throw new DyadError(
+        throw new TriadError(
           "Model API name (modelId) is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -368,9 +368,9 @@ export function registerLanguageModelHandlers() {
         `Handling delete-custom-model for ${providerId} / ${modelApiName}`,
       );
       if (!providerId || !modelApiName) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID and Model API Name are required.",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
       logger.info(
@@ -380,15 +380,15 @@ export function registerLanguageModelHandlers() {
       const providers = await getLanguageModelProviders();
       const provider = providers.find((p) => p.id === providerId);
       if (!provider) {
-        throw new DyadError(
+        throw new TriadError(
           `Provider with ID "${providerId}" not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       if (provider.type === "local") {
-        throw new DyadError(
+        throw new TriadError(
           "Local models cannot be deleted",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
       const result = db
@@ -426,9 +426,9 @@ export function registerLanguageModelHandlers() {
 
       // Validation
       if (!providerId) {
-        throw new DyadError(
+        throw new TriadError(
           "Provider ID is required",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
 
@@ -492,23 +492,23 @@ export function registerLanguageModelHandlers() {
       params: { providerId: string },
     ): Promise<LanguageModel[]> => {
       if (!params || typeof params.providerId !== "string") {
-        throw new DyadError(
+        throw new TriadError(
           "Invalid parameters: providerId (string) is required.",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       const providers = await getLanguageModelProviders();
       const provider = providers.find((p) => p.id === params.providerId);
       if (!provider) {
-        throw new DyadError(
+        throw new TriadError(
           `Provider with ID "${params.providerId}" not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       if (provider.type === "local") {
-        throw new DyadError(
+        throw new TriadError(
           "Local models cannot be fetched",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
       return getLanguageModels({ providerId: params.providerId });

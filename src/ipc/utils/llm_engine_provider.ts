@@ -8,10 +8,10 @@ import {
 } from "@ai-sdk/provider-utils";
 
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { getExtraProviderOptionsForEngine } from "./thinking_utils";
 import { getTestFetchOption } from "./test_fetch_override";
-import { DYAD_INTERNAL_REQUEST_ID_HEADER } from "./provider_options";
+import { TRIAD_INTERNAL_REQUEST_ID_HEADER } from "./provider_options";
 import {
   describeRequestUrl,
   fetchWithRequestLogging,
@@ -33,7 +33,7 @@ export interface ChatParams {
   providerId: string;
 }
 
-type DyadEngineProviderOptions = Record<string, any>;
+type TriadEngineProviderOptions = Record<string, any>;
 
 export interface ExampleProviderSettings {
   /**
@@ -58,7 +58,7 @@ or to provide a custom fetch implementation for e.g. testing.
 */
   fetch?: FetchFunction;
 
-  dyadOptions: {
+  triadOptions: {
     enableLazyEdits?: boolean;
     enableSmartFilesContext?: boolean;
     enableWebSearch?: boolean;
@@ -67,7 +67,7 @@ or to provide a custom fetch implementation for e.g. testing.
   modelSelection?: ModelSelection;
 }
 
-export interface DyadEngineProvider {
+export interface TriadEngineProvider {
   /**
 Creates a model for text generation.
 */
@@ -92,13 +92,13 @@ Creates a chat model for text generation.
 // to know when a model uses it before sending files.
 const engineFreeModels = new WeakSet<object>();
 
-export function isDyadEngineFreeModel(model: LanguageModel) {
+export function isTriadEngineFreeModel(model: LanguageModel) {
   return typeof model === "object" && engineFreeModels.has(model);
 }
 
-export function createDyadEngine(
+export function createTriadEngine(
   options: ExampleProviderSettings,
-): DyadEngineProvider {
+): TriadEngineProvider {
   const modelSelection =
     options.modelSelection ??
     ({
@@ -106,13 +106,13 @@ export function createDyadEngine(
       effortLevel: "medium",
     } satisfies ModelSelection);
   const baseURL = withoutTrailingSlash(options.baseURL);
-  logger.debug("creating dyad engine with baseURL", baseURL);
+  logger.debug("creating triad engine with baseURL", baseURL);
 
   // Track request ID attempts
   const requestIdAttempts = new Map<string, number>();
 
   const getHeaders = () => ({
-    Authorization: `Bearer ${getDyadEngineApiKey(options.apiKey)}`,
+    Authorization: `Bearer ${getTriadEngineApiKey(options.apiKey)}`,
     ...options.headers,
   });
 
@@ -124,7 +124,7 @@ export function createDyadEngine(
   }
 
   const getCommonModelConfig = (pathPrefix = ""): CommonModelConfig => ({
-    provider: `dyad-engine`,
+    provider: `triad-engine`,
     url: ({ path }) => {
       const url = new URL(`${baseURL}${pathPrefix}${path}`);
       if (options.queryParams) {
@@ -161,16 +161,16 @@ export function createDyadEngine(
     return input;
   };
 
-  // Custom fetch implementation that adds dyad-specific options to the request
-  const createDyadFetch = ({
+  // Custom fetch implementation that adds triad-specific options to the request
+  const createTriadFetch = ({
     providerId,
-    dyadProviderOptions,
-    disableDyadOptions = false,
+    triadProviderOptions,
+    disableTriadOptions = false,
     includeFreeQuotaKey = false,
   }: {
     providerId: string;
-    dyadProviderOptions?: DyadEngineProviderOptions;
-    disableDyadOptions?: boolean;
+    triadProviderOptions?: TriadEngineProviderOptions;
+    disableTriadOptions?: boolean;
     includeFreeQuotaKey?: boolean;
   }): FetchFunction => {
     return (input: RequestInfo | URL, init?: RequestInit) => {
@@ -188,44 +188,44 @@ export function createDyadEngine(
           ...getExtraProviderOptionsForEngine(providerId, modelSelection),
         };
 
-        const getDyadOption = (key: string) =>
-          key in parsedBody ? parsedBody[key] : dyadProviderOptions?.[key];
+        const getTriadOption = (key: string) =>
+          key in parsedBody ? parsedBody[key] : triadProviderOptions?.[key];
 
-        const dyadVersionedFiles = getDyadOption("dyadVersionedFiles");
-        if ("dyadVersionedFiles" in parsedBody) {
-          delete parsedBody.dyadVersionedFiles;
+        const triadVersionedFiles = getTriadOption("triadVersionedFiles");
+        if ("triadVersionedFiles" in parsedBody) {
+          delete parsedBody.triadVersionedFiles;
         }
-        const dyadFiles = getDyadOption("dyadFiles");
-        if ("dyadFiles" in parsedBody) {
-          delete parsedBody.dyadFiles;
+        const triadFiles = getTriadOption("triadFiles");
+        if ("triadFiles" in parsedBody) {
+          delete parsedBody.triadFiles;
         }
         // Read from body (OpenAICompatible models spread providerOptions into
         // the body) with a fallback to an internal header (OpenAIResponses
         // models don't forward providerOptions, so we pass it via header).
         const requestId =
-          getDyadOption("dyadRequestId") ??
+          getTriadOption("triadRequestId") ??
           (init.headers as Record<string, string> | undefined)?.[
-            DYAD_INTERNAL_REQUEST_ID_HEADER
+            TRIAD_INTERNAL_REQUEST_ID_HEADER
           ];
-        if ("dyadRequestId" in parsedBody) {
-          delete parsedBody.dyadRequestId;
+        if ("triadRequestId" in parsedBody) {
+          delete parsedBody.triadRequestId;
         }
-        const dyadAppId = getDyadOption("dyadAppId");
-        if ("dyadAppId" in parsedBody) {
-          delete parsedBody.dyadAppId;
+        const triadAppId = getTriadOption("triadAppId");
+        if ("triadAppId" in parsedBody) {
+          delete parsedBody.triadAppId;
         }
-        const dyadDisableFiles =
-          disableDyadOptions || getDyadOption("dyadDisableFiles");
-        if ("dyadDisableFiles" in parsedBody) {
-          delete parsedBody.dyadDisableFiles;
+        const triadDisableFiles =
+          disableTriadOptions || getTriadOption("triadDisableFiles");
+        if ("triadDisableFiles" in parsedBody) {
+          delete parsedBody.triadDisableFiles;
         }
-        const dyadMentionedApps = getDyadOption("dyadMentionedApps");
-        if ("dyadMentionedApps" in parsedBody) {
-          delete parsedBody.dyadMentionedApps;
+        const triadMentionedApps = getTriadOption("triadMentionedApps");
+        if ("triadMentionedApps" in parsedBody) {
+          delete parsedBody.triadMentionedApps;
         }
-        const dyadSmartContextMode = getDyadOption("dyadSmartContextMode");
-        if ("dyadSmartContextMode" in parsedBody) {
-          delete parsedBody.dyadSmartContextMode;
+        const triadSmartContextMode = getTriadOption("triadSmartContextMode");
+        if ("triadSmartContextMode" in parsedBody) {
+          delete parsedBody.triadSmartContextMode;
         }
 
         // Track and modify requestId with attempt number
@@ -237,35 +237,35 @@ export function createDyadEngine(
         }
 
         // Add files to the request if they exist
-        if (!dyadDisableFiles) {
-          parsedBody.dyad_options = {
-            files: dyadFiles,
-            versioned_files: dyadVersionedFiles,
-            enable_lazy_edits: options.dyadOptions.enableLazyEdits,
+        if (!triadDisableFiles) {
+          parsedBody.triad_options = {
+            files: triadFiles,
+            versioned_files: triadVersionedFiles,
+            enable_lazy_edits: options.triadOptions.enableLazyEdits,
             enable_smart_files_context:
-              options.dyadOptions.enableSmartFilesContext,
-            smart_context_mode: dyadSmartContextMode,
-            enable_web_search: options.dyadOptions.enableWebSearch,
-            app_id: dyadAppId,
+              options.triadOptions.enableSmartFilesContext,
+            smart_context_mode: triadSmartContextMode,
+            enable_web_search: options.triadOptions.enableWebSearch,
+            app_id: triadAppId,
           };
-          if (dyadMentionedApps?.length) {
-            parsedBody.dyad_options.mentioned_apps = dyadMentionedApps;
+          if (triadMentionedApps?.length) {
+            parsedBody.triad_options.mentioned_apps = triadMentionedApps;
           }
         }
 
         // Return modified request with files included and requestId in headers
-        const { [DYAD_INTERNAL_REQUEST_ID_HEADER]: _, ...outgoingHeaders } =
+        const { [TRIAD_INTERNAL_REQUEST_ID_HEADER]: _, ...outgoingHeaders } =
           (init.headers as Record<string, string>) ?? {};
         const modifiedInit = {
           ...init,
           headers: {
             ...outgoingHeaders,
             ...(modifiedRequestId && {
-              "X-Dyad-Request-Id": modifiedRequestId,
+              "X-Triad-Request-Id": modifiedRequestId,
             }),
             ...(includeFreeQuotaKey &&
               requestId && {
-                "X-Dyad-Free-Quota-Key": requestId,
+                "X-Triad-Free-Quota-Key": requestId,
               }),
           },
           body: JSON.stringify(parsedBody),
@@ -296,9 +296,9 @@ export function createDyadEngine(
   ) => {
     const config = {
       ...getCommonModelConfig(pathPrefix),
-      fetch: createDyadFetch({
+      fetch: createTriadFetch({
         providerId: chatParams.providerId,
-        disableDyadOptions: pathPrefix === "/free",
+        disableTriadOptions: pathPrefix === "/free",
         includeFreeQuotaKey: pathPrefix === "/free",
       }),
     };
@@ -321,7 +321,7 @@ export function createDyadEngine(
   ) => {
     const config = {
       ...getCommonModelConfig(),
-      fetch: createDyadFetch({ providerId: chatParams.providerId }),
+      fetch: createTriadFetch({ providerId: chatParams.providerId }),
     };
 
     return new OpenAIResponsesLanguageModel(modelId, config);
@@ -331,26 +331,26 @@ export function createDyadEngine(
     modelId: ExampleChatModelId,
     chatParams: ChatParams,
   ) => {
-    const createModel = (dyadProviderOptions?: DyadEngineProviderOptions) => {
+    const createModel = (triadProviderOptions?: TriadEngineProviderOptions) => {
       const provider = createAnthropic({
-        authToken: getDyadEngineApiKey(options.apiKey),
+        authToken: getTriadEngineApiKey(options.apiKey),
         baseURL,
         headers: options.headers,
-        fetch: createDyadFetch({
+        fetch: createTriadFetch({
           providerId: chatParams.providerId,
-          dyadProviderOptions,
+          triadProviderOptions,
         }),
-        name: "dyad-engine",
+        name: "triad-engine",
       });
 
       return provider(modelId);
     };
     const model = createModel();
-    const getDyadProviderOptions = (callOptions: {
+    const getTriadProviderOptions = (callOptions: {
       providerOptions?: Record<string, unknown>;
     }) =>
-      callOptions.providerOptions?.["dyad-engine"] as
-        | DyadEngineProviderOptions
+      callOptions.providerOptions?.["triad-engine"] as
+        | TriadEngineProviderOptions
         | undefined;
 
     const wrappedModel = {
@@ -359,11 +359,11 @@ export function createDyadEngine(
       modelId: model.modelId,
       supportedUrls: model.supportedUrls,
       doGenerate: (callOptions) =>
-        createModel(getDyadProviderOptions(callOptions)).doGenerate(
+        createModel(getTriadProviderOptions(callOptions)).doGenerate(
           callOptions,
         ),
       doStream: (callOptions) =>
-        createModel(getDyadProviderOptions(callOptions)).doStream(callOptions),
+        createModel(getTriadProviderOptions(callOptions)).doStream(callOptions),
     } satisfies LanguageModel;
 
     const defaultObjectGenerationMode = (
@@ -387,15 +387,15 @@ export function createDyadEngine(
   return provider;
 }
 
-export async function transcribeWithDyadEngine(
+export async function transcribeWithTriadEngine(
   audioBuffer: Buffer,
   filename: string,
   requestId: string,
   options: ExampleProviderSettings,
 ): Promise<string> {
   const baseURL = withoutTrailingSlash(options.baseURL);
-  const apiKey = getDyadEngineApiKey(options.apiKey);
-  logger.info("transcribing with dyad engine with baseURL", baseURL);
+  const apiKey = getTriadEngineApiKey(options.apiKey);
+  logger.info("transcribing with triad engine with baseURL", baseURL);
 
   const formData = new FormData();
   const mimeType = filename.endsWith(".webm")
@@ -414,14 +414,14 @@ export async function transcribeWithDyadEngine(
   );
   const blob = new Blob([audioBytes], { type: mimeType });
   formData.append("file", blob, filename);
-  formData.append("model", "dyad/transcribe");
+  formData.append("model", "triad/transcribe");
 
   const fetchFn = options.fetch || getTestFetchOption().fetch || fetch;
   const response = await fetchFn(`${baseURL}/audio/transcriptions`, {
     method: "POST",
     headers: {
       Authorization: `Bearer ${apiKey}`,
-      "X-Dyad-Request-Id": requestId,
+      "X-Triad-Request-Id": requestId,
       ...options.headers,
     },
     body: formData,
@@ -429,27 +429,27 @@ export async function transcribeWithDyadEngine(
 
   if (!response.ok) {
     const errorText = await response.text();
-    throw new DyadError(
-      `Dyad Engine transcription failed: ${response.status} ${response.statusText} - ${errorText}`,
-      DyadErrorKind.External,
+    throw new TriadError(
+      `Triad Engine transcription failed: ${response.status} ${response.statusText} - ${errorText}`,
+      TriadErrorKind.External,
     );
   }
   const data = (await response.json()) as { text: string };
   return data.text;
 }
 
-function getDyadEngineApiKey(apiKey: string | undefined): string {
+function getTriadEngineApiKey(apiKey: string | undefined): string {
   const loadedApiKey = loadApiKey({
     apiKey,
-    environmentVariableName: "DYAD_PRO_API_KEY",
-    description: "Dyad Pro API key",
+    environmentVariableName: "TRIAD_PRO_API_KEY",
+    description: "Triad Pro API key",
   });
   const normalizedApiKey = normalizeProviderApiKeyInput(loadedApiKey);
   const invalidCharacter = findInvalidProviderApiKeyCharacter(normalizedApiKey);
   if (invalidCharacter) {
-    throw new DyadError(
-      formatInvalidProviderApiKeyMessage("Dyad", invalidCharacter),
-      DyadErrorKind.Validation,
+    throw new TriadError(
+      formatInvalidProviderApiKeyMessage("Triad", invalidCharacter),
+      TriadErrorKind.Validation,
     );
   }
   return normalizedApiKey;

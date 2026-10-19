@@ -29,9 +29,9 @@ import {
   mcpServers,
 } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import { validateChatContext } from "../utils/context_paths_utils";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   getPackageManagerCommandEnv,
   PNPM_PM_ON_FAIL_IGNORE_ARG,
@@ -116,12 +116,12 @@ async function getSystemDebugInfo({
     console.error("Failed to get node path:", err);
   }
 
-  // Get Dyad version from package.json
+  // Get Triad version from package.json
   const packageJsonPath = path.resolve(__dirname, "..", "..", "package.json");
-  let dyadVersion = "unknown";
+  let triadVersion = "unknown";
   try {
     const packageJson = JSON.parse(fs.readFileSync(packageJsonPath, "utf8"));
-    dyadVersion = packageJson.version;
+    triadVersion = packageJson.version;
   } catch (err) {
     console.error("Failed to read package.json:", err);
   }
@@ -172,7 +172,7 @@ async function getSystemDebugInfo({
       serializeModelForDebug(settings.selectedModel) || "unknown",
     telemetryConsent: settings.telemetryConsent || "unknown",
     telemetryUrl: "https://us.i.posthog.com", // Hardcoded from renderer.tsx
-    dyadVersion,
+    triadVersion,
     platform: process.platform,
     architecture: arch(),
     logs,
@@ -216,7 +216,7 @@ function sanitizeSettingsForDebug(
     selectedChatMode: settings.selectedChatMode ?? null,
     defaultChatMode: settings.defaultChatMode ?? null,
     autoApproveChanges: settings.autoApproveChanges ?? null,
-    enableDyadPro: settings.enableDyadPro ?? null,
+    enableTriadPro: settings.enableTriadPro ?? null,
     effortLevel: selectedModel.effortLevel,
     maxChatTurnsInContext: settings.maxChatTurnsInContext ?? null,
     enableAutoUpdate: settings.enableAutoUpdate,
@@ -333,19 +333,19 @@ export function registerDebugHandlers() {
     try {
       const settings = readSettings();
 
-      // Get Dyad version
+      // Get Triad version
       const packageJsonPath = path.resolve(
         __dirname,
         "..",
         "..",
         "package.json",
       );
-      let dyadVersion = "unknown";
+      let triadVersion = "unknown";
       try {
         const packageJson = JSON.parse(
           fs.readFileSync(packageJsonPath, "utf8"),
         );
-        dyadVersion = packageJson.version;
+        triadVersion = packageJson.version;
       } catch (err) {
         console.error("Failed to read package.json:", err);
       }
@@ -383,9 +383,9 @@ export function registerDebugHandlers() {
       });
 
       if (!chatRecord) {
-        throw new DyadError(
+        throw new TriadError(
           `Chat with ID ${chatId} not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -395,9 +395,9 @@ export function registerDebugHandlers() {
       });
 
       if (!app) {
-        throw new DyadError(
+        throw new TriadError(
           `App with ID ${chatRecord.appId} not found`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -408,7 +408,7 @@ export function registerDebugHandlers() {
           db.select().from(language_models),
           db.select().from(mcpServers),
           extractCodebase({
-            appPath: getDyadAppPath(app.path),
+            appPath: getTriadAppPath(app.path),
             chatContext: validateChatContext(app.chatContext),
           }).then((result) => result.formattedOutput),
         ]);
@@ -422,7 +422,7 @@ export function registerDebugHandlers() {
         exportedAt: new Date().toISOString(),
 
         system: {
-          dyadVersion,
+          triadVersion,
           platform: process.platform,
           architecture: arch(),
           nodeVersion,
@@ -533,9 +533,9 @@ export function registerDebugHandlers() {
   createTypedHandler(systemContracts.takeScreenshot, async () => {
     const win = BrowserWindow.getFocusedWindow();
     if (!win) {
-      throw new DyadError(
+      throw new TriadError(
         SCREENSHOT_ERRORS.noFocusedWindow,
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
 
@@ -543,7 +543,7 @@ export function registerDebugHandlers() {
     const image = await win.capturePage();
     // Validate image
     if (!image || image.isEmpty()) {
-      throw new DyadError(SCREENSHOT_ERRORS.emptyImage, DyadErrorKind.External);
+      throw new TriadError(SCREENSHOT_ERRORS.emptyImage, TriadErrorKind.External);
     }
     // Held here, not written to the clipboard: the report uploads it when it
     // is filed, and only falls back to the clipboard if that fails. Writing

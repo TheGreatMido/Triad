@@ -1,6 +1,6 @@
 import { z } from "zod";
 import { db } from "@/db";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { projectChatMessageForSearch } from "./chat_search_text";
 import {
   AgentContext,
@@ -127,10 +127,10 @@ function toIso(unixSeconds: number): string {
   return new Date(unixSeconds * 1000).toISOString();
 }
 
-function notFound(): DyadError {
+function notFound(): TriadError {
   // Missing and cross-app IDs are indistinguishable by design — no
   // cross-app existence disclosure.
-  return new DyadError("Chat or message not found", DyadErrorKind.NotFound);
+  return new TriadError("Chat or message not found", TriadErrorKind.NotFound);
 }
 
 function buildReadChatXml(params: {
@@ -150,9 +150,9 @@ function buildReadChatXml(params: {
   if (!params.complete) {
     attrs.push(`state="pending"`);
   }
-  return `<dyad-read-chat ${attrs.join(" ")}>${
+  return `<triad-read-chat ${attrs.join(" ")}>${
     params.content ? escapeXmlContent(params.content) : ""
-  }</dyad-read-chat>`;
+  }</triad-read-chat>`;
 }
 
 export const readChatTool: ToolDefinition<ReadChatArgs> = {

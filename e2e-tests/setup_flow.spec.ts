@@ -20,7 +20,7 @@ testSetup.describe("Setup Flow", () => {
       dialog.getByText("Your prompt is saved — it'll send as soon as"),
     ).toBeVisible();
     await expect(
-      dialog.getByRole("button", { name: /Start free Dyad Pro trial/ }),
+      dialog.getByRole("button", { name: /Start free Triad Pro trial/ }),
     ).toBeVisible();
     await expect(
       dialog.getByRole("button", { name: "ChatGPT subscription" }),
@@ -33,7 +33,7 @@ testSetup.describe("Setup Flow", () => {
     ).toBeVisible();
     await expect(
       dialog.getByRole("button", {
-        name: "Already have Dyad Pro? Add your key",
+        name: "Already have Triad Pro? Add your key",
       }),
     ).toBeVisible();
   });
@@ -269,7 +269,7 @@ testSetup.describe("Setup Flow", () => {
         .fill("test-google-key-12345");
       await po.page.getByRole("button", { name: "Save Key" }).click();
 
-      await expect(po.page.getByText("[[dyad-dump-path=")).toBeVisible({
+      await expect(po.page.getByText("[[triad-dump-path=")).toBeVisible({
         timeout: Timeout.EXTRA_LONG,
       });
       await po.chatActions.waitForChatCompletion({
@@ -287,7 +287,7 @@ testSetup.describe("Setup Flow", () => {
       // Prove the resumed turn persisted both the logical mapping and payload
       // used by attachment-aware agent tools such as read_file.
       const appPath = await po.appManagement.getCurrentAppPath();
-      const mediaDir = path.join(appPath, ".dyad", "media");
+      const mediaDir = path.join(appPath, ".triad", "media");
       const manifest = JSON.parse(
         fs.readFileSync(
           path.join(mediaDir, "attachments-manifest.json"),
@@ -315,14 +315,14 @@ testSetup.describe("Setup Flow", () => {
   );
 
   testSetup(
-    "Dyad Pro return deep link switches the pending first prompt from Build to Agent",
+    "Triad Pro return deep link switches the pending first prompt from Build to Agent",
     async ({ po, electronApp }) => {
       await expectInitialBuildMode(po);
       const prompt = "Build a tiny workout planner";
       await openAiSetupDialog(po, prompt);
       await restoreLocalAgentDefault(po);
 
-      await triggerDyadProReturnDeepLink(electronApp);
+      await triggerTriadProReturnDeepLink(electronApp);
 
       await expect(
         po.page.getByTestId("messages-list").getByText(prompt),
@@ -331,7 +331,7 @@ testSetup.describe("Setup Flow", () => {
         timeout: Timeout.EXTRA_LONG,
       });
       await expect(po.page.getByRole("dialog")).not.toBeVisible();
-      await expect(po.page.getByText("Welcome to Dyad Pro!")).not.toBeVisible();
+      await expect(po.page.getByText("Welcome to Triad Pro!")).not.toBeVisible();
       await expectSelectedApp(po);
       await expectLocalAgentMode(po, "Agent");
     },
@@ -454,12 +454,12 @@ async function seedFakeModelSelection(po: PageObject) {
   }, po.fakeLlmPort);
 }
 
-async function triggerDyadProReturnDeepLink(electronApp: ElectronApplication) {
+async function triggerTriadProReturnDeepLink(electronApp: ElectronApplication) {
   await electronApp.evaluate(({ app }) => {
     app.emit(
       "open-url",
       { preventDefault: () => {} },
-      "dyad://dyad-pro-return?key=test-dyad-pro-key",
+      "triad://triad-pro-return?key=test-triad-pro-key",
     );
   });
 }
@@ -541,11 +541,11 @@ async function readLastServerDump(po: PageObject) {
     .getByTestId("messages-list")
     .textContent();
   const dumpPathMatches =
-    messagesListText?.match(/\[\[dyad-dump-path=([^\]]+)\]\]/g) ?? [];
+    messagesListText?.match(/\[\[triad-dump-path=([^\]]+)\]\]/g) ?? [];
   expect(dumpPathMatches.length).toBeGreaterThan(0);
 
   const lastDumpPath = dumpPathMatches[dumpPathMatches.length - 1].match(
-    /\[\[dyad-dump-path=([^\]]+)\]\]/,
+    /\[\[triad-dump-path=([^\]]+)\]\]/,
   )?.[1];
   if (!lastDumpPath) {
     throw new Error("No dump file path found");

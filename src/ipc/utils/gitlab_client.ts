@@ -1,5 +1,5 @@
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   GITLAB_REQUEST_ERROR_NAME,
   GITLAB_TRANSPORT_ERROR_NAME,
@@ -75,10 +75,10 @@ export interface GitLabDeployKey {
 }
 
 /** Carries the HTTP status so callers can branch on 404 and 400. */
-export class GitLabRequestError extends DyadError {
+export class GitLabRequestError extends TriadError {
   readonly status: number;
 
-  constructor(message: string, kind: DyadErrorKind, status: number) {
+  constructor(message: string, kind: TriadErrorKind, status: number) {
     super(message, kind);
     this.name = GITLAB_REQUEST_ERROR_NAME;
     this.status = status;
@@ -86,9 +86,9 @@ export class GitLabRequestError extends DyadError {
 }
 
 /** A request that never reached the instance: DNS, TLS, refused, timed out. */
-export class GitLabTransportError extends DyadError {
+export class GitLabTransportError extends TriadError {
   constructor(message: string) {
-    super(message, DyadErrorKind.External);
+    super(message, TriadErrorKind.External);
     this.name = GITLAB_TRANSPORT_ERROR_NAME;
   }
 }
@@ -97,7 +97,7 @@ export function isGitLabStatus(error: unknown, status: number): boolean {
   return error instanceof GitLabRequestError && error.status === status;
 }
 
-/** The scope a token needs for everything Dyad does: projects, groups, deploy keys, git. */
+/** The scope a token needs for everything Triad does: projects, groups, deploy keys, git. */
 export const GITLAB_REQUIRED_SCOPE = "api";
 
 /**
@@ -199,17 +199,17 @@ export class GitLabClient {
     try {
       return { data: JSON.parse(text) as T, nextPage };
     } catch {
-      throw new DyadError(
+      throw new TriadError(
         `GitLab answered ${method} ${path} with something that is not JSON. ` +
           "Check that the address points at a GitLab instance.",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
   }
 
-  private transportError(err: unknown): DyadError {
+  private transportError(err: unknown): TriadError {
     if (this.options.signal?.aborted) {
-      throw new DyadError("Cancelled.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Cancelled.", TriadErrorKind.UserCancelled);
     }
     const reason =
       err instanceof Error && err.name === "TimeoutError"
@@ -233,34 +233,34 @@ export class GitLabClient {
     if (status === 401) {
       return new GitLabRequestError(
         "GitLab rejected the access token. It may have expired or been revoked; reconnect GitLab with a new token.",
-        DyadErrorKind.Auth,
+        TriadErrorKind.Auth,
         status,
       );
     }
     if (status === 403) {
       return new GitLabRequestError(
         `GitLab refused the request: ${detail}. The token may be missing the ${GITLAB_REQUIRED_SCOPE} scope, or the account lacks access.`,
-        DyadErrorKind.Auth,
+        TriadErrorKind.Auth,
         status,
       );
     }
     if (status === 404) {
       return new GitLabRequestError(
         `GitLab could not find ${path}: ${detail}`,
-        DyadErrorKind.NotFound,
+        TriadErrorKind.NotFound,
         status,
       );
     }
     if (status >= 400 && status < 500) {
       return new GitLabRequestError(
         `GitLab rejected the request: ${detail}`,
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
         status,
       );
     }
     return new GitLabRequestError(
       `GitLab returned ${status} for ${method} ${path}: ${detail}`,
-      DyadErrorKind.External,
+      TriadErrorKind.External,
       status,
     );
   }
@@ -278,10 +278,10 @@ export class GitLabClient {
       // object, would otherwise spread into a raw TypeError with no hint of
       // where it came from.
       if (!Array.isArray(result.data)) {
-        throw new DyadError(
+        throw new TriadError(
           `GitLab answered GET ${path} with ${result.data === undefined ? "an empty body" : "something that is not a list"}. ` +
             "Check that the address points at a GitLab instance and not a proxy or sign-in page.",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
       items.push(...result.data);

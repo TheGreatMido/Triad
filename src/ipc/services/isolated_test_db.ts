@@ -5,9 +5,9 @@ import {
 } from "./test_run_timing";
 import fs from "node:fs";
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "../../errors/dyad_error";
+import { TriadError, TriadErrorKind } from "../../errors/triad_error";
 
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import { apps } from "../../db/schema";
 import {
   createTempTestBranch,
@@ -234,7 +234,7 @@ export async function prepareIsolatedTestDatabase({
     };
   }
 
-  const appPath = appPathOverride ?? getDyadAppPath(app.path);
+  const appPath = appPathOverride ?? getTriadAppPath(app.path);
   // The env file this teardown restores lives inside the disposable sandbox,
   // not in the user's project. Nothing the user can see depends on that restore
   // succeeding, and the directory is deleted moments later either way.
@@ -270,7 +270,7 @@ export async function prepareIsolatedTestDatabase({
           `Failed to restore .env.local for app ${app.id}: ${error}`,
         );
         emit(
-          "Warning: Dyad couldn't restore your real database settings, so the temporary Neon branch was kept tracked for retry. Restore .env.local before running more tests.\n",
+          "Warning: Triad couldn't restore your real database settings, so the temporary Neon branch was kept tracked for retry. Restore .env.local before running more tests.\n",
           "setup",
         );
       }
@@ -282,7 +282,7 @@ export async function prepareIsolatedTestDatabase({
             `Failed to restart app ${app.id} back onto its real branch: ${error}`,
           );
           emit(
-            "Warning: Dyad restored your real database settings, but couldn't restart the preview. Restart the app manually before continuing.\n",
+            "Warning: Triad restored your real database settings, but couldn't restart the preview. Restart the app manually before continuing.\n",
             "setup",
           );
         }
@@ -321,7 +321,7 @@ export async function prepareIsolatedTestDatabase({
     // Stop pressed during that wait before creating the branch, rewriting
     // .env.local, and restarting the dev server (twice) for nothing.
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
     emit("Setting up isolated test environment…\n", "setup");
 
@@ -412,9 +412,9 @@ export async function prepareIsolatedTestDatabase({
       if (restartApp) {
         const info = runningApps.get(app.id);
         if (!info?.proxyUrl)
-          throw new DyadError(
+          throw new TriadError(
             "The preview URL is unavailable for Neon Auth sign-in.",
-            DyadErrorKind.Precondition,
+            TriadErrorKind.Precondition,
           );
         const previewUrl = new URL(info.proxyUrl);
         const target = {
@@ -455,8 +455,8 @@ export async function prepareIsolatedTestDatabase({
           : undefined;
         if (account) {
           testCredentials = {
-            DYAD_TEST_USER_EMAIL: account.email,
-            DYAD_TEST_USER_PASSWORD: account.password,
+            TRIAD_TEST_USER_EMAIL: account.email,
+            TRIAD_TEST_USER_PASSWORD: account.password,
           };
           authSetup = {
             mode: "neon-better-auth",
@@ -479,7 +479,7 @@ export async function prepareIsolatedTestDatabase({
     // Honor Stop during the auth network calls before publishing a ready
     // session. The catch below restores the real branch.
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
 
     if (perTestCase)
@@ -519,8 +519,8 @@ export async function prepareIsolatedTestDatabase({
                   }),
               );
               return {
-                DYAD_TEST_USER_EMAIL: account.email,
-                DYAD_TEST_USER_PASSWORD: account.password,
+                TRIAD_TEST_USER_EMAIL: account.email,
+                TRIAD_TEST_USER_PASSWORD: account.password,
               };
             },
             afterEach: (caseSignal, caseTiming = timing) =>
@@ -719,7 +719,7 @@ async function prepareSupabaseTestUserIsolation({
     // two of them so cancellation takes effect promptly instead of only after
     // the whole setup completes.
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
     // RLS gate (warn, don't refuse): surface unprotected tables to the user.
     const rls = await measureTestRunStep(timing, "supabase_rls_check", () =>
@@ -727,7 +727,7 @@ async function prepareSupabaseTestUserIsolation({
     );
 
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
     // The test signs the isolated user in through the app's OWN login UI, so a
     // legacy key in the app's generated client is a test failure waiting to
@@ -741,7 +741,7 @@ async function prepareSupabaseTestUserIsolation({
       "supabase_key_detection",
       () =>
         detectLegacyAppKey({
-          appPath: appPathOverride ?? getDyadAppPath(app.path),
+          appPath: appPathOverride ?? getTriadAppPath(app.path),
           projectId,
           organizationSlug,
         }),
@@ -754,7 +754,7 @@ async function prepareSupabaseTestUserIsolation({
     const warning = buildRlsWarning(rls);
 
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
     if (!perTestCase) {
       emit("Creating an isolated test user…\n", "setup");
@@ -797,14 +797,14 @@ async function prepareSupabaseTestUserIsolation({
     // the catch below is what tears the temporary user back down and reports the
     // stopped result.
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
 
     const credentialsFor = (user: TempTestUser): Record<string, string> => ({
-      DYAD_TEST_USER_EMAIL: user.email,
-      DYAD_TEST_USER_PASSWORD: user.password,
-      DYAD_TEST_SUPABASE_URL: user.projectUrl,
-      ...(anonKey ? { DYAD_TEST_SUPABASE_ANON_KEY: anonKey } : {}),
+      TRIAD_TEST_USER_EMAIL: user.email,
+      TRIAD_TEST_USER_PASSWORD: user.password,
+      TRIAD_TEST_SUPABASE_URL: user.projectUrl,
+      ...(anonKey ? { TRIAD_TEST_SUPABASE_ANON_KEY: anonKey } : {}),
     });
     const testCredentials = testUser ? credentialsFor(testUser) : undefined;
     let authSetup: IsolationAuthSetup | undefined;
@@ -859,7 +859,7 @@ async function prepareSupabaseTestUserIsolation({
                 if (!(error instanceof SupabaseTestUserCreationRejectedError))
                   throw error;
                 emit(
-                  "Warning: Supabase rejected default test-user creation with a database error (often caused by a signup trigger). Dyad verified that no user was created. Continuing without default sign-in credentials so test fixtures can create and clean up their own users and required records.\n",
+                  "Warning: Supabase rejected default test-user creation with a database error (often caused by a signup trigger). Triad verified that no user was created. Continuing without default sign-in credentials so test fixtures can create and clean up their own users and required records.\n",
                   "running",
                 );
                 return {};
@@ -923,7 +923,7 @@ function buildRlsWarning(rls: {
   unverified?: boolean;
 }): string | undefined {
   if (rls.unverified) {
-    return "Tests ran as an isolated test user, but Dyad couldn't verify Row-Level Security — some real data may be reachable.";
+    return "Tests ran as an isolated test user, but Triad couldn't verify Row-Level Security — some real data may be reachable.";
   }
   if (rls.tablesWithoutRls.length === 0) {
     return undefined;
@@ -1019,7 +1019,7 @@ async function waitForServerReady(
   let lastReason = "the dev server never started";
   while (Date.now() < deadline) {
     if (signal?.aborted) {
-      throw new DyadError("Test run stopped.", DyadErrorKind.UserCancelled);
+      throw new TriadError("Test run stopped.", TriadErrorKind.UserCancelled);
     }
     const appInfo = runningApps.get(appId);
     if (!appInfo) {

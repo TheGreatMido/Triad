@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import type { AgentContext } from "./tools/types";
 
 /** Host-recorded evidence, shared by native tools and both MCP execution paths. */
@@ -23,15 +23,15 @@ export function recordShellReviewOutcome(
     const error = outcome.error;
     const denied =
       ctx.abortSignal?.aborted ||
-      (error instanceof DyadError &&
+      (error instanceof TriadError &&
         [
-          DyadErrorKind.UserCancelled,
-          DyadErrorKind.Precondition,
-          DyadErrorKind.Auth,
-          DyadErrorKind.Validation,
-          DyadErrorKind.NotFound,
-          DyadErrorKind.Conflict,
-          DyadErrorKind.RateLimited,
+          TriadErrorKind.UserCancelled,
+          TriadErrorKind.Precondition,
+          TriadErrorKind.Auth,
+          TriadErrorKind.Validation,
+          TriadErrorKind.NotFound,
+          TriadErrorKind.Conflict,
+          TriadErrorKind.RateLimited,
         ].includes(error.kind));
     status =
       outcome.executed && !denied

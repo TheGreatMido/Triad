@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   fetchOllamaModels,
   parseOllamaHost,
@@ -165,7 +165,7 @@ describe("fetchOllamaModels", () => {
     await expect(fetchOllamaModels()).rejects.toMatchObject({
       message:
         "Could not connect to Ollama. Make sure it's running at http://localhost:11434",
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
     });
   });
 
@@ -179,9 +179,9 @@ describe("fetchOllamaModels", () => {
     );
 
     await expect(fetchOllamaModels()).rejects.toEqual(
-      new DyadError(
+      new TriadError(
         "Failed to fetch model: Service Unavailable",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       ),
     );
   });

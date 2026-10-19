@@ -44,7 +44,7 @@ export class GitLabConnector {
     return this.page.getByTestId("github-connected-repo");
   }
 
-  async createProject(name: string, namespace = "dyad-team", branch = "main") {
+  async createProject(name: string, namespace = "triad-team", branch = "main") {
     await expect(this.getSetupRepo()).toBeVisible({ timeout: Timeout.MEDIUM });
     await this.page.getByTestId("gitlab-namespace-select").click();
     await this.page.getByRole("option", { name: namespace }).click();

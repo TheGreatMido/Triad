@@ -3,13 +3,13 @@
   "version": "0.9.0",
   "description": "A Vite plugin that automatically adds data attributes to your React components.",
   "keywords": [
-    "dyad",
+    "triad",
     "react",
     "vite",
     "vite-plugin"
   ],
   "license": "Apache-2.0",
-  "author": "Dyad",
+  "author": "Triad",
   "files": [
     "dist"
   ],

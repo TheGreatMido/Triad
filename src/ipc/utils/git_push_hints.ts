@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import type { AppGitRemote } from "./app_git_remote";
 
 /**
@@ -54,9 +54,9 @@ export function withPushHint(
   if (remote.provider !== "gitlab") return error;
   const message = error instanceof Error ? error.message : String(error);
   if (!isProtectedBranchRejection(message)) return error;
-  const hinted = new DyadError(
+  const hinted = new TriadError(
     `${message}\n\n${protectedBranchHint(remote.branch, forced)}`,
-    isDyadError(error) ? error.kind : DyadErrorKind.Conflict,
+    isTriadError(error) ? error.kind : TriadErrorKind.Conflict,
   );
   // A coded git error stays coded, so the machine still recognises it.
   const code = (error as { code?: unknown })?.code;

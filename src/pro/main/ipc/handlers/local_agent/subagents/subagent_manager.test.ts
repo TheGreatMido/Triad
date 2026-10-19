@@ -37,7 +37,7 @@ describe("sub-agent manager status policy", () => {
     await expect(
       waitForAbortableDelay(10_000, controller.signal),
     ).rejects.toMatchObject({
-      name: "DyadError",
+      name: "TriadError",
       kind: "user_cancelled",
     });
   });
@@ -291,10 +291,10 @@ describe("sub-agent manager status policy", () => {
       resolveSubagentSystemPrompt("implementer", "App implementation rules"),
     ).toBe("App implementation rules");
     expect(resolveSubagentSystemPrompt("explorer", "Ignored")).toContain(
-      "Dyad Explorer",
+      "Triad Explorer",
     );
     expect(resolveSubagentSystemPrompt("reviewer", "Ignored")).toContain(
-      "Dyad Reviewer",
+      "Triad Reviewer",
     );
   });
 

@@ -1,6 +1,6 @@
 import { getLanguageModelProviders } from "../shared/language_model_helpers";
 import {
-  isDyadProEnabled,
+  isTriadProEnabled,
   type ModelSelection,
   type UserSettings,
 } from "@/lib/schemas";
@@ -11,7 +11,7 @@ import {
 } from "@/lib/subscriptionModels";
 import { getSubscriptionAccount } from "./codex_subscription_account";
 import { resolveModelSelection } from "../utils/model_effort";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 /** Choose the source for a concrete model, shared by chat and auxiliary calls. */
 export async function resolveSubscriptionModel(
@@ -21,20 +21,20 @@ export async function resolveSubscriptionModel(
   const { connection: _legacyConnection, ...identity } = model;
   if (settings.proModelUsage === "api-key") {
     if (model.provider === "auto" && ["value", "free-pro"].includes(model.name))
-      throw new DyadError(
+      throw new TriadError(
         "This Auto option requires Pro credits. Select Pro credits or choose an API-key or local model.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     if (model.provider === "claude-code")
-      throw new DyadError(
+      throw new TriadError(
         "This chat uses Claude Code. Select Subscriptions, or choose an API-key model to start a new chat.",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     return { ...identity, connection: "api-key" };
   }
   if (model.provider === "claude-code")
     return { ...identity, connection: "subscription" };
-  const proEnabled = isDyadProEnabled(settings);
+  const proEnabled = isTriadProEnabled(settings);
   const fallback = proEnabled
     ? { ...identity, connection: "pro" as const }
     : identity;
@@ -57,37 +57,37 @@ export async function resolveSubscriptionModel(
     return fallback;
   const account = await getSubscriptionAccount({ includeUsage: false });
   if (account.credentialError)
-    throw new DyadError(
+    throw new TriadError(
       proEnabled
         ? "Saved ChatGPT credentials could not be opened. Reconnect your ChatGPT subscription or select Pro credits in the Pro menu."
         : "Saved ChatGPT credentials could not be opened. Reconnect ChatGPT, or disconnect it in the model picker to use your OpenAI API key.",
-      DyadErrorKind.Auth,
+      TriadErrorKind.Auth,
     );
   // An abandoned sign-in can leave a status error without a connection. It
   // belongs in the account UI and must not block ordinary Pro-credit turns.
   if (!account.connected) return fallback;
   if (account.error && !account.models.length)
-    throw new DyadError(account.error, DyadErrorKind.Auth);
+    throw new TriadError(account.error, TriadErrorKind.Auth);
   // With no catalog, eligibility is unknown. Do not silently change the
   // billing source of a potentially subscription-eligible model on an outage.
   if (account.modelsError && !account.models.length)
-    throw new DyadError(
+    throw new TriadError(
       proEnabled
         ? "Subscription model availability is unavailable. Try again or select Pro credits in the Pro menu."
         : "Subscription model availability is unavailable. Try again or choose another available model.",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   if (subscriptionAuto) {
-    if (account.error) throw new DyadError(account.error, DyadErrorKind.Auth);
+    if (account.error) throw new TriadError(account.error, TriadErrorKind.Auth);
     const name = getSubscriptionDefaultModel(
       account.models,
       "planType" in account ? account.planType : undefined,
       settings.selectedModel ?? identity,
     );
     if (!name)
-      throw new DyadError(
+      throw new TriadError(
         "Subscription model availability is unavailable. Try again or disconnect ChatGPT to use your API keys.",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     return {
       ...(await resolveModelSelection({
@@ -98,6 +98,6 @@ export async function resolveSubscriptionModel(
     };
   }
   if (!usesChatGPTSubscription(model, settings, account)) return fallback;
-  if (account.error) throw new DyadError(account.error, DyadErrorKind.Auth);
+  if (account.error) throw new TriadError(account.error, TriadErrorKind.Auth);
   return { ...identity, connection: "subscription" };
 }

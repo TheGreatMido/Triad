@@ -7,7 +7,7 @@ import type { TestRunTiming } from "./test_run_timing";
 // Shared by the reporter and generated fixture. Neither titles nor paths are
 // sent to telemetry; retries and separate preview invocations get distinct IDs.
 export const TEST_CASE_TIMING_ID_EXPRESSION = `createHash("sha256").update(JSON.stringify([
-  process.env.DYAD_TEST_TIMING_INVOCATION,
+  process.env.TRIAD_TEST_TIMING_INVOCATION,
   testInfo.testId, testInfo.retry, testInfo.repeatEachIndex,
 ])).digest("hex")`;
 
@@ -15,7 +15,7 @@ export function buildTestCaseTimingReporter(): string {
   return `const { appendFileSync } = require("node:fs");
 const { createHash } = require("node:crypto");
 const { performance } = require("node:perf_hooks");
-const output = process.env.DYAD_TEST_TIMING_OUTPUT;
+const output = process.env.TRIAD_TEST_TIMING_OUTPUT;
 function identity(test, result) {
   const testInfo = { testId: test.id, retry: result.retry, repeatEachIndex: test.repeatEachIndex };
   return { case_id: ${TEST_CASE_TIMING_ID_EXPRESSION}, retry: result.retry };
@@ -91,7 +91,7 @@ export function prepareTestCaseTimingReporter(
   timing?: TestRunTiming,
 ) {
   if (!timing) return { reporter: "list,json", env: {}, collect() {} };
-  const reporterPath = path.join(artifactsDir, "dyad-timing-reporter.cjs");
+  const reporterPath = path.join(artifactsDir, "triad-timing-reporter.cjs");
   const outputPath = path.join(artifactsDir, "case-timings.jsonl");
   try {
     fs.writeFileSync(reporterPath, buildTestCaseTimingReporter());
@@ -106,8 +106,8 @@ export function prepareTestCaseTimingReporter(
   return {
     reporter: `list,json,${relativeReporter}`,
     env: {
-      DYAD_TEST_TIMING_OUTPUT: outputPath,
-      DYAD_TEST_TIMING_INVOCATION: randomUUID(),
+      TRIAD_TEST_TIMING_OUTPUT: outputPath,
+      TRIAD_TEST_TIMING_INVOCATION: randomUUID(),
     },
     collect() {
       try {

@@ -1,4 +1,4 @@
-import { buildDyadAttachmentTag } from "../../shared/dyadAttachment";
+import { buildTriadAttachmentTag } from "../../shared/triadAttachment";
 import {
   parseMediaMentions,
   stripResolvedMediaMentions,
@@ -20,12 +20,12 @@ export function buildOptimisticChatDisplay(
         name = ref;
       }
       const file = files.find((candidate) => candidate.fileName === name);
-      return buildDyadAttachmentTag({
+      return buildTriadAttachmentTag({
         name,
         type: file?.mimeType ?? "application/octet-stream",
         url:
           appPath && file
-            ? `dyad-media://media/${encodeURIComponent(appPath)}/.dyad/media/${encodeURIComponent(name)}`
+            ? `triad-media://media/${encodeURIComponent(appPath)}/.triad/media/${encodeURIComponent(name)}`
             : "",
         path: "",
         attachmentType: "chat-context",

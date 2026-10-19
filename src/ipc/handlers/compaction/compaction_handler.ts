@@ -39,9 +39,9 @@ import {
 import {
   getProviderOptions,
   getAiHeaders,
-  DYAD_INTERNAL_REQUEST_ID_HEADER,
+  TRIAD_INTERNAL_REQUEST_ID_HEADER,
 } from "@/ipc/utils/provider_options";
-import { isDyadProEnabled } from "@/lib/schemas";
+import { isTriadProEnabled } from "@/lib/schemas";
 import {
   normalizeModelSelection,
   resolveDefaultModelSelection,
@@ -56,7 +56,7 @@ const logger = log.scope("compaction_handler");
 // quality at ~2x lower latency, which matters because compaction blocks the
 // turn mid-stream. Matches the durable Explorer persona model.
 // Non-Pro users keep their selected chat model — the pinned model is only
-// reachable through the Dyad Engine gateway.
+// reachable through the Triad Engine gateway.
 const PRO_COMPACTION_MODEL = {
   provider: "openai",
   name: SMALL_MODEL_NAME,
@@ -166,7 +166,7 @@ export async function performCompaction(
   event: IpcMainInvokeEvent,
   chatId: number,
   appPath: string,
-  dyadRequestId: string,
+  triadRequestId: string,
   onSummaryChunk?: (accumulatedText: string) => void,
   options?: {
     createdAtStrategy?: "before-latest-user" | "now";
@@ -210,7 +210,7 @@ export async function performCompaction(
           : await resolveDefaultModelSelection(storedSettings);
     // Stored connections describe an earlier turn, not this auxiliary request.
     const { connection: _connection, ...modelIdentity } = selectedModel;
-    const compactionModel = isDyadProEnabled(storedSettings)
+    const compactionModel = isTriadProEnabled(storedSettings)
       ? await resolveModelSelection({
           model: PRO_COMPACTION_MODEL,
           preferredEffortLevel:
@@ -251,7 +251,7 @@ export async function performCompaction(
       }),
     );
 
-    // Store readable transcript backup in the app's .dyad/chats/ directory
+    // Store readable transcript backup in the app's .triad/chats/ directory
     const backupPath = await storePreCompactionMessages(
       appPath,
       chatId,
@@ -283,12 +283,12 @@ export async function performCompaction(
         ...getAiHeaders({
           builtinProviderId: modelClient.builtinProviderId,
         }),
-        [DYAD_INTERNAL_REQUEST_ID_HEADER]: dyadRequestId,
+        [TRIAD_INTERNAL_REQUEST_ID_HEADER]: triadRequestId,
       },
       providerOptions: getProviderOptions({
-        dyadAppId: 0,
-        dyadRequestId,
-        dyadDisableFiles: true,
+        triadAppId: 0,
+        triadRequestId,
+        triadDisableFiles: true,
         files: [],
         mentionedAppsCodebases: [],
         builtinProviderId: modelClient.builtinProviderId,

@@ -43,7 +43,7 @@ vi.mock("@/ipc/utils/git_utils", () => ({
 
 // Real key handling writes a keypair to disk, which a test must not do.
 vi.mock("@/ipc/utils/coolify_deploy_key", () => ({
-  repoKeyName: (owner: string, repo: string) => `dyad_${owner}_${repo}`,
+  repoKeyName: (owner: string, repo: string) => `triad_${owner}_${repo}`,
   // Identity here: the fingerprint suffix is this module's own concern, and
   // routing it through would only make every route name in these tests noisier.
   coolifyKeyName: (keyName: string) => keyName,
@@ -108,7 +108,7 @@ import { apps, coolifyAppConnections } from "@/db/schema";
 import { setupHandlerTestHarness } from "@/testing/handler_test_harness";
 import type { HandlerTestHarness } from "@/testing/handler_test_harness";
 import { createFakeClock, type FakeClock } from "@/state_machines/testing";
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import { runDeployPipeline, type DeployReporter } from "./commands";
 
 const POLL_INTERVAL_MS = 5_000;
@@ -256,7 +256,7 @@ async function seedApp(
     .insert(apps)
     .values({
       name: "demo",
-      path: "/tmp/dyad-demo",
+      path: "/tmp/triad-demo",
       githubOrg: "acme",
       githubRepo: "demo",
       githubBranch: "main",
@@ -284,7 +284,7 @@ function readApp(appId: number) {
 /** Routes for a deployment that starts and immediately reports finished. */
 function happyPathRoutes(uuid = APP_UUID) {
   route("GET /security/keys", [
-    { uuid: "key-1", name: "dyad_acme_demo", id: 7 },
+    { uuid: "key-1", name: "triad_acme_demo", id: 7 },
   ]);
   route("POST /applications/private-deploy-key", { uuid });
   route(`PATCH /applications/${uuid}`, {});
@@ -905,7 +905,7 @@ describe("build configuration", () => {
     const created = bodyOf("POST /applications/private-deploy-key");
     expect(created.build_pack).toBe("railpack");
     expect(created.ports_exposes).toBe("3000");
-    // Nothing else is claimed about an app Dyad does not recognise, so railpack
+    // Nothing else is claimed about an app Triad does not recognise, so railpack
     // reads it and decides for itself.
     expect(created.start_command).toBeUndefined();
     expect(created.publish_directory).toBeUndefined();
@@ -1446,7 +1446,7 @@ describe("pre-deploy warnings", () => {
   it("says when edits are only on disk, which no commit hash reveals", async () => {
     // Deploying what is on GitHub is the intent, but uncommitted work does
     // not move HEAD, so the push check above cannot see it. A user looking at
-    // edits Dyad just made would otherwise get a green deploy without them.
+    // edits Triad just made would otherwise get a green deploy without them.
     git.uncommitted = ["src/App.tsx", "src/main.tsx"];
     const app = await seedApp();
     happyPathRoutes();
@@ -1560,13 +1560,13 @@ describe("pre-deploy warnings", () => {
 
 describe("database resolution failures", () => {
   it("keeps the kind Neon assigned rather than reporting every failure as a crash", async () => {
-    // rules/dyad-errors.md keeps Precondition out of telemetry; rewrapping it
+    // rules/triad-errors.md keeps Precondition out of telemetry; rewrapping it
     // as External would report a missing branch as a crash on every deploy.
     const { resolveNeonBranchEnvVars } = await import("@/ipc/utils/neon_utils");
     vi.mocked(resolveNeonBranchEnvVars).mockRejectedValueOnce(
-      new DyadError(
+      new TriadError(
         "This app has no development branch.",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       ),
     );
     const app = await seedApp({ neonProjectId: "proj-1" });
@@ -1583,7 +1583,7 @@ describe("database resolution failures", () => {
       }),
     ).catch((e) => e);
 
-    expect(error.kind).toBe(DyadErrorKind.Precondition);
+    expect(error.kind).toBe(TriadErrorKind.Precondition);
     expect(error.message).toBe("This app has no development branch.");
   });
 
@@ -1606,7 +1606,7 @@ describe("database resolution failures", () => {
       }),
     ).catch((e) => e);
 
-    expect(error.kind).toBe(DyadErrorKind.External);
+    expect(error.kind).toBe(TriadErrorKind.External);
     expect(error.message).toMatch(/socket hang up/);
   });
 });
@@ -1668,7 +1668,7 @@ describe("keeping the Coolify application in step with the repo", () => {
   it("leaves settings it has no opinion on untouched", async () => {
     // A redeploy that rewrote every field would replace anything the user set
     // in Coolify, and anything an app configured for itself, with a default
-    // Dyad invented. Only what Dyad actually has a value for is sent.
+    // Triad invented. Only what Triad actually has a value for is sent.
     framework.type = "nextjs";
     const app = await seedApp({ connection: { applicationUuid: APP_UUID } });
     happyPathRoutes();
@@ -1908,8 +1908,8 @@ describe("failing after the old application is already gone", () => {
       }),
     ).catch((e) => e);
 
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.Auth);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.Auth);
   });
 
   it("stays quiet when nothing was removed", async () => {
@@ -2058,11 +2058,11 @@ describe("deploying from GitLab", () => {
     happyPathRoutes();
     // The key Coolify already holds is named after the GitLab project.
     route("GET /security/keys", [
-      { uuid: "key-1", name: "dyad_gitlab.example.com_team/demo", id: 7 },
+      { uuid: "key-1", name: "triad_gitlab.example.com_team/demo", id: 7 },
     ]);
     route(
       "POST /api/v4/projects/9/deploy_keys",
-      { id: 5, title: "Dyad", key: "ssh-ed25519 AAAAPUBLIC", can_push: false },
+      { id: 5, title: "Triad", key: "ssh-ed25519 AAAAPUBLIC", can_push: false },
       201,
     );
     route("GET /api/v4/projects/9", PROJECT);
@@ -2095,7 +2095,7 @@ describe("deploying from GitLab", () => {
       "https://gitlab.example.com/api/v4/projects/9/deploy_keys",
     );
     expect(keyCall?.body).toEqual({
-      title: "Dyad deploy key (Coolify)",
+      title: "Triad deploy key (Coolify)",
       key: "ssh-ed25519 AAAAPUBLIC comment",
       can_push: false,
     });
@@ -2116,7 +2116,7 @@ describe("deploying from GitLab", () => {
       400,
     );
     route("GET /api/v4/projects/9/deploy_keys", [
-      { id: 1, title: "Dyad", key: "ssh-ed25519 AAAAPUBLIC", can_push: false },
+      { id: 1, title: "Triad", key: "ssh-ed25519 AAAAPUBLIC", can_push: false },
     ]);
 
     await run(app.id);
@@ -2128,19 +2128,19 @@ describe("deploying from GitLab", () => {
 
   it("refuses a key GitLab already has on the project with write access", async () => {
     // GitLab answers a key that is already on the project with success and
-    // the stored key, ignoring the read-only access Dyad asks for.
+    // the stored key, ignoring the read-only access Triad asks for.
     gitlabConnected();
     const app = await seedApp(gitlabApp);
     gitlabRoutes();
     route(
       "POST /api/v4/projects/9/deploy_keys",
-      { id: 5, title: "Dyad", key: "ssh-ed25519 AAAAPUBLIC", can_push: true },
+      { id: 5, title: "Triad", key: "ssh-ed25519 AAAAPUBLIC", can_push: true },
       201,
     );
 
     const error = await run(app.id).catch((e) => e);
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.Validation);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.Validation);
     expect(error.message).toMatch(
       /already registered on team\/demo with write access/,
     );
@@ -2161,8 +2161,8 @@ describe("deploying from GitLab", () => {
     ]);
 
     const error = await run(app.id).catch((e) => e);
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.Validation);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.Validation);
     expect(error.message).toMatch(/would not add the deploy key to team\/demo/);
     expect(bodyOf("POST /applications/private-deploy-key")).toBeUndefined();
   });
@@ -2173,8 +2173,8 @@ describe("deploying from GitLab", () => {
     gitlabRoutes();
 
     const error = await run(app.id).catch((e) => e);
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.Precondition);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.Precondition);
     expect(error.message).toMatch(/connected to gitlab\.com/);
     expect(calls.some((c) => c.url.includes("gitlab.example.com"))).toBe(false);
   });
@@ -2184,8 +2184,8 @@ describe("deploying from GitLab", () => {
     gitlabRoutes();
 
     const error = await run(app.id).catch((e) => e);
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.Auth);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.Auth);
   });
 
   it("names GitLab when warning about unpushed commits", async () => {

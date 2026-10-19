@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { streamText } from "ai";
 import { SMALL_MODEL_NAME } from "@/ipc/shared/language_model_constants";
 
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 import {
   drainChatSearchIndexOnce,
   resetChatSearchIndexerForTesting,
@@ -88,10 +88,10 @@ describe("runExploreChatHistorySubagent", () => {
     vi.clearAllMocks();
     harness = setupChatSearchTestDb();
     mocks.readSettings.mockReturnValue({
-      enableDyadPro: true,
+      enableTriadPro: true,
       providerSettings: {
         auto: {
-          apiKey: { value: "dyad-pro-key" },
+          apiKey: { value: "triad-pro-key" },
         },
       },
     });
@@ -104,7 +104,7 @@ describe("runExploreChatHistorySubagent", () => {
     mocks.getMaxTokens.mockResolvedValue(32_000);
     mocks.getTemperature.mockResolvedValue(0);
     mocks.getAiHeaders.mockReturnValue({ "x-test": "header" });
-    mocks.getProviderOptions.mockReturnValue({ dyad: "options" });
+    mocks.getProviderOptions.mockReturnValue({ triad: "options" });
     mocks.streamText.mockImplementation(() => ({
       fullStream: createTextStream([]),
       textStream: createTextStream([]),
@@ -118,7 +118,7 @@ describe("runExploreChatHistorySubagent", () => {
   });
 
   it("uses the engine helper model with BYO for history exploration", async () => {
-    const ctx = makeAgentContext({ isDyadPro: true });
+    const ctx = makeAgentContext({ isTriadPro: true });
     ctx.inferenceSettings = {
       ...mocks.readSettings(),
       proModelUsage: "api-key",
@@ -134,7 +134,7 @@ describe("runExploreChatHistorySubagent", () => {
   it.each(["build", "ask", "plan", "local-agent"] as const)(
     "inherits accepted %s billing settings instead of the live default",
     async (selectedChatMode) => {
-      const ctx = makeAgentContext({ isDyadPro: true });
+      const ctx = makeAgentContext({ isTriadPro: true });
       ctx.inferenceSettings = { ...mocks.readSettings(), selectedChatMode };
       mocks.readSettings.mockReturnValue({
         ...ctx.inferenceSettings,
@@ -156,51 +156,51 @@ describe("runExploreChatHistorySubagent", () => {
     },
   );
 
-  it("throws a Precondition error when the context is not Dyad Pro", async () => {
-    // makeAgentContext defaults to isDyadPro: false.
+  it("throws a Precondition error when the context is not Triad Pro", async () => {
+    // makeAgentContext defaults to isTriadPro: false.
     await expect(
       runExploreChatHistorySubagent({
         query: "auth decision",
         ctx: makeAgentContext(),
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     expect(mocks.streamText).not.toHaveBeenCalled();
   });
 
-  it("throws a Precondition error when settings do not enable Dyad Pro", async () => {
+  it("throws a Precondition error when settings do not enable Triad Pro", async () => {
     mocks.readSettings.mockReturnValue({
-      enableDyadPro: false,
+      enableTriadPro: false,
       providerSettings: {
-        auto: { apiKey: { value: "dyad-pro-key" } },
+        auto: { apiKey: { value: "triad-pro-key" } },
       },
     });
     await expect(
       runExploreChatHistorySubagent({
         query: "auth decision",
-        ctx: makeAgentContext({ isDyadPro: true }),
+        ctx: makeAgentContext({ isTriadPro: true }),
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     expect(mocks.streamText).not.toHaveBeenCalled();
   });
 
   it("throws a Precondition error when the auto provider API key is missing", async () => {
     mocks.readSettings.mockReturnValue({
-      enableDyadPro: true,
+      enableTriadPro: true,
       providerSettings: {},
     });
     await expect(
       runExploreChatHistorySubagent({
         query: "auth decision",
-        ctx: makeAgentContext({ isDyadPro: true }),
+        ctx: makeAgentContext({ isTriadPro: true }),
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     expect(mocks.streamText).not.toHaveBeenCalled();
   });
 
   it("exposes exactly search_chats, read_chat, and submit_report to the child model", async () => {
     await runExploreChatHistorySubagent({
       query: "auth decision",
-      ctx: makeAgentContext({ isDyadPro: true }),
+      ctx: makeAgentContext({ isTriadPro: true }),
     });
 
     expect(vi.mocked(streamText)).toHaveBeenCalledTimes(1);
@@ -239,7 +239,7 @@ describe("runExploreChatHistorySubagent", () => {
     await drainChatSearchIndexOnce();
 
     const ctx = makeAgentContext({
-      isDyadPro: true,
+      isTriadPro: true,
       appId,
       chatId: currentChat,
     });
@@ -306,7 +306,7 @@ describe("runExploreChatHistorySubagent", () => {
 
     await runExploreChatHistorySubagent({
       query: "auth decision",
-      ctx: makeAgentContext({ isDyadPro: true }),
+      ctx: makeAgentContext({ isTriadPro: true }),
     });
 
     expect(results[19]).not.toContain("budget exhausted");
@@ -331,7 +331,7 @@ describe("runExploreChatHistorySubagent", () => {
     await drainChatSearchIndexOnce();
 
     const ctx = makeAgentContext({
-      isDyadPro: true,
+      isTriadPro: true,
       appId,
       chatId: currentChat,
     });
@@ -405,7 +405,7 @@ describe("runExploreChatHistorySubagent", () => {
     await drainChatSearchIndexOnce();
 
     const ctx = makeAgentContext({
-      isDyadPro: true,
+      isTriadPro: true,
       appId,
       chatId: currentChat,
     });
@@ -484,7 +484,7 @@ describe("runExploreChatHistorySubagent", () => {
     const { report } = await runExploreChatHistorySubagent({
       query: "which auth provider did we pick?",
       ctx: makeAgentContext({
-        isDyadPro: true,
+        isTriadPro: true,
         appId,
         chatId: currentChat,
       }),
@@ -532,7 +532,7 @@ describe("runExploreChatHistorySubagent", () => {
     const { report } = await runExploreChatHistorySubagent({
       query: "which auth provider did we pick?",
       ctx: makeAgentContext({
-        isDyadPro: true,
+        isTriadPro: true,
         appId,
         chatId: currentChat,
       }),
@@ -559,7 +559,7 @@ describe("runExploreChatHistorySubagent", () => {
 
     const { report } = await runExploreChatHistorySubagent({
       query: "auth decision",
-      ctx: makeAgentContext({ isDyadPro: true }),
+      ctx: makeAgentContext({ isTriadPro: true }),
     });
 
     expect(report.text).toContain("Deterministic evidence-only fallback");
@@ -580,7 +580,7 @@ describe("runExploreChatHistorySubagent", () => {
     await expect(
       runExploreChatHistorySubagent({
         query: "auth decision",
-        ctx: makeAgentContext({ isDyadPro: true }),
+        ctx: makeAgentContext({ isTriadPro: true }),
       }),
     ).rejects.toThrow("provider exploded");
   });
@@ -591,7 +591,7 @@ describe("runExploreChatHistorySubagent", () => {
     );
     const controller = new AbortController();
     const ctx = makeAgentContext({
-      isDyadPro: true,
+      isTriadPro: true,
       abortSignal: controller.signal,
     });
     mocks.streamText.mockImplementationOnce((options: any) => ({

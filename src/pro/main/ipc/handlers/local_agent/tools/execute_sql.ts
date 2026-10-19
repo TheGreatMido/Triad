@@ -13,7 +13,7 @@ import { executeSupabaseSql } from "../../../../../../supabase_admin/supabase_ma
 import { executeNeonSql } from "../../../../../../neon_admin/neon_context";
 import { writeMigrationFile } from "../../../../../../ipc/utils/file_utils";
 import { readSettings } from "../../../../../../main/settings";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { resolveLinkedDatabaseProvider } from "@/shared/database_provider";
 import {
   doesSqlDeleteData,
@@ -199,9 +199,9 @@ export const executeSqlTool: ToolDefinition<z.infer<typeof executeSqlSchema>> =
     buildXml: (args, isComplete) => {
       if (args.query == undefined) return undefined;
 
-      let xml = `<dyad-execute-sql description="${escapeXmlAttr(args.description ?? "")}">\n${escapeXmlContent(args.query)}`;
+      let xml = `<triad-execute-sql description="${escapeXmlAttr(args.description ?? "")}">\n${escapeXmlContent(args.query)}`;
       if (isComplete) {
-        xml += "\n</dyad-execute-sql>";
+        xml += "\n</triad-execute-sql>";
       }
       return xml;
     },
@@ -247,9 +247,9 @@ export const executeSqlTool: ToolDefinition<z.infer<typeof executeSqlSchema>> =
         return `Successfully executed SQL query.\n\nSQL result:\n${sqlResult}`;
       }
 
-      throw new DyadError(
+      throw new TriadError(
         getUnavailableDatabaseProviderMessage(ctx, "SQL execution"),
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     },
   };

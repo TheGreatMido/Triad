@@ -6,7 +6,7 @@ import { db } from "../../db";
 import { apps } from "../../db/schema";
 import { getNeonClient } from "../../neon_admin/neon_management_client";
 import { getConnectionUri } from "../../neon_admin/neon_context";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { readEnvVarsOrEmpty, updateNeonEnvVars } from "./app_env_var_utils";
 import { detectFrameworkType } from "./framework_utils";
 import { retryOnLocked } from "./retryOnLocked";
@@ -16,7 +16,7 @@ import {
   appOperationCoordinator,
   readAppResource,
 } from "../services/app_operation_coordinator";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 
 const logger = log.scope("neon_test_branch");
 
@@ -31,7 +31,7 @@ type AppRow = typeof apps.$inferSelect;
 // Keeping that distinction durable prevents a harmless Neon cleanup outage
 // from blocking Run after a restart. Neon branch ids do not use this namespaced
 // value, and every API boundary below strips it before addressing Neon.
-const CLEANUP_ONLY_BRANCH_PREFIX = "dyad-cleanup-only:v1:";
+const CLEANUP_ONLY_BRANCH_PREFIX = "triad-cleanup-only:v1:";
 
 /**
  * The Neon branch id a `neonTestBranchId` value refers to.
@@ -132,7 +132,7 @@ async function appUsesNeonAuth(
   // Auth removed since the snapshot — trusting them ahead of the tree under
   // test provisions auth the run has no use for, and the provisioning is
   // several Neon calls per run.
-  const appPath = appPathOverride ?? getDyadAppPath(appData.path);
+  const appPath = appPathOverride ?? getTriadAppPath(appData.path);
   try {
     const envVars = await readEnvVarsOrEmpty({ appPath });
     if (
@@ -180,7 +180,7 @@ function resolveAuthBranchType(
  * auth-gated tests can run. The branch id is persisted on the app row
  * (`neonTestBranchId`) so a crash mid-run can be reconciled on next launch.
  *
- * Throws `DyadError` if the app has no Neon project or no parent branch.
+ * Throws `TriadError` if the app has no Neon project or no parent branch.
  */
 export async function createTempTestBranch(
   appData: AppRow,
@@ -195,17 +195,17 @@ export async function createTempTestBranch(
 ): Promise<TempTestBranch> {
   const projectId = appData.neonProjectId;
   if (!projectId) {
-    throw new DyadError(
+    throw new TriadError(
       `App ${appData.id} is not connected to a Neon project.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
   const parentBranchId = resolveParentBranchId(appData);
   if (!parentBranchId) {
-    throw new DyadError(
+    throw new TriadError(
       `App ${appData.id} has no Neon branch to base a test branch on.`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
@@ -233,9 +233,9 @@ export async function createTempTestBranch(
     // recovery under its own claim before the snapshot; this is the guard that
     // catches the case where it did not, or could not.
     if (cleanupOnly && !isTestBranchCleanupOnly(appData.neonTestBranchId)) {
-      throw new DyadError(
-        `App ${appData.id} still has real database settings pointing at a previous session's temporary Neon branch. Dyad will restore them on the next launch; skipping this run so that recovery isn't lost.`,
-        DyadErrorKind.Precondition,
+      throw new TriadError(
+        `App ${appData.id} still has real database settings pointing at a previous session's temporary Neon branch. Triad will restore them on the next launch; skipping this run so that recovery isn't lost.`,
+        TriadErrorKind.Precondition,
       );
     }
     const priorCleanupOk = await deleteBranchBestEffort(
@@ -243,15 +243,15 @@ export async function createTempTestBranch(
       trackedBranchId(appData.neonTestBranchId),
     );
     if (!priorCleanupOk) {
-      throw new DyadError(
+      throw new TriadError(
         `Couldn't clean up the previous Neon test branch for app ${appData.id}. Skipping this run to avoid leaking a branch; it will be retried on the next launch.`,
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
   }
 
   const neonClient = await getNeonClient();
-  const branchName = `dyad-test-${appData.id}-${Date.now()}`;
+  const branchName = `triad-test-${appData.id}-${Date.now()}`;
 
   const response = await retryOnLocked(
     () =>
@@ -275,9 +275,9 @@ export async function createTempTestBranch(
     if (branch) {
       await deleteBranchBestEffort(projectId, branch.id);
     }
-    throw new DyadError(
+    throw new TriadError(
       "Neon did not return a connection string for the test branch.",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   }
 
@@ -354,9 +354,9 @@ export async function createTempTestBranch(
           .set({ neonTestBranchId: null })
           .where(eq(apps.id, appData.id));
       }
-      throw new DyadError(
+      throw new TriadError(
         "Couldn't set up isolated Neon Auth for the test branch.",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
   }
@@ -398,7 +398,7 @@ export async function deleteTempTestBranch(appData: AppRow): Promise<boolean> {
     // path reads this to decide whether anything was left behind, and would drop
     // the row — the last record of this branch — believing it was cleaned up.
     logger.error(
-      `App ${appData.id} still tracks temporary Neon test branch ${branchId}, but the app is no longer linked to a Neon project; Dyad cannot delete it and it must be removed manually.`,
+      `App ${appData.id} still tracks temporary Neon test branch ${branchId}, but the app is no longer linked to a Neon project; Triad cannot delete it and it must be removed manually.`,
     );
     return false;
   }
@@ -456,7 +456,7 @@ export async function markAndDeleteTempTestBranch(
   }
   try {
     // Still best-effort — never throws — but the verdict is reported now.
-    // Callers that promise the user "Dyad will retry remote cleanup on next
+    // Callers that promise the user "Triad will retry remote cleanup on next
     // startup" need to know whether the branch actually leaked.
     return await deleteTempTestBranch(cleanupApp);
   } catch (error) {
@@ -521,7 +521,7 @@ async function restoreRealBranchEnvVars(appData: AppRow): Promise<boolean> {
   }
 
   try {
-    const appPath = getDyadAppPath(appData.path);
+    const appPath = getTriadAppPath(appData.path);
     const frameworkType = detectFrameworkType(appPath);
     const connectionUri = await retryOnLocked(
       () => getConnectionUri({ projectId, branchId }),

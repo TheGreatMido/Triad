@@ -109,7 +109,7 @@ import {
 import type { AgentToolConsent } from "@/lib/schemas";
 import { getSupabaseClientCode } from "@/supabase_admin/supabase_context";
 import { getNeonClientCode } from "@/neon_admin/neon_context";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { ExecuteAddDependencyError } from "@/ipc/processors/executeAddDependency";
 import { withTrackedMutation } from "./subagents/mutation_activity_tracker";
 import { estimateTokens } from "@/ipc/utils/token_utils";
@@ -309,16 +309,16 @@ export async function requireAgentToolConsent(
   const current = getAgentToolConsent(params.toolName);
 
   if (params.confirmation && params.toolName !== "run_shell")
-    throw new DyadError(
+    throw new TriadError(
       "Shell confirmation requires run_shell",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   if (current === "never" && params.confirmation) return false;
   if (current === "always" && !params.confirmation) return true;
   if (current === "never")
-    throw new DyadError(
+    throw new TriadError(
       "Should not ask for consent for a tool marked as 'never'",
-      DyadErrorKind.Internal,
+      TriadErrorKind.Internal,
     );
 
   if (
@@ -426,9 +426,9 @@ function convertToolResultForAiSdk(
   if (typeof result === "string") {
     return { type: "text", value: result };
   }
-  throw new DyadError(
+  throw new TriadError(
     `Unsupported tool result type: ${typeof result}`,
-    DyadErrorKind.Internal,
+    TriadErrorKind.Internal,
   );
 }
 
@@ -459,7 +459,7 @@ export interface BuildAgentToolSetOptions {
    */
   basicAgentMode?: boolean;
   /**
-   * If true, exclude tools that call separate Dyad Engine endpoints.
+   * If true, exclude tools that call separate Triad Engine endpoints.
    * The free Pro model only uses the engine chat-completions endpoint.
    */
   freeModelMode?: boolean;
@@ -504,7 +504,7 @@ export async function estimateAgentToolTokens({
   basicAgentMode = false,
   freeModelMode = false,
   enableAppBlueprint,
-  isDyadPro,
+  isTriadPro,
   frameworkType,
   supabaseProjectId,
   supabaseProviderToolsAvailable = false,
@@ -527,7 +527,7 @@ export async function estimateAgentToolTokens({
   basicAgentMode?: boolean;
   freeModelMode?: boolean;
   enableAppBlueprint: boolean;
-  isDyadPro: boolean;
+  isTriadPro: boolean;
   frameworkType: AgentContext["frameworkType"];
   supabaseProjectId: string | null;
   supabaseProviderToolsAvailable?: boolean;
@@ -548,7 +548,7 @@ export async function estimateAgentToolTokens({
   const estimateContext = {
     appPath,
     freeModelMode,
-    isDyadPro,
+    isTriadPro,
     frameworkType,
     supabaseProjectId,
     supabaseProviderToolsAvailable,
@@ -731,7 +731,7 @@ export function shouldIncludeTool(
     tool.name === "run_shell" &&
     !isShellExperimentAvailable({
       settings: ctx.inferenceSettings ?? readSettings(),
-      isDyadPro: ctx.isDyadPro,
+      isTriadPro: ctx.isTriadPro,
       ...options,
       freeModelMode: options.freeModelMode ?? ctx.freeModelMode,
       isChild: !!ctx.mutationActivityOwner?.persona,
@@ -767,7 +767,7 @@ export function shouldIncludeTool(
   if (options.freeModelMode && tool.usesEngineEndpoint) {
     return false;
   }
-  if (tool.subagentOnly && !ctx.isDyadPro) {
+  if (tool.subagentOnly && !ctx.isTriadPro) {
     return false;
   }
   // search_chats is superseded by the explore_chat_history sub-agent wherever
@@ -906,9 +906,9 @@ export function buildAgentToolSet(
           // The SDK is not the authority for validation: MCP and sandbox
           // adapters must enter the same invocation boundary.
           if (!shouldIncludeTool(tool, invocationCtx, options, "invocation")) {
-            throw new DyadError(
+            throw new TriadError(
               "Tool is unavailable in this turn",
-              DyadErrorKind.Precondition,
+              TriadErrorKind.Precondition,
             );
           }
           const schema = asSchema(
@@ -965,15 +965,15 @@ export function buildAgentToolSet(
             if (
               !shouldIncludeTool(tool, invocationCtx, options, "invocation")
             ) {
-              throw new DyadError(
+              throw new TriadError(
                 "Tool is no longer available",
-                DyadErrorKind.Precondition,
+                TriadErrorKind.Precondition,
               );
             }
             if (invocationCtx.abortSignal?.aborted) {
-              throw new DyadError(
+              throw new TriadError(
                 "This agent run was cancelled.",
-                DyadErrorKind.UserCancelled,
+                TriadErrorKind.UserCancelled,
               );
             }
             // Track file edit tool usage before execution to capture all attempts
@@ -1035,7 +1035,7 @@ export function buildAgentToolSet(
           const errorMessage = getToolErrorSummary(error);
           const errorDetails = getToolErrorDisplayDetails(error);
 
-          const errorXml = `<dyad-output type="error" message="Tool '${tool.name}' failed: ${escapeXmlAttr(errorMessage)}">${escapeXmlContent(errorDetails)}</dyad-output>`;
+          const errorXml = `<triad-output type="error" message="Tool '${tool.name}' failed: ${escapeXmlAttr(errorMessage)}">${escapeXmlContent(errorDetails)}</triad-output>`;
           invocationCtx.onXmlComplete(errorXml);
           if (toolCallId && invocationCtx.onToolActivity) {
             await invocationCtx.onToolActivity({

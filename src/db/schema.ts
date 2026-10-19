@@ -75,7 +75,7 @@ export const apps = sqliteTable("apps", {
   // src/shared/linked_remote.ts, and src/ipc/utils/app_git_remote.ts builds
   // the URLs and credentials on top of it — resolve through those rather than
   // reading these columns directly, so the UI and the push cannot disagree
-  // about the provider. The instance URL is recorded because Dyad holds one GitLab
+  // about the provider. The instance URL is recorded because Triad holds one GitLab
   // connection at a time and it can later point at a different instance than
   // this project is on — pushing there would silently go to the wrong GitLab.
   gitlabInstanceUrl: text("gitlab_instance_url"),
@@ -94,7 +94,7 @@ export const apps = sqliteTable("apps", {
   // In-flight ephemeral test-user id for isolated e2e runs against Supabase.
   // Supabase's free tier has no DB branching, so instead of a throwaway branch
   // we create a dedicated throwaway auth user (via the Auth Admin API, stamped
-  // app_metadata.dyad_test=true) and run the tests authenticated as it. Set
+  // app_metadata.triad_test=true) and run the tests authenticated as it. Set
   // while a test session holds that user, cleared on teardown. Persisted so a
   // crash mid-session can be reconciled (orphan user deleted) on the next
   // launch. See ipc/utils/supabase_test_user.ts.
@@ -153,9 +153,9 @@ export const chats = sqliteTable("chats", {
     .references(() => apps.id, { onDelete: "cascade" }),
   title: text("title"),
   executionBackend: text("execution_backend")
-    .$type<"dyad" | "claude-code">()
+    .$type<"triad" | "claude-code">()
     .notNull()
-    .default("dyad"),
+    .default("triad"),
   claudeSessionId: text("claude_session_id"),
   claudeSessionState: text("claude_session_state").$type<
     "ready" | "running" | "interrupted"
@@ -439,7 +439,7 @@ export const agentActivities = sqliteTable(
     status: text("status", {
       enum: ["pending", "completed", "error", "aborted"],
     }).notNull(),
-    // Existing Dyad XML used to render the activity.
+    // Existing Triad XML used to render the activity.
     presentationXml: text("presentation_xml").notNull(),
     // Validated tool arguments retained for grounded report reconstruction.
     inputJson: text("input_json", { mode: "json" }).$type<Record<
@@ -821,7 +821,7 @@ export const mcpServers = sqliteTable(
       .default(sql`0`),
     // OAuth state (tokens, expiry, client info). Encrypted via Electron
     // `safeStorage`, or base64 plaintext where no keyring is available
-    // (see encryptToString). Read/written only by DyadOAuthClientProvider.
+    // (see encryptToString). Read/written only by TriadOAuthClientProvider.
     oauthState: text("oauth_state"),
     // Optional pre-registered OAuth client_id for servers that don't
     // support dynamic client registration (RFC 7591). User-supplied via

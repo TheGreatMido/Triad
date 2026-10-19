@@ -3,7 +3,7 @@ vi.mock("../shared/language_model_helpers", () => ({
 }));
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import type { ModelSelection, UserSettings } from "@/lib/schemas";
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 const mocks = vi.hoisted(() => ({
   account: vi.fn(),
   credentials: vi.fn(),
@@ -40,7 +40,7 @@ const model = {
   connection: "api-key",
 } as ModelSelection;
 const settings = {
-  enableDyadPro: true,
+  enableTriadPro: true,
   providerSettings: { auto: { apiKey: { value: "test-key" } } },
 } as unknown as UserSettings;
 const signal = new AbortController().signal;
@@ -56,19 +56,19 @@ it.each(["build", "ask", "plan", "local-agent"] as const)(
   "matches Codex billing eligibility in %s mode, with Pro on or off",
   async (selectedChatMode) => {
     for (const provider of ["openai", "claude-code"]) {
-      for (const enableDyadPro of [true, false]) {
+      for (const enableTriadPro of [true, false]) {
         mocks.credits.mockClear();
         const result = await preflightWithAdmission(
           { ...model, provider },
           {
             ...settings,
             selectedChatMode,
-            enableDyadPro,
+            enableTriadPro,
             enableClaudeCodeSubscription: true,
           },
           signal,
         );
-        const billed = enableDyadPro && selectedChatMode === "local-agent";
+        const billed = enableTriadPro && selectedChatMode === "local-agent";
         expect(mocks.credits).toHaveBeenCalledTimes(billed ? 1 : 0);
         expect(Boolean(result.externalModelAdmission)).toBe(billed);
       }
@@ -89,7 +89,7 @@ it("blocks disabled Claude experiments before authentication or billing", async 
 });
 describe("global subscription turn routing", () => {
   it.each(["build", "ask", "plan"] as const)(
-    "allows %s subscription turns with no Dyad credits",
+    "allows %s subscription turns with no Triad credits",
     async (selectedChatMode) => {
       mocks.credits.mockRejectedValue(new Error("Out of credits"));
       const result = await preflightWithAdmission(
@@ -182,7 +182,7 @@ describe("global subscription turn routing", () => {
           signal,
         ),
       ).rejects.toMatchObject({
-        kind: DyadErrorKind.Auth,
+        kind: TriadErrorKind.Auth,
         message: expect.stringContaining(
           "Reconnect your ChatGPT subscription or select Pro credits",
         ),
@@ -257,11 +257,11 @@ describe("global subscription turn routing", () => {
     await expect(
       preflightSubscriptionTurn(
         model,
-        { ...settings, enableDyadPro: false },
+        { ...settings, enableTriadPro: false },
         signal,
       ),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Auth,
+      kind: TriadErrorKind.Auth,
       message: expect.stringContaining(
         "Reconnect ChatGPT, or disconnect it in the model picker to use your OpenAI API key",
       ),
@@ -283,7 +283,7 @@ describe("global subscription turn routing", () => {
       });
       const result = await preflightSubscriptionTurn(
         { provider: "auto", name: "auto", effortLevel: "medium" },
-        { ...settings, enableDyadPro: false, selectedModel: model },
+        { ...settings, enableTriadPro: false, selectedModel: model },
         signal,
       );
       expect(result).toMatchObject({
@@ -299,7 +299,7 @@ describe("global subscription turn routing", () => {
   it("falls back to the first subscription model for Auto when Luna is unavailable", async () => {
     const result = await preflightSubscriptionTurn(
       { provider: "auto", name: "auto", effortLevel: "medium" },
-      { ...settings, enableDyadPro: false },
+      { ...settings, enableTriadPro: false },
       signal,
     );
     expect(result).toMatchObject({
@@ -314,7 +314,7 @@ describe("global subscription turn routing", () => {
     expect(
       await preflightSubscriptionTurn(
         { provider: "auto", name: "auto", effortLevel: "medium" },
-        { ...settings, enableDyadPro: false },
+        { ...settings, enableTriadPro: false },
         signal,
       ),
     ).toEqual({ provider: "auto", name: "auto", effortLevel: "medium" });
@@ -326,7 +326,7 @@ describe("global subscription turn routing", () => {
     expect(
       await preflightSubscriptionTurn(
         model,
-        { ...settings, enableDyadPro: false },
+        { ...settings, enableTriadPro: false },
         signal,
       ),
     ).not.toHaveProperty("connection");
@@ -334,11 +334,11 @@ describe("global subscription turn routing", () => {
     expect(mocks.credits).not.toHaveBeenCalled();
   });
   it.each([{}, settings.providerSettings])(
-    "allows free subscription turns without Dyad credit checks (%j)",
+    "allows free subscription turns without Triad credit checks (%j)",
     async (providerSettings) => {
       const freeSettings = {
         ...settings,
-        enableDyadPro: false,
+        enableTriadPro: false,
         providerSettings,
       };
       const result = await preflightWithAdmission(model, freeSettings, signal);
@@ -499,7 +499,7 @@ it.each([true, false])(
   async (pro) => {
     const result = await preflightWithAdmission(
       { provider: "claude-code", name: "sonnet", effortLevel: "medium" },
-      { ...settings, enableDyadPro: pro, enableClaudeCodeSubscription: true },
+      { ...settings, enableTriadPro: pro, enableClaudeCodeSubscription: true },
       signal,
     );
     expect(result.model).toMatchObject({
@@ -542,10 +542,10 @@ it.each([
     expect(mocks.credentials).not.toHaveBeenCalled();
   },
 );
-it("does not check Dyad credits for BYO with Pro off", async () => {
+it("does not check Triad credits for BYO with Pro off", async () => {
   const result = await preflightWithAdmission(
     model,
-    { ...settings, proModelUsage: "api-key", enableDyadPro: false },
+    { ...settings, proModelUsage: "api-key", enableTriadPro: false },
     signal,
   );
   expect(result.model.connection).toBe("api-key");

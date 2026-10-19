@@ -1,3 +1,3 @@
 chat1
 
-<dyad-chat-summary>Chat 1</dyad-chat-summary>
+<triad-chat-summary>Chat 1</triad-chat-summary>

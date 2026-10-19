@@ -25,7 +25,7 @@ const h = vi.hoisted(() => ({
   retainArtifacts: vi.fn(),
   startRuntime: vi.fn(),
   broadcast: vi.fn(),
-  getDyadAppPath: vi.fn(),
+  getTriadAppPath: vi.fn(),
   // `previewRouted` is what tells the run its specs actually reach the shim;
   // without it every case below would degrade to an ordinary browser run.
   ensurePlaywrightBootstrap: vi.fn(async () => ({
@@ -43,7 +43,7 @@ const h = vi.hoisted(() => ({
 vi.mock("electron", () => ({
   BrowserWindow: { fromWebContents: vi.fn(), getAllWindows: vi.fn(() => []) },
   app: {
-    getPath: vi.fn(() => "/tmp/dyad-tests-preview"),
+    getPath: vi.fn(() => "/tmp/triad-tests-preview"),
     getAppPath: vi.fn(() => process.cwd()),
   },
   ipcMain: { handle: vi.fn(), on: vi.fn() },
@@ -109,7 +109,7 @@ vi.mock("../utils/process_manager", async (importOriginal) => ({
 
 vi.mock("@/paths/paths", async (importOriginal) => ({
   ...(await importOriginal<typeof import("@/paths/paths")>()),
-  getDyadAppPath: h.getDyadAppPath,
+  getTriadAppPath: h.getTriadAppPath,
 }));
 
 import {
@@ -121,7 +121,7 @@ import {
 import {
   PREVIEW_CDP_ENDPOINT_ENV,
   PREVIEW_CDP_TOKEN_ENV,
-  DYAD_CONFIG_FILENAME,
+  TRIAD_CONFIG_FILENAME,
   ensurePreviewDnsPreload,
 } from "../utils/playwright_bootstrap";
 import { buildWindowsCommandInvocation } from "../utils/windows_command";
@@ -136,7 +136,7 @@ import { sendTelemetryEvent } from "../utils/telemetry";
 const PROXY_URL = "http://app-1.localhost:42101/";
 const CDP_ENDPOINT = "http://127.0.0.1:51234";
 const CDP_TOKEN = "test-preview-token";
-const APP_PATH = path.join(os.tmpdir(), "dyad-tests-preview", "apps", "my-app");
+const APP_PATH = path.join(os.tmpdir(), "triad-tests-preview", "apps", "my-app");
 
 function runAppTestsCore(options: RunAppTestsCoreOptions) {
   return runAppTestsCoreWithoutToken({
@@ -187,7 +187,7 @@ beforeEach(() => {
     baseUrl: "http://127.0.0.1:49999",
     stop: vi.fn().mockResolvedValue(true),
   });
-  h.getDyadAppPath.mockReturnValue(APP_PATH);
+  h.getTriadAppPath.mockReturnValue(APP_PATH);
   h.prepareIsolation.mockReset();
   h.broadcast.mockReset();
   h.spawnStreaming.mockReset().mockResolvedValue({
@@ -216,7 +216,7 @@ describe("selected file batches", () => {
   it.each([false, true])(
     "redacts a real spec's printed secret and assertion failure (preview: %s)",
     async (preview) => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), "dyad-redaction-"));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "triad-redaction-"));
       const secret = "sb_secret_output-regression-test";
       const output: string[] = [];
       try {
@@ -227,7 +227,7 @@ describe("selected file batches", () => {
           "junction",
         );
         fs.writeFileSync(
-          path.join(root, DYAD_CONFIG_FILENAME),
+          path.join(root, TRIAD_CONFIG_FILENAME),
           'export default { testDir: "./e2e-tests", retries: 0 };',
         );
         fs.writeFileSync(
@@ -298,7 +298,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
   it.each(["batch", "panel", "preview", "sandbox"])(
     "runs real Playwright from a symlinked app directory (%s)",
     async (mode) => {
-      const root = fs.mkdtempSync(path.join(os.tmpdir(), "dyad-symlink-run-"));
+      const root = fs.mkdtempSync(path.join(os.tmpdir(), "triad-symlink-run-"));
       try {
         const physical = path.join(root, "physical");
         const linked = path.join(root, "linked");
@@ -310,7 +310,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
           "junction",
         );
         fs.writeFileSync(
-          path.join(physical, DYAD_CONFIG_FILENAME),
+          path.join(physical, TRIAD_CONFIG_FILENAME),
           'export default { testDir: "./e2e-tests" };',
         );
         fs.writeFileSync(
@@ -320,7 +320,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
         // Bootstrap is mocked (or already completed for the sandbox path),
         // but these cases launch real Node processes that load its DNS helper.
         ensurePreviewDnsPreload(physical);
-        h.getDyadAppPath.mockReturnValue(
+        h.getTriadAppPath.mockReturnValue(
           mode === "sandbox" ? APP_PATH : linked,
         );
         h.spawnStreaming.mockImplementation(async (options) => {
@@ -397,7 +397,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
         expect(result.infraError).toBeUndefined();
         if (mode === "sandbox") {
           expect(h.ensurePlaywrightBootstrap).not.toHaveBeenCalled();
-          expect(lastSpawn().env.DYAD_TEST_BASE_URL).toBe(
+          expect(lastSpawn().env.TRIAD_TEST_BASE_URL).toBe(
             "http://127.0.0.1:49999",
           );
         }
@@ -695,7 +695,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
         testCaseLifecycle: {
           beforeEach: vi.fn(async () => {
             lifecycleCalls.push("before");
-            return { DYAD_TEST_USER_EMAIL: `user-${++userNumber}@dyad.test` };
+            return { TRIAD_TEST_USER_EMAIL: `user-${++userNumber}@triad.test` };
           }),
           afterEach: vi.fn(async () => {
             lifecycleCalls.push("after");
@@ -725,7 +725,7 @@ test("prints a fixture secret", async ({}, testInfo) => {
             expect(response.status).toBe(200);
             const credentials = await response.json();
             if (phase === "before")
-              emails.push(credentials.DYAD_TEST_USER_EMAIL);
+              emails.push(credentials.TRIAD_TEST_USER_EMAIL);
           }
         }
         return reportSpawn(options);
@@ -765,9 +765,9 @@ test("prints a fixture secret", async ({}, testInfo) => {
         expect.objectContaining({ isolateTestCases: true }),
       );
       expect(emails).toEqual([
-        "user-1@dyad.test",
-        "user-2@dyad.test",
-        "user-3@dyad.test",
+        "user-1@triad.test",
+        "user-2@triad.test",
+        "user-3@triad.test",
       ]);
       expect(lifecycleCalls).toEqual([
         "before",
@@ -890,14 +890,14 @@ describe("preview runs", () => {
       vi.stubEnv("NODE_OPTIONS", "--no-warnings");
       try {
         await runAppTestsCore({ appId: 1, previewCdpEndpoint });
-        expect(lastSpawn().env.DYAD_TEST_BASE_URL).toBe(PROXY_URL);
+        expect(lastSpawn().env.TRIAD_TEST_BASE_URL).toBe(PROXY_URL);
         // Match the runner's native resolution: realpathSync can retain Windows
         // 8.3 aliases (RUNNER~1) that fs.promises.realpath expands (runneradmin).
         const canonicalAppPath = await fs.promises.realpath(APP_PATH);
         expect(lastSpawn().env.NODE_OPTIONS).toBe(
           `--no-warnings --require ${JSON.stringify(
             path
-              .join(canonicalAppPath, "e2e-tests/fixtures/dyad/preview-dns.cjs")
+              .join(canonicalAppPath, "e2e-tests/fixtures/triad/preview-dns.cjs")
               .replaceAll("\\", "/"),
           )}`,
         );
@@ -990,7 +990,7 @@ describe("preview runs", () => {
     expect(lastSpawn().args).not.toContain("--headed");
   });
 
-  it("keeps Playwright's own recorders off Dyad's windows", async () => {
+  it("keeps Playwright's own recorders off Triad's windows", async () => {
     const rotatePreviewView = mockPreviewBatch();
 
     await runAppTestsCore({
@@ -1001,9 +1001,9 @@ describe("preview runs", () => {
 
     expect(h.spawnStreaming).toHaveBeenCalledTimes(2);
     const { args, env } = lastSpawn();
-    // A trace of the borrowed context records every page in it, Dyad's own
+    // A trace of the borrowed context records every page in it, Triad's own
     // included; the copy-prompt snapshot is taken from the context's FIRST
-    // page, which over CDP is a Dyad window rather than the app.
+    // page, which over CDP is a Triad window rather than the app.
     expect(args).toContain("--trace=off");
     expect(env.PLAYWRIGHT_NO_COPY_PROMPT).toBe("1");
   });

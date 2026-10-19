@@ -2,7 +2,7 @@
 import { afterAll, beforeAll, beforeEach, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { chats, messages } from "@/db/schema";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   setupChatFlowHarness,
   type ChatFlowHarness,
@@ -24,7 +24,7 @@ beforeAll(async () => {
     electronMock: h,
     engine: true,
     settings: {
-      enableDyadPro: true,
+      enableTriadPro: true,
       providerSettings: { auto: { apiKey: { value: "admitted-key" } } },
     },
   });
@@ -34,9 +34,9 @@ beforeEach(async () => {
     .mockReset()
     .mockResolvedValueOnce(undefined)
     .mockRejectedValue(
-      new DyadError(
+      new TriadError(
         "Duplicate credit check rejected",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       ),
     );
   await harness.db.delete(messages);

@@ -27,8 +27,8 @@ export function PreviewErrorBanner({
   const { isStreaming } = useStreamChat();
 
   const isDockerError = error.message.includes("Cannot connect to the Docker");
-  const isInternalDyadError = error.source === "dyad-app";
-  const isSyncError = error.source === "dyad-sync";
+  const isInternalTriadError = error.source === "triad-app";
+  const isSyncError = error.source === "triad-sync";
 
   const firstLine = error.message.split("\n")[0];
   const summaryWithoutErrorPrefix = firstLine.replace(/^Error:?\s+/i, "");
@@ -54,9 +54,9 @@ export function PreviewErrorBanner({
             >
               {errorSummary}
             </p>
-            {(isInternalDyadError || isSyncError) && (
+            {(isInternalTriadError || isSyncError) && (
               <span className="shrink-0 rounded bg-red-100 px-1.5 py-0.5 text-xs font-medium text-red-700 dark:bg-red-900 dark:text-red-300">
-                {isSyncError ? "Cloud sync issue" : "Internal Dyad error"}
+                {isSyncError ? "Cloud sync issue" : "Internal Triad error"}
               </span>
             )}
           </div>
@@ -122,9 +122,9 @@ export function PreviewErrorBanner({
               {isDockerError
                 ? "Make sure Docker Desktop is running and try restarting the app."
                 : isSyncError
-                  ? "Dyad could not upload your latest local changes to the cloud sandbox. Check your network connection or wait for sync to recover."
-                  : isInternalDyadError
-                    ? "Try restarting the Dyad app or your computer."
+                  ? "Triad could not upload your latest local changes to the cloud sandbox. Check your network connection or wait for sync to recover."
+                  : isInternalTriadError
+                    ? "Try restarting the Triad app or your computer."
                     : "Try restarting the app."}
             </span>
           </div>

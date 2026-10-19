@@ -12,7 +12,7 @@ import {
 } from "@/ipc/processors/tsc";
 import type { Problem, ProblemReport } from "@/ipc/types";
 import { broadcastToRegisteredWindows } from "@/ipc/utils/window_broadcast";
-import { DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadErrorKind, isTriadError } from "@/errors/triad_error";
 
 import { normalizePath } from "../../../../../../../shared/normalizePath";
 
@@ -179,14 +179,14 @@ export const runTypeChecksTool: ToolDefinition<
         ? `Type checking: ${paths.join(", ")}`
         : "Type checking all files";
     ctx.onXmlStream(
-      `<dyad-status title="${escapeXmlAttr(title)}"></dyad-status>`,
+      `<triad-status title="${escapeXmlAttr(title)}"></triad-status>`,
     );
 
     let problemReport: ProblemReport;
     try {
       problemReport = await runTypeScriptCheck({ appPath: ctx.appPath });
     } catch (error) {
-      if (!isDyadError(error) || error.kind !== DyadErrorKind.Precondition) {
+      if (!isTriadError(error) || error.kind !== TriadErrorKind.Precondition) {
         throw error;
       }
 
@@ -200,7 +200,7 @@ export const runTypeChecksTool: ToolDefinition<
         appPath: ctx.appPath,
         agentInstructionMode: ctx.reinstallAndRestartAppToolAvailable
           ? "local-agent-tool"
-          : "dyad-command",
+          : "triad-command",
       });
 
       broadcastToRegisteredWindows(
@@ -213,7 +213,7 @@ export const runTypeChecksTool: ToolDefinition<
       );
 
       ctx.onXmlComplete(
-        `<dyad-output type="warning" message="${escapeXmlAttr("Type checking unavailable")}">\n${escapeXmlContent(result)}\n</dyad-output>`,
+        `<triad-output type="warning" message="${escapeXmlAttr("Type checking unavailable")}">\n${escapeXmlContent(result)}\n</triad-output>`,
       );
 
       return result;
@@ -251,7 +251,7 @@ export const runTypeChecksTool: ToolDefinition<
 
     // Complete XML with result
     ctx.onXmlComplete(
-      `<dyad-status title="${escapeXmlAttr(completedTitle)}" state="${completedState}">\n${escapeXmlContent(result)}\n</dyad-status>`,
+      `<triad-status title="${escapeXmlAttr(completedTitle)}" state="${completedState}">\n${escapeXmlContent(result)}\n</triad-status>`,
     );
 
     return result;

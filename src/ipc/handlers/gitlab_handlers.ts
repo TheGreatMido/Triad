@@ -3,7 +3,7 @@ import log from "electron-log";
 import { db } from "../../db";
 import { apps } from "../../db/schema";
 import { readSettings, writeSettings } from "../../main/settings";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { forgottenGitLab } from "@/lib/schemas";
 import { slugifyAppPath } from "@/shared/slugify";
 import {
@@ -58,7 +58,7 @@ export function getGitLabConnection(signal?: AbortSignal): {
   const gitlab = readSettings().gitlab;
   const token = gitlab?.accessToken?.value;
   if (!token || !gitlab?.instanceUrl) {
-    throw new DyadError("Not authenticated with GitLab.", DyadErrorKind.Auth);
+    throw new TriadError("Not authenticated with GitLab.", TriadErrorKind.Auth);
   }
   const instanceUrl = normalizeGitLabInstanceUrl(gitlab.instanceUrl);
   return {
@@ -212,11 +212,11 @@ export function registerGitLabHandlers() {
     gitlabContracts.saveToken,
     async (_, { instanceUrl, token, acknowledgedInsecure }) => {
       if (!isSecureInstanceUrl(instanceUrl) && !acknowledgedInsecure) {
-        throw new DyadError(
+        throw new TriadError(
           "This address is not encrypted, so your access token would be readable " +
             "by anything on the network between you and the server. Confirm you " +
             "want to continue, or give the instance a certificate first.",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       const normalized = normalizeGitLabInstanceUrl(instanceUrl);
@@ -227,17 +227,17 @@ export function registerGitLabHandlers() {
       // user call above already proved the token works at all.
       const info = await probe.getTokenInfo();
       if (info && !info.active) {
-        throw new DyadError(
+        throw new TriadError(
           "This access token is no longer active. Create a new one in GitLab and try again.",
-          DyadErrorKind.Auth,
+          TriadErrorKind.Auth,
         );
       }
       if (info && !info.scopes.includes(GITLAB_REQUIRED_SCOPE)) {
-        throw new DyadError(
+        throw new TriadError(
           `This access token has the scopes ${info.scopes.join(", ") || "(none)"}, ` +
-            `but Dyad needs the ${GITLAB_REQUIRED_SCOPE} scope to create projects, ` +
+            `but Triad needs the ${GITLAB_REQUIRED_SCOPE} scope to create projects, ` +
             "list groups and add deploy keys. Create a token with that scope and try again.",
-          DyadErrorKind.Validation,
+          TriadErrorKind.Validation,
         );
       }
       // Read again right before writing: the probe above crossed the network.
@@ -290,11 +290,11 @@ export function registerGitLabHandlers() {
       // Both lookups came back empty, so the picker would offer nothing at
       // all and the create form would look broken rather than restricted.
       // Say which lookup failed instead of presenting an empty list.
-      throw new DyadError(
+      throw new TriadError(
         `GitLab did not report a personal namespace for ${user.username}, and the ` +
           "token can create projects in no group. Check that the token has the " +
           `${GITLAB_REQUIRED_SCOPE} scope, or link an existing project instead.`,
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
     return [...personal, ...groups];

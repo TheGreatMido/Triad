@@ -3,7 +3,7 @@
 import { Worker } from "worker_threads";
 import path from "path";
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   PROXY_FALLBACK_MAX_ATTEMPTS,
   getProxyFallbackPortStart,
@@ -17,16 +17,16 @@ export async function startProxy(
     port: number;
     hostname: string;
     onStarted?: (proxyUrl: string) => void;
-    onError?: (error: DyadError) => void;
+    onError?: (error: TriadError) => void;
     fixedHeaders?: Record<string, string>;
     authBootstrapToken: string;
     signal?: AbortSignal;
   },
 ) {
   if (!/^https?:\/\//.test(targetOrigin))
-    throw new DyadError(
+    throw new TriadError(
       "startProxy: targetOrigin must be absolute http/https URL",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   const { port, onStarted, onError, fixedHeaders, authBootstrapToken } = opts;
   const fallbackPortStart = getProxyFallbackPortStart();
@@ -49,7 +49,7 @@ export async function startProxy(
 
   let started = false;
   let reportedError = false;
-  const reportError = (error: DyadError) => {
+  const reportError = (error: TriadError) => {
     if (reportedError || opts.signal?.aborted) return;
     reportedError = true;
     onError?.(error);
@@ -64,9 +64,9 @@ export async function startProxy(
     } else if (typeof m === "string" && m.startsWith("proxy-server-error")) {
       logger.error("[proxy] failed to bind:", m);
       reportError(
-        new DyadError(
+        new TriadError(
           `Could not start the preview proxy: every port from ${port} to ${fallbackPortStart + PROXY_FALLBACK_MAX_ATTEMPTS - 1} is in use. Free up a port and restart the app.`,
-          DyadErrorKind.Conflict,
+          TriadErrorKind.Conflict,
         ),
       );
     }
@@ -74,9 +74,9 @@ export async function startProxy(
   worker.on("error", (e) => {
     logger.error("[proxy] error:", e);
     reportError(
-      new DyadError(
+      new TriadError(
         `Preview proxy failed: ${e.message}`,
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       ),
     );
   });
@@ -84,9 +84,9 @@ export async function startProxy(
     logger.info("[proxy] exit", c);
     if (!started && !reportedError)
       reportError(
-        new DyadError(
+        new TriadError(
           "Preview proxy exited before it was ready",
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         ),
       );
   });

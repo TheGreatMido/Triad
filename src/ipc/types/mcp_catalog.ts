@@ -29,7 +29,7 @@ export const CatalogInputSchema = z.discriminatedUnion("kind", [
     label: z.string().min(1),
     optional: z.boolean().optional(),
   }),
-  // An OAuth client registered by Dyad, for servers without dynamic client
+  // An OAuth client registered by Triad, for servers without dynamic client
   // registration. The catalog supplies it, so the user never sees it. A
   // secret, when a provider requires one, ships to every client, so it
   // isn't confidential.

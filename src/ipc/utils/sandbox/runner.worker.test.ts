@@ -2,7 +2,7 @@ import fs from "node:fs/promises";
 import os from "node:os";
 import path from "node:path";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import type { SandboxWorkerHostCall } from "./worker_protocol";
 import {
   classifySandboxWorkerError,
@@ -25,22 +25,22 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
   let previousOverride: string | undefined;
 
   beforeAll(async () => {
-    previousOverride = process.env.DYAD_SANDBOX_WORKER_PATH;
-    process.env.DYAD_SANDBOX_WORKER_PATH = await buildSandboxWorkerBundle(
+    previousOverride = process.env.TRIAD_SANDBOX_WORKER_PATH;
+    process.env.TRIAD_SANDBOX_WORKER_PATH = await buildSandboxWorkerBundle(
       "sandbox-worker-bridge-test",
     );
   }, 120_000);
 
   afterAll(() => {
     if (previousOverride === undefined) {
-      delete process.env.DYAD_SANDBOX_WORKER_PATH;
+      delete process.env.TRIAD_SANDBOX_WORKER_PATH;
     } else {
-      process.env.DYAD_SANDBOX_WORKER_PATH = previousOverride;
+      process.env.TRIAD_SANDBOX_WORKER_PATH = previousOverride;
     }
   });
 
   beforeAll(async () => {
-    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-sandbox-bridge-"));
+    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-sandbox-bridge-"));
     await fs.mkdir(path.join(appPath, "src"), { recursive: true });
     await fs.writeFile(path.join(appPath, "src", "data.txt"), "abcdef", "utf8");
   });
@@ -84,9 +84,9 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
       `,
       remoteCapabilities: {
         deny: async () => {
-          throw new DyadError(
+          throw new TriadError(
             "Consent denied for write_file",
-            DyadErrorKind.UserCancelled,
+            TriadErrorKind.UserCancelled,
           );
         },
       },
@@ -102,9 +102,9 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
         script: `await deny(); 1;`,
         remoteCapabilities: {
           deny: async () => {
-            throw new DyadError(
+            throw new TriadError(
               "Blocked by policy",
-              DyadErrorKind.Precondition,
+              TriadErrorKind.Precondition,
             );
           },
         },
@@ -152,7 +152,7 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
     abortController.abort();
 
     await expect(run).rejects.toMatchObject({
-      kind: DyadErrorKind.UserCancelled,
+      kind: TriadErrorKind.UserCancelled,
     });
     expect(Date.now() - started).toBeLessThan(5_000);
   });
@@ -164,19 +164,19 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
       'throw new Error("native binding failed to load");',
       "utf8",
     );
-    const bundlePath = process.env.DYAD_SANDBOX_WORKER_PATH;
-    process.env.DYAD_SANDBOX_WORKER_PATH = brokenWorker;
+    const bundlePath = process.env.TRIAD_SANDBOX_WORKER_PATH;
+    process.env.TRIAD_SANDBOX_WORKER_PATH = brokenWorker;
     try {
       const error = await runSandboxScript({ appPath, script: `1;` }).catch(
         (e: unknown) => e,
       );
       expect(error).toBeInstanceOf(SandboxWorkerError);
       expect(error).toMatchObject({
-        kind: DyadErrorKind.Internal,
+        kind: TriadErrorKind.Internal,
         message: expect.stringContaining("native binding failed to load"),
       });
     } finally {
-      process.env.DYAD_SANDBOX_WORKER_PATH = bundlePath;
+      process.env.TRIAD_SANDBOX_WORKER_PATH = bundlePath;
     }
   });
 
@@ -189,7 +189,7 @@ describe.skipIf(!supported)("sandbox worker host-function bridge", () => {
         script: `1;`,
         signal: abortController.signal,
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.UserCancelled });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.UserCancelled });
   });
 });
 
@@ -200,7 +200,7 @@ describe("classifySandboxWorkerError", () => {
     });
     const error = classifySandboxWorkerError(oom);
     expect(error).toBeInstanceOf(SandboxWorkerError);
-    expect(error.kind).toBe(DyadErrorKind.Validation);
+    expect(error.kind).toBe(TriadErrorKind.Validation);
     expect(error.message).toContain("ran out of memory");
     expect(error.cause).toBe(oom);
   });

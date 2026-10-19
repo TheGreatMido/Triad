@@ -56,9 +56,9 @@ function createContext(appPath: string): AgentContext {
     isSharedModulesChanged: false,
     sharedServerModulePaths: [],
     pendingFunctionDeploys: [],
-    isDyadPro: false,
+    isTriadPro: false,
     todos: [],
-    dyadRequestId: "test-request",
+    triadRequestId: "test-request",
     fileEditTracker: {},
     testingEnabled: true,
     testRunAttempts: new Map(),
@@ -77,18 +77,18 @@ describe.skipIf(!isSandboxSupportedPlatform())(
     let previousOverride: string | undefined;
 
     beforeAll(async () => {
-      previousOverride = process.env.DYAD_SANDBOX_WORKER_PATH;
-      process.env.DYAD_SANDBOX_WORKER_PATH = await buildSandboxWorkerBundle(
+      previousOverride = process.env.TRIAD_SANDBOX_WORKER_PATH;
+      process.env.TRIAD_SANDBOX_WORKER_PATH = await buildSandboxWorkerBundle(
         "sandbox-worker-tool-test",
       );
-      appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-sandbox-tool-"));
+      appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-sandbox-tool-"));
     }, 120_000);
 
     afterAll(async () => {
       if (previousOverride === undefined) {
-        delete process.env.DYAD_SANDBOX_WORKER_PATH;
+        delete process.env.TRIAD_SANDBOX_WORKER_PATH;
       } else {
-        process.env.DYAD_SANDBOX_WORKER_PATH = previousOverride;
+        process.env.TRIAD_SANDBOX_WORKER_PATH = previousOverride;
       }
       if (appPath) await fs.rm(appPath, { recursive: true, force: true });
     });

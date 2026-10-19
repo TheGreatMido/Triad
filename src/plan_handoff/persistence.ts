@@ -7,7 +7,7 @@ import {
   PlanHandoffRemoteSnapshotSchema,
 } from "./transport";
 import type { PlanHandoffHostState } from "./host_state";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const schema = z.object({
   intent: PlanHandoffIntentSchema.nullable(),
@@ -17,7 +17,7 @@ const schema = z.object({
 });
 const file = (chatId: number) => {
   if (!Number.isSafeInteger(chatId) || chatId <= 0)
-    throw new DyadError("Invalid handoff chat", DyadErrorKind.Validation);
+    throw new TriadError("Invalid handoff chat", TriadErrorKind.Validation);
   return path.join(getUserDataPath(), "plan-handoffs", `${chatId}.json`);
 };
 
@@ -42,9 +42,9 @@ export function hydratePlanHandoff(
   try {
     state = schema.parse(JSON.parse(readFileSync(file(chatId), "utf8")));
     if (!state.intent || state.intent.sourceChatId !== chatId)
-      throw new DyadError(
+      throw new TriadError(
         "Invalid saved handoff identity",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
   } catch (error) {
     const missing = (error as NodeJS.ErrnoException).code === "ENOENT";

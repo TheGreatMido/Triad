@@ -1,17 +1,17 @@
 // Read-only compatibility for persisted cards produced by prototype commit
-// 171069cc4 (native-tool backend), before 868819db7 migrated to shared Dyad cards.
+// 171069cc4 (native-tool backend), before 868819db7 migrated to shared Triad cards.
 // No current execution path produces this tag.
 import { claudeToolCardSchema } from "@/shared/claude_tool_cards";
-import { DyadRead } from "./DyadRead";
-import { DyadListFiles } from "./DyadListFiles";
-import { DyadWrite } from "./DyadWrite";
-import { DyadSearchReplace } from "./DyadSearchReplace";
-import { DyadLogs } from "./DyadLogs";
-import { DyadAddDependency } from "./DyadAddDependency";
-import { DyadStatus } from "./DyadStatus";
+import { TriadRead } from "./TriadRead";
+import { TriadListFiles } from "./TriadListFiles";
+import { TriadWrite } from "./TriadWrite";
+import { TriadSearchReplace } from "./TriadSearchReplace";
+import { TriadLogs } from "./TriadLogs";
+import { TriadAddDependency } from "./TriadAddDependency";
+import { TriadStatus } from "./TriadStatus";
 
 // This tag contains escaped JSON display data. Never send its fields through
-// the markdown/action parser, even if file contents contain Dyad tags.
+// the markdown/action parser, even if file contents contain Triad tags.
 export function ClaudeCodeToolCard({ content }: { content: string }) {
   let value: unknown;
   try {
@@ -26,25 +26,25 @@ export function ClaudeCodeToolCard({ content }: { content: string }) {
   switch (card.kind) {
     case "read":
       return (
-        <DyadRead node={node}>
+        <TriadRead node={node}>
           {card.state === "error" ? card.summary : undefined}
-        </DyadRead>
+        </TriadRead>
       );
     case "list":
       return (
-        <DyadListFiles node={{ properties: { ...card, directory: card.path } }}>
+        <TriadListFiles node={{ properties: { ...card, directory: card.path } }}>
           {card.body}
-        </DyadListFiles>
+        </TriadListFiles>
       );
     case "write":
       return (
-        <DyadWrite node={node} allowEdit={false}>
+        <TriadWrite node={node} allowEdit={false}>
           {card.body}
-        </DyadWrite>
+        </TriadWrite>
       );
     case "edit":
       return (
-        <DyadSearchReplace
+        <TriadSearchReplace
           node={node}
           blocks={card.blocks?.filter(
             (b) => b.searchContent || b.replaceContent,
@@ -52,18 +52,18 @@ export function ClaudeCodeToolCard({ content }: { content: string }) {
         />
       );
     case "logs":
-      return <DyadLogs node={node}>{card.body}</DyadLogs>;
+      return <TriadLogs node={node}>{card.body}</TriadLogs>;
     case "packages":
       return (
-        <DyadAddDependency node={node} execution>
+        <TriadAddDependency node={node} execution>
           {card.body}
-        </DyadAddDependency>
+        </TriadAddDependency>
       );
     case "status":
       return (
-        <DyadStatus node={node}>
+        <TriadStatus node={node}>
           {[card.summary, card.body].filter(Boolean).join("\n")}
-        </DyadStatus>
+        </TriadStatus>
       );
   }
 }

@@ -13,11 +13,11 @@ const originalNpmCache = process.env.npm_config_cache;
 const originalNpmStoreDir = process.env.npm_config_store_dir;
 const originalPnpmStoreDir = process.env.pnpm_config_store_dir;
 const originalPath = process.env.PATH;
-const originalTestPnpmVersion = process.env.DYAD_TEST_PNPM_VERSION;
+const originalTestPnpmVersion = process.env.TRIAD_TEST_PNPM_VERSION;
 const originalTestInstallPnpmVersion =
-  process.env.DYAD_TEST_INSTALL_PNPM_VERSION;
+  process.env.TRIAD_TEST_INSTALL_PNPM_VERSION;
 const originalDefaultApproveBuildsUrl =
-  process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL;
+  process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL;
 const SOCKET_FIREWALL_VERDICT_TIMEOUT = process.env.CI
   ? 240_000
   : Timeout.EXTRA_LONG;
@@ -82,7 +82,7 @@ async function createUpgradeablePnpmShim(userDataDir: string) {
       "#!/bin/sh",
       'for arg in "$@"; do',
       '  if [ "$arg" = "--version" ]; then',
-      '    echo "${DYAD_TEST_PNPM_VERSION:-10.15.0}"',
+      '    echo "${TRIAD_TEST_PNPM_VERSION:-10.15.0}"',
       "    exit 0",
       "  fi",
       "done",
@@ -119,7 +119,7 @@ async function createBlockedFirewallShim(userDataDir: string) {
   const shimPath = path.join(userDataDir, "supported-pnpm-bin", "npx");
   const markerPath = path.join(userDataDir, "blocked-firewall-invocation.json");
   // Live verdicts change: axois@0.0.1-security is now allowed by sfw. Exercise
-  // Dyad's blocked-command handling without depending on that external policy.
+  // Triad's blocked-command handling without depending on that external policy.
   await fs.writeFile(
     shimPath,
     [
@@ -225,21 +225,21 @@ async function restorePackageManagerCache() {
   }
 
   if (originalTestPnpmVersion === undefined) {
-    delete process.env.DYAD_TEST_PNPM_VERSION;
+    delete process.env.TRIAD_TEST_PNPM_VERSION;
   } else {
-    process.env.DYAD_TEST_PNPM_VERSION = originalTestPnpmVersion;
+    process.env.TRIAD_TEST_PNPM_VERSION = originalTestPnpmVersion;
   }
 
   if (originalTestInstallPnpmVersion === undefined) {
-    delete process.env.DYAD_TEST_INSTALL_PNPM_VERSION;
+    delete process.env.TRIAD_TEST_INSTALL_PNPM_VERSION;
   } else {
-    process.env.DYAD_TEST_INSTALL_PNPM_VERSION = originalTestInstallPnpmVersion;
+    process.env.TRIAD_TEST_INSTALL_PNPM_VERSION = originalTestInstallPnpmVersion;
   }
 
   if (originalDefaultApproveBuildsUrl === undefined) {
-    delete process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL;
+    delete process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL;
   } else {
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL =
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL =
       originalDefaultApproveBuildsUrl;
   }
 }
@@ -249,8 +249,8 @@ const testSkipIfWindows = testWithConfigSkipIfWindows({
   preLaunchHook: async ({ userDataDir, fakeLlmPort }) => {
     await configurePackageManagerCache(userDataDir, { isolateNpmCache: false });
     await createSupportedPnpmShim(userDataDir);
-    process.env.DYAD_TEST_PNPM_VERSION = "11.1.2";
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
+    process.env.TRIAD_TEST_PNPM_VERSION = "11.1.2";
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
     warmSocketFirewallCache(path.join(userDataDir, "sfw-github-authenticated"));
   },
   postLaunchHook: restorePackageManagerCache,
@@ -264,8 +264,8 @@ const blockedFirewallTestSkipIfWindows = testWithConfigSkipIfWindows({
     // Warm the real fallback before the shim can short-circuit sfw --help.
     warmSocketFirewallCache(path.join(userDataDir, "sfw-github-authenticated"));
     await createBlockedFirewallShim(userDataDir);
-    process.env.DYAD_TEST_PNPM_VERSION = "11.1.2";
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
+    process.env.TRIAD_TEST_PNPM_VERSION = "11.1.2";
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
   },
   postLaunchHook: restorePackageManagerCache,
 });
@@ -275,8 +275,8 @@ const oldPnpmTestSkipIfWindows = testWithConfigSkipIfWindows({
   preLaunchHook: async ({ userDataDir, fakeLlmPort }) => {
     await configurePackageManagerCache(userDataDir);
     await createOldPnpmShim(userDataDir);
-    process.env.DYAD_TEST_PNPM_VERSION = "10.15.0";
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
+    process.env.TRIAD_TEST_PNPM_VERSION = "10.15.0";
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
   },
   postLaunchHook: restorePackageManagerCache,
 });
@@ -286,9 +286,9 @@ const upgradePnpmTestSkipIfWindows = testWithConfigSkipIfWindows({
   preLaunchHook: async ({ userDataDir, fakeLlmPort }) => {
     await configurePackageManagerCache(userDataDir);
     await createUpgradeablePnpmShim(userDataDir);
-    process.env.DYAD_TEST_PNPM_VERSION = "10.15.0";
-    process.env.DYAD_TEST_INSTALL_PNPM_VERSION = "11.1.2";
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
+    process.env.TRIAD_TEST_PNPM_VERSION = "10.15.0";
+    process.env.TRIAD_TEST_INSTALL_PNPM_VERSION = "11.1.2";
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
   },
   postLaunchHook: restorePackageManagerCache,
 });
@@ -297,7 +297,7 @@ const realPnpmStrictBuildsTestSkipIfWindows = testWithConfigSkipIfWindows({
   preLaunchHook: async ({ userDataDir, fakeLlmPort }) => {
     execFileSync("pnpm", ["--version"], { encoding: "utf8" });
     await configurePackageManagerCache(userDataDir);
-    process.env.DYAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
+    process.env.TRIAD_DEFAULT_APPROVE_BUILDS_URL = `http://localhost:${fakeLlmPort}/api/default-approve-builds.txt`;
   },
   postLaunchHook: restorePackageManagerCache,
 });
@@ -416,17 +416,17 @@ testSkipIfWindows(
     });
     const pnpmWorkspaceConfig = await fs.readFile(pnpmWorkspacePath, "utf8");
     expect(pnpmWorkspaceConfig).toContain("minimumReleaseAge: 1440");
-    expect(pnpmWorkspaceConfig).toContain("# dyad-default-allow-builds begin");
+    expect(pnpmWorkspaceConfig).toContain("# triad-default-allow-builds begin");
     expect(pnpmWorkspaceConfig).toContain(
-      "# dyad-default-allow-builds-schema=v1",
+      "# triad-default-allow-builds-schema=v1",
     );
     expect(pnpmWorkspaceConfig).toContain(
-      "# dyad-default-allow-builds-data-version=2026-05-21.2",
+      "# triad-default-allow-builds-data-version=2026-05-21.2",
     );
     expect(pnpmWorkspaceConfig).toContain(
-      "# dyad-default-allow-builds-channel=remote",
+      "# triad-default-allow-builds-channel=remote",
     );
-    expect(pnpmWorkspaceConfig).toContain("# dyad-default-allow-builds end");
+    expect(pnpmWorkspaceConfig).toContain("# triad-default-allow-builds end");
 
     await expect(
       po.page.getByText(/Failed to add dependencies:/),
@@ -650,7 +650,7 @@ realPnpmStrictBuildsTestSkipIfWindows(
       "utf8",
     );
     expect(pnpmWorkspaceConfig).toContain(
-      "fake-build-dep: false # dyad-auto-denied",
+      "fake-build-dep: false # triad-auto-denied",
     );
     await expect(async () => {
       const modulesConfig = await fs.readFile(
@@ -679,7 +679,7 @@ realPnpmStrictBuildsTestSkipIfWindows(
     const packageJsonPath = path.join(appPath, "package.json");
     const packageJson = JSON.parse(await fs.readFile(packageJsonPath, "utf8"));
     // An old pin contradicts the managed pnpm: CI/deploys following it cannot
-    // read the 9.0 lockfile Dyad writes. This is the migration trigger.
+    // read the 9.0 lockfile Triad writes. This is the migration trigger.
     packageJson.packageManager = "pnpm@8.15.9";
     await fs.writeFile(
       packageJsonPath,

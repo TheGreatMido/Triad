@@ -7,7 +7,7 @@ import type {
   MachineHostContext,
 } from "@/distributed_machines/definition";
 import { REMOTE_MACHINE_PROTOCOL_VERSION } from "@/distributed_machines/remote_protocol";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { queryInvalidationBus } from "@/window_infrastructure/main/query_invalidation_bus";
 import { ignore } from "@/state_machines/types";
 import {
@@ -384,7 +384,7 @@ async function appExists(appId: number): Promise<boolean> {
 async function authorizeApp(appId: number): Promise<void> {
   if (appId === 0) return;
   if (!(await appExists(appId))) {
-    throw new DyadError("App not found", DyadErrorKind.Auth);
+    throw new TriadError("App not found", TriadErrorKind.Auth);
   }
 }
 
@@ -471,9 +471,9 @@ export const githubOpsDefinition: GithubOpsDefinition = {
     authorizeSubscribe: ({ key }) => authorizeApp(key.appId),
     authorizeDispatch: async ({ sender, key, event, currentState }) => {
       if (key.appId === 0) {
-        throw new DyadError(
+        throw new TriadError(
           "A real app is required for GitHub operations",
-          DyadErrorKind.Auth,
+          TriadErrorKind.Auth,
         );
       }
       await authorizeApp(key.appId);
@@ -500,9 +500,9 @@ export const githubOpsDefinition: GithubOpsDefinition = {
             } as GithubOpsInvocationRef),
         )
       ) {
-        throw new DyadError(
+        throw new TriadError(
           "Cancellation does not target the active Git operation",
-          DyadErrorKind.Auth,
+          TriadErrorKind.Auth,
         );
       }
     },

@@ -55,7 +55,7 @@ describe("chat input validation (integration)", () => {
         chatId,
         role: "assistant",
         content:
-          '<dyad-write path="src/review-action.txt" description="Add review fixture">approved</dyad-write>',
+          '<triad-write path="src/review-action.txt" description="Add review fixture">approved</triad-write>',
       })
       .returning({ id: messages.id });
 
@@ -79,7 +79,7 @@ describe("chat input validation (integration)", () => {
         chatId,
         role: "assistant",
         content:
-          '<dyad-write path="src/rejected.txt" description="Reject review fixture">rejected</dyad-write>',
+          '<triad-write path="src/rejected.txt" description="Reject review fixture">rejected</triad-write>',
       })
       .returning({ id: messages.id });
 
@@ -101,7 +101,7 @@ describe("chat input validation (integration)", () => {
       chatId,
       role: "assistant",
       content:
-        '<dyad-write path="src/already-applied.txt" description="Already applied">applied</dyad-write>',
+        '<triad-write path="src/already-applied.txt" description="Already applied">applied</triad-write>',
       aiMessagesJson: {
         sdkVersion: "ai@v6",
         messages: [

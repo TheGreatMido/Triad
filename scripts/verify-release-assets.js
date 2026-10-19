@@ -112,7 +112,7 @@ async function verifyReleaseAssets() {
 
     // GitHub API configuration
     const owner = "dyad-sh";
-    const repo = "dyad";
+    const repo = "triad";
     const token = process.env.GITHUB_TOKEN;
 
     if (!token) {
@@ -129,7 +129,7 @@ async function verifyReleaseAssets() {
       headers: {
         Authorization: `token ${token}`,
         Accept: "application/vnd.github.v3+json",
-        "User-Agent": "dyad-release-verifier",
+        "User-Agent": "triad-release-verifier",
       },
     });
 
@@ -182,13 +182,13 @@ async function verifyReleaseAssets() {
 
     // Define expected assets with platform-specific version handling
     const expectedAssets = [
-      `dyad-${normalizeVersionForPlatform(version, "rpm")}-1.x86_64.rpm`,
-      `dyad-${normalizeVersionForPlatform(version, "nupkg")}-full.nupkg`,
-      `dyad-${version}.Setup.exe`,
-      `dyad-darwin-arm64-${version}.zip`,
-      `dyad-darwin-x64-${version}.zip`,
-      `dyad_${normalizeVersionForPlatform(version, "deb")}_amd64.deb`,
-      `dyad_${version}_x86_64.AppImage`,
+      `triad-${normalizeVersionForPlatform(version, "rpm")}-1.x86_64.rpm`,
+      `triad-${normalizeVersionForPlatform(version, "nupkg")}-full.nupkg`,
+      `triad-${version}.Setup.exe`,
+      `triad-darwin-arm64-${version}.zip`,
+      `triad-darwin-x64-${version}.zip`,
+      `triad_${normalizeVersionForPlatform(version, "deb")}_amd64.deb`,
+      `triad_${version}_x86_64.AppImage`,
       "RELEASES",
       "release-provenance-linux.json",
       "release-provenance-macos-intel.json",

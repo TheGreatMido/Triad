@@ -23,9 +23,9 @@ describe("getGitAuthor", () => {
     githubUser.value = null;
   });
 
-  it("falls back to Dyad's own address when no provider is connected", async () => {
+  it("falls back to Triad's own address when no provider is connected", async () => {
     expect(await getGitAuthor()).toEqual({
-      name: "Dyad",
+      name: "Triad",
       email: "git@dyad.sh",
     });
   });

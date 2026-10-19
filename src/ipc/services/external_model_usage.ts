@@ -4,9 +4,9 @@ import { z } from "zod";
 import log from "electron-log";
 import type { LanguageModelV3Usage } from "@ai-sdk/provider";
 import { readSettings } from "@/main/settings";
-import { isDyadProEnabled } from "@/lib/schemas";
-import { getDyadEngineBaseUrl } from "@/ipc/utils/dyad_engine_url";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { isTriadProEnabled } from "@/lib/schemas";
+import { getTriadEngineBaseUrl } from "@/ipc/utils/triad_engine_url";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import type { SubscriptionTokens } from "@/lib/subscriptionUsage";
 import {
   consumeExternalModelAdmission,
@@ -44,27 +44,27 @@ export async function startExternalModelUsage(
   admission?: ExternalModelAdmission,
 ) {
   if (signal?.aborted)
-    throw new DyadError(
+    throw new TriadError(
       "External model request cancelled.",
-      DyadErrorKind.UserCancelled,
+      TriadErrorKind.UserCancelled,
     );
   // null is an explicitly accepted free request; never consult live settings.
   if (apiKey === null && billing.connection === "subscription")
     return undefined;
   const settings = apiKey === undefined ? readSettings() : undefined;
-  // Free subscription requests never check or report Dyad credits. Explicit
+  // Free subscription requests never check or report Triad credits. Explicit
   // billing keys still belong to the already-resolved Pro request.
   if (
     billing.connection === "subscription" &&
     settings &&
-    !isDyadProEnabled(settings)
+    !isTriadProEnabled(settings)
   )
     return undefined;
   const key = apiKey ?? settings?.providerSettings?.auto?.apiKey?.value;
   if (!key)
-    throw new DyadError(
-      "Add your Dyad Pro key before using Pro with an external model.",
-      DyadErrorKind.Auth,
+    throw new TriadError(
+      "Add your Triad Pro key before using Pro with an external model.",
+      TriadErrorKind.Auth,
     );
   if (!consumeExternalModelAdmission(admission, key))
     await checkSubscriptionCredits(key, signal);
@@ -118,7 +118,7 @@ export async function finishExternalModelUsageBatch(
       try {
         const tokens = normalizeExternalModelUsage(usage);
         const response = await fetch(
-          `${getDyadEngineBaseUrl().replace(/\/$/, "")}/track-usage`,
+          `${getTriadEngineBaseUrl().replace(/\/$/, "")}/track-usage`,
           {
             method: "POST",
             redirect: "error",

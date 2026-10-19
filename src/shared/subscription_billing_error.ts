@@ -1,18 +1,18 @@
-import { DyadError, DyadErrorKind } from "../errors/dyad_error";
+import { TriadError, TriadErrorKind } from "../errors/triad_error";
 
 export const SUBSCRIPTION_BILLING_ERRORS = {
   OUT_OF_CREDITS: {
     title: "You’re out of AI credits",
     description: "Add credits to continue using Pro features.",
     message:
-      "You're out of Dyad credits. Add credits to continue using Pro features.",
+      "You're out of Triad credits. Add credits to continue using Pro features.",
     action: "Get more credits",
     url: "https://academy.dyad.sh/subscription",
   },
   KEY_REJECTED: {
-    title: "Your Dyad Pro key was rejected",
+    title: "Your Triad Pro key was rejected",
     description: "Get your current Pro key.",
-    message: "Your Dyad Pro key was rejected. Get your current Pro key.",
+    message: "Your Triad Pro key was rejected. Get your current Pro key.",
     action: "Open membership portal",
     url: "https://academy.dyad.sh",
   },
@@ -20,11 +20,11 @@ export const SUBSCRIPTION_BILLING_ERRORS = {
 
 type SubscriptionBillingErrorCode = keyof typeof SUBSCRIPTION_BILLING_ERRORS;
 
-export class SubscriptionBillingError extends DyadError {
+export class SubscriptionBillingError extends TriadError {
   constructor(readonly code: SubscriptionBillingErrorCode) {
     super(
       SUBSCRIPTION_BILLING_ERRORS[code].message,
-      code === "KEY_REJECTED" ? DyadErrorKind.Auth : DyadErrorKind.Precondition,
+      code === "KEY_REJECTED" ? TriadErrorKind.Auth : TriadErrorKind.Precondition,
     );
   }
 

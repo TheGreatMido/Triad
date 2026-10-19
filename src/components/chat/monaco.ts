@@ -143,19 +143,19 @@ export const customDark: editor.IStandaloneThemeData = {
 };
 
 // Skip Monaco's eager global init under vitest. This module is imported
-// transitively by the chat message tree (DyadWrite -> FileEditor), so the hybrid
+// transitively by the chat message tree (TriadWrite -> FileEditor), so the hybrid
 // harness pulls it in even though it never renders an editor. `loader.init()`
 // starts an async (CDN) load that gets canceled on test teardown, surfacing as a
 // "Canceled" unhandled rejection that fails the run. Production, dev, and E2E
 // builds don't set VITEST, so they init normally. (Mirrors the
-// DYAD_SKIP_MANAGED_PNPM_INSTALL harness touchpoint.)
+// TRIAD_SKIP_MANAGED_PNPM_INSTALL harness touchpoint.)
 const IS_VITEST =
   typeof process !== "undefined" && process.env.VITEST === "true";
 
 if (!IS_VITEST) {
   loader.init().then((monaco) => {
-    monaco.editor.defineTheme("dyad-light", customLight);
-    monaco.editor.defineTheme("dyad-dark", customDark);
+    monaco.editor.defineTheme("triad-light", customLight);
+    monaco.editor.defineTheme("triad-dark", customDark);
 
     monaco.languages.typescript.typescriptDefaults.setCompilerOptions({
       jsx: monaco.languages.typescript.JsxEmit.React, // Enable JSX

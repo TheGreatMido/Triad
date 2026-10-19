@@ -19,7 +19,7 @@ describe("test runner output redaction", () => {
     "keeps screenshot references consistent with retained artifacts ($withCredentials, errors array: $useErrorsArray)",
     async ({ withCredentials, useErrorsArray }) => {
       const run = await fs.mkdtemp(
-        path.join(os.tmpdir(), "dyad-screenshot-redaction-"),
+        path.join(os.tmpdir(), "triad-screenshot-redaction-"),
       );
       const screenshot = path.join(run, "test-failed.png");
       const context = path.join(run, "error-context.md");
@@ -107,7 +107,7 @@ describe("test runner output redaction", () => {
 
   it("sanitizes reports and nested context, removes opaque attachments, and leaves other runs alone", async () => {
     const root = await fs.mkdtemp(
-      path.join(os.tmpdir(), "dyad-artifact-redaction-"),
+      path.join(os.tmpdir(), "triad-artifact-redaction-"),
     );
     const run = path.join(root, "run");
     const escapedSecret = 'password"with\nnewlines';

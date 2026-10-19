@@ -173,10 +173,10 @@ const screenTransition = {
 
 function openGitHubIssue(params: {
   body: string;
-  isDyadProUser: unknown;
+  isTriadProUser: unknown;
 }): Promise<void> {
   const labels = ["bug"];
-  if (params.isDyadProUser) labels.push("pro");
+  if (params.isTriadProUser) labels.push("pro");
   return ipc.system.openExternalUrl(
     buildIssueUrl({ title: ISSUE_TITLE, labels, body: params.body }),
   );
@@ -328,7 +328,7 @@ export function HelpDialog() {
     : null;
   const { userBudget } = useUserBudgetInfo();
   const posthog = usePostHog();
-  const isDyadProUser = settings?.providerSettings?.["auto"]?.apiKey?.value;
+  const isTriadProUser = settings?.providerSettings?.["auto"]?.apiKey?.value;
 
   // ---------------------------------------------------------------------------
   // Navigation and lifecycle
@@ -1065,7 +1065,7 @@ export function HelpDialog() {
         diagnostics,
         sessionId,
       }),
-      isDyadProUser,
+      isTriadProUser,
     });
 
     // Only tears down the report it filed: the reporter may have moved on.
@@ -1098,13 +1098,13 @@ export function HelpDialog() {
       </DialogHeader>
       <DialogDescription>{t("home:help.helpOptions")}</DialogDescription>
       <div className="flex flex-col w-full mt-4 space-y-5">
-        {isDyadProUser ? (
+        {isTriadProUser ? (
           <Button
             variant="default"
             onClick={() => setIsHelpBotOpen(true)}
             className="w-full py-6 border-primary/50 shadow-sm shadow-primary/10 transition-all hover:shadow-md hover:shadow-primary/15"
           >
-            <SparklesIcon className="mr-2 h-5 w-5" /> Chat with Dyad help bot
+            <SparklesIcon className="mr-2 h-5 w-5" /> Chat with Triad help bot
             (Pro)
           </Button>
         ) : (

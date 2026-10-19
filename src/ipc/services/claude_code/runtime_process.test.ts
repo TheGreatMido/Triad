@@ -17,7 +17,7 @@ import {
   safeClaudeDiagnostic,
 } from "./runtime";
 import { getClaudeUsageLimits, setClaudeUsageAccount } from "./usage_limits";
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 
 function child() {
   return Object.assign(new EventEmitter(), {
@@ -110,7 +110,7 @@ it("shows a Claude Code OAuth refresh error from the CLI stream", async () => {
   await expect(running).rejects.toMatchObject({
     message:
       "Claude Code: Failed to refresh OAuth token: another Claude Code process is refreshing it or exited mid-refresh. This is usually transient; retry in a minute, and if it persists close other Claude Code processes or sign in again",
-    kind: DyadErrorKind.Precondition,
+    kind: TriadErrorKind.Precondition,
   });
 });
 
@@ -156,7 +156,7 @@ it("keeps the generic exit message when the CLI reports no detail", async () => 
   spawned.emit("close", 1);
   await expect(running).rejects.toMatchObject({
     message: expect.stringContaining("Claude Code exited (1)"),
-    kind: DyadErrorKind.External,
+    kind: TriadErrorKind.External,
   });
 });
 
@@ -203,7 +203,7 @@ it("drains stdout after an oversized frame so process close can settle the turn"
   expect(turn.onEvent).not.toHaveBeenCalled();
 });
 
-it("lets the CLI wait on a Dyad tool call for as long as it allows", async () => {
+it("lets the CLI wait on a Triad tool call for as long as it allows", async () => {
   state.spawn.mockClear();
   const spawned = child();
   state.spawn.mockReturnValue(spawned);
@@ -211,7 +211,7 @@ it("lets the CLI wait on a Dyad tool call for as long as it allows", async () =>
   await vi.waitFor(() => expect(state.spawn).toHaveBeenCalled());
   spawned.emit("close", 0);
   await running;
-  // Questionnaires have no Dyad-side deadline, so the CLI must never give up
+  // Questionnaires have no Triad-side deadline, so the CLI must never give up
   // on a parked call first. 2^31-1 ms is the CLI's own clamp.
   expect(CLAUDE_MCP_TOOL_TIMEOUT_MS).toBe(2 ** 31 - 1);
   expect(state.spawn.mock.calls[0][2].env.MCP_TOOL_TIMEOUT).toBe("2147483647");

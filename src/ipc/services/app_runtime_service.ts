@@ -41,9 +41,9 @@ import {
   invocationRegistryKey,
   sameInvocationRef,
 } from "@/state_machines/invocation_ref";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { addLog, clearLogs } from "@/lib/log_store";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 import { startProxy } from "@/ipc/utils/start_proxy_server";
 import {
   buildCloudSandboxFileMap,
@@ -117,11 +117,11 @@ export function formatCloudSandboxError(error: unknown) {
 
   switch (error.code) {
     case "sandbox_pro_required":
-      return "Dyad Pro is required to use cloud sandboxes.";
+      return "Triad Pro is required to use cloud sandboxes.";
     case "sandbox_insufficient_credits":
       return "You need at least 1 credit available to start a cloud sandbox.";
     case "sandbox_billing_unavailable":
-      return "Dyad couldn’t verify sandbox billing right now. Please try again.";
+      return "Triad couldn’t verify sandbox billing right now. Please try again.";
     case "sandbox_credits_exhausted":
       return "This cloud sandbox stopped because your credits ran out.";
     default:
@@ -129,13 +129,13 @@ export function formatCloudSandboxError(error: unknown) {
         return "This cloud sandbox is no longer available.";
       }
       if (error.status === 401 || error.status === 403) {
-        return "Dyad couldn’t authorize the cloud sandbox request. Please try again.";
+        return "Triad couldn’t authorize the cloud sandbox request. Please try again.";
       }
       if (error.status === 429) {
-        return "Dyad is rate limiting cloud sandbox requests right now. Please try again.";
+        return "Triad is rate limiting cloud sandbox requests right now. Please try again.";
       }
       if (typeof error.status === "number" && error.status >= 500) {
-        return "Dyad’s cloud sandbox service is temporarily unavailable. Please try again.";
+        return "Triad’s cloud sandbox service is temporarily unavailable. Please try again.";
       }
       return error.message;
   }
@@ -434,7 +434,7 @@ export async function executeApp({
 
 // Discovery nudge for the consented "Migrate to pnpm N" app upgrade: the
 // contradiction (old pin/lockfile vs the managed pnpm) only bites outside
-// Dyad (CI, deploys, teammates), so surface it in the console the user is
+// Triad (CI, deploys, teammates), so surface it in the console the user is
 // already watching instead of failing or silently rewriting the pin.
 function notifyPnpmVersionMigrationAvailable({
   appPath,
@@ -453,7 +453,7 @@ function notifyPnpmVersionMigrationAvailable({
     if (!pnpmVersionMigrationNotifiedAppIds.has(appId)) {
       output.send({
         type: "stdout",
-        message: `This pnpm app needs a pnpm ${managedMajor} migration (pre-9 lockfile or pnpm <= 8 pin). Dyad already runs pnpm ${managedMajor}, so deploys, CI, and teammates' installs can drift without the matching project pin. Open App Details -> App Upgrades and apply "Migrate to pnpm ${managedMajor}".`,
+        message: `This pnpm app needs a pnpm ${managedMajor} migration (pre-9 lockfile or pnpm <= 8 pin). Triad already runs pnpm ${managedMajor}, so deploys, CI, and teammates' installs can drift without the matching project pin. Open App Details -> App Upgrades and apply "Migrate to pnpm ${managedMajor}".`,
         appId,
       });
       pnpmVersionMigrationNotifiedAppIds.add(appId);
@@ -461,7 +461,7 @@ function notifyPnpmVersionMigrationAvailable({
     output.send({
       type: "package-manager-warning",
       warningKind: "pnpm-migration",
-      message: `This app pins an older pnpm that can't read the lockfile Dyad writes. Migrate to pnpm ${managedMajor} so CI, deploys, and teammates can install it reliably.`,
+      message: `This app pins an older pnpm that can't read the lockfile Triad writes. Migrate to pnpm ${managedMajor} so CI, deploys, and teammates can install it reliably.`,
       appId,
     });
   } catch (error) {
@@ -488,7 +488,7 @@ export function emitProxyServerStarted({
 }) {
   output.send({
     type: "stdout",
-    message: `[dyad-proxy-server]started=[${proxyUrl}] original=[${originalUrl}] mode=[${mode}]`,
+    message: `[triad-proxy-server]started=[${proxyUrl}] original=[${originalUrl}] mode=[${mode}]`,
     appId,
     invocationRef,
     previewAuth,
@@ -832,7 +832,7 @@ export async function ensureProxyForRunningApp({
         type: "stderr",
         appId,
         invocationRef,
-        message: "[dyad-proxy-server] " + appInfo.proxyStartupError.message,
+        message: "[triad-proxy-server] " + appInfo.proxyStartupError.message,
       });
       controller.abort();
     } finally {
@@ -979,7 +979,7 @@ Details: ${details || "n/a"}
             output.send({
               type: "stdout",
               message:
-                "pnpm blocked dependency build scripts. Dyad recorded the decision in pnpm-workspace.yaml and is reinstalling...",
+                "pnpm blocked dependency build scripts. Triad recorded the decision in pnpm-workspace.yaml and is reinstalling...",
               appId,
             });
 
@@ -1320,7 +1320,7 @@ async function executeAppInDocker({
   invocationRef?: AppRunInvocationRef;
   ignoredBuildsSelfHealAttempted?: boolean;
 }): Promise<void> {
-  const containerName = `dyad-app-${appId}`;
+  const containerName = `triad-app-${appId}`;
 
   try {
     await new Promise<void>((resolve, reject) => {
@@ -1362,7 +1362,7 @@ async function executeAppInDocker({
     );
   }
 
-  const dockerfilePath = path.join(appPath, "Dockerfile.dyad");
+  const dockerfilePath = path.join(appPath, "Dockerfile.triad");
   if (!fs.existsSync(dockerfilePath)) {
     const dockerfileContent = `FROM node:22-alpine
 
@@ -1374,16 +1374,16 @@ RUN npm install -g pnpm
       await fs.promises.writeFile(dockerfilePath, dockerfileContent, "utf-8");
     } catch (error) {
       logger.error(`Failed to create Dockerfile for app ${appId}:`, error);
-      throw new DyadError(
+      throw new TriadError(
         `Failed to create Dockerfile: ${error}`,
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
   }
 
   const buildProcess = spawn(
     "docker",
-    ["build", "-f", "Dockerfile.dyad", "-t", `dyad-app-${appId}`, "."],
+    ["build", "-f", "Dockerfile.triad", "-t", `triad-app-${appId}`, "."],
     {
       cwd: appPath,
       stdio: "pipe",
@@ -1421,12 +1421,12 @@ RUN npm install -g pnpm
       "-v",
       `${appPath}:/app`,
       "-v",
-      `dyad-pnpm-${appId}:/app/.pnpm-store`,
+      `triad-pnpm-${appId}:/app/.pnpm-store`,
       "-e",
       "PNPM_STORE_PATH=/app/.pnpm-store",
       "-w",
       "/app",
-      `dyad-app-${appId}`,
+      `triad-app-${appId}`,
       "sh",
       "-c",
       (
@@ -1528,7 +1528,7 @@ ${errorOutput || "(empty)"}`,
             output.send({
               type: "stdout",
               message:
-                "pnpm blocked dependency build scripts. Dyad recorded the decision in pnpm-workspace.yaml and is reinstalling...",
+                "pnpm blocked dependency build scripts. Triad recorded the decision in pnpm-workspace.yaml and is reinstalling...",
               appId,
             });
 
@@ -2012,9 +2012,9 @@ export class AppRuntimeService {
             this.dependencies.deleteRunningApp(appId);
           }
         }
-        throw new DyadError(
+        throw new TriadError(
           `Failed to run app ${appId}: ${errorMessage(error)}`,
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
     });
@@ -2121,9 +2121,9 @@ export class AppRuntimeService {
         } else if (appInfo.mode !== "cloud") {
           this.dependencies.deleteRunningApp(appId);
         }
-        throw new DyadError(
+        throw new TriadError(
           `Failed to stop app ${appId}: ${errorMessage(error)}`,
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       } finally {
         appInfo.stopRequested = false;
@@ -2181,7 +2181,7 @@ export class AppRuntimeService {
       type: "server",
       level: "info",
       message,
-      sourceName: "Dyad",
+      sourceName: "Triad",
       appId: options.appId,
       timestamp,
       runtimeBoundary: options.operation,
@@ -2222,9 +2222,9 @@ export class AppRuntimeService {
       options.invocationRef ?? this.createExternalLifecycleRef(options.appId);
     if (options.abortSignal?.aborted) {
       this.cancelExternalLifecycle(invocationRef);
-      throw new DyadError(
+      throw new TriadError(
         "The app lifecycle operation was cancelled before it started",
-        DyadErrorKind.UserCancelled,
+        TriadErrorKind.UserCancelled,
       );
     }
     const claim = this.claimExternalLifecycle({
@@ -2232,9 +2232,9 @@ export class AppRuntimeService {
       invocationRef,
     });
     if (!claim) {
-      throw new DyadError(
+      throw new TriadError(
         "The app lifecycle operation was cancelled before it started",
-        DyadErrorKind.UserCancelled,
+        TriadErrorKind.UserCancelled,
       );
     }
     try {
@@ -2279,7 +2279,7 @@ export class AppRuntimeService {
   private async requireApp(appId: number): Promise<RuntimeAppRecord> {
     const app = await this.dependencies.findApp(appId);
     if (!app) {
-      throw new DyadError("App not found", DyadErrorKind.NotFound);
+      throw new TriadError("App not found", TriadErrorKind.NotFound);
     }
     return app;
   }
@@ -2406,9 +2406,9 @@ async function waitForAppReady(
   while (Date.now() - startedAt < timeoutMs) {
     const appInfo = runningApps.get(appId);
     if (!appInfo) {
-      throw new DyadError(
+      throw new TriadError(
         "The app process exited before the preview became ready",
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
     if (appInfo.proxyStartupError) throw appInfo.proxyStartupError;
@@ -2424,9 +2424,9 @@ async function waitForAppReady(
   }
   // The dev process is still running. Keep its proxy lifetime alive so a late
   // ready URL can recover after a slow first install/build.
-  throw new DyadError(
+  throw new TriadError(
     "Timed out waiting for the app preview to become ready",
-    DyadErrorKind.External,
+    TriadErrorKind.External,
   );
 }
 
@@ -2444,7 +2444,7 @@ export const appRuntimeService = new AppRuntimeService({
     db.query.apps.findFirst({
       where: eq(apps.id, appId),
     }),
-  resolveAppPath: getDyadAppPath,
+  resolveAppPath: getTriadAppPath,
   getRunningApp: (appId) => runningApps.get(appId),
   deleteRunningApp: (appId) => {
     runningApps.delete(appId);

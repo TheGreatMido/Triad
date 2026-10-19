@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import type { SandboxHostCallName } from "./capabilities";
 import type { SandboxRunResult } from "./execution";
 
@@ -23,7 +23,7 @@ export interface SandboxWorkerHostCall {
 export interface SerializedSandboxWorkerError {
   name?: string;
   message: string;
-  kind?: DyadErrorKind;
+  kind?: TriadErrorKind;
   stack?: string;
 }
 
@@ -57,7 +57,7 @@ export type SandboxHostMessage =
 export function serializeSandboxWorkerError(
   error: unknown,
 ): SerializedSandboxWorkerError {
-  if (isDyadError(error)) {
+  if (isTriadError(error)) {
     return {
       name: error.name,
       message: error.message,
@@ -77,20 +77,20 @@ export function serializeSandboxWorkerError(
   };
 }
 
-function isDyadErrorKind(value: unknown): value is DyadErrorKind {
+function isTriadErrorKind(value: unknown): value is TriadErrorKind {
   return (
     typeof value === "string" &&
-    Object.values(DyadErrorKind).includes(value as DyadErrorKind)
+    Object.values(TriadErrorKind).includes(value as TriadErrorKind)
   );
 }
 
 export function deserializeSandboxWorkerError(
   error: SerializedSandboxWorkerError,
 ): Error {
-  if (isDyadErrorKind(error.kind)) {
-    const dyadError = new DyadError(error.message, error.kind);
-    dyadError.stack = error.stack;
-    return dyadError;
+  if (isTriadErrorKind(error.kind)) {
+    const triadError = new TriadError(error.message, error.kind);
+    triadError.stack = error.stack;
+    return triadError;
   }
 
   const genericError = new Error(error.message);

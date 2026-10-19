@@ -102,7 +102,7 @@ vi.mock("electron-log", () => ({
   },
 }));
 
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 import { GitLabRequestError } from "@/ipc/utils/gitlab_client";
 import {
   handleConnectToExistingGitLabProject,
@@ -170,7 +170,7 @@ describe("gitlab:save-token", () => {
         token: "t",
         acknowledgedInsecure: false,
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Validation });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Validation });
     expect(gitlabApi.getCurrentUser).not.toHaveBeenCalled();
 
     await handler("gitlab:save-token")({
@@ -222,7 +222,7 @@ describe("gitlab:save-token", () => {
         acknowledgedInsecure: false,
       }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Validation,
+      kind: TriadErrorKind.Validation,
       message: expect.stringContaining("api scope"),
     });
     expect(settings.writes).toHaveLength(0);
@@ -254,7 +254,7 @@ describe("gitlab:save-token", () => {
         token: "t",
         acknowledgedInsecure: false,
       }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Auth });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Auth });
   });
 });
 
@@ -330,7 +330,7 @@ describe("gitlab:list-namespaces", () => {
 
   it("fails as Auth when nothing is connected", async () => {
     await expect(handler("gitlab:list-namespaces")()).rejects.toMatchObject({
-      kind: DyadErrorKind.Auth,
+      kind: TriadErrorKind.Auth,
     });
   });
 });
@@ -339,7 +339,7 @@ describe("gitlab:is-project-available", () => {
   it("normalizes the path and treats 404 as available", async () => {
     settings.current = connected();
     gitlabApi.getProject.mockRejectedValue(
-      new GitLabRequestError("missing", DyadErrorKind.NotFound, 404),
+      new GitLabRequestError("missing", TriadErrorKind.NotFound, 404),
     );
 
     expect(
@@ -354,7 +354,7 @@ describe("gitlab:is-project-available", () => {
   it("does not mistake another failure for an available name", async () => {
     settings.current = connected();
     gitlabApi.getProject.mockRejectedValue(
-      new GitLabRequestError("no", DyadErrorKind.Auth, 403),
+      new GitLabRequestError("no", TriadErrorKind.Auth, 403),
     );
 
     const result = (await handler("gitlab:is-project-available")({
@@ -435,7 +435,7 @@ describe("handleCreateGitLabProject", () => {
     await expect(
       handleCreateGitLabProject({ appId: 1, namespaceId: 3, repo: "x" }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
       message: expect.stringContaining("already linked to GitHub"),
     });
     expect(gitlabApi.createProject).not.toHaveBeenCalled();
@@ -445,7 +445,7 @@ describe("handleCreateGitLabProject", () => {
     settings.current = {};
     await expect(
       handleCreateGitLabProject({ appId: 1, namespaceId: 3, repo: "x" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Auth });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Auth });
   });
 });
 

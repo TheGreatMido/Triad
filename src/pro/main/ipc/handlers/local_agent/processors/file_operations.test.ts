@@ -17,7 +17,7 @@ const mocks = vi.hoisted(() => ({
 vi.mock("@/db", () => ({
   db: { query: { apps: { findFirst: mocks.findApp } } },
 }));
-vi.mock("@/paths/paths", () => ({ getDyadAppPath: (value: string) => value }));
+vi.mock("@/paths/paths", () => ({ getTriadAppPath: (value: string) => value }));
 
 vi.mock("electron-log", () => ({
   default: {
@@ -209,7 +209,7 @@ describe("deployAllFunctionsIfNeeded", () => {
     ).resolves.toEqual({ success: true });
 
     expect(onXmlComplete).toHaveBeenCalledWith(
-      '<dyad-status title="Supabase functions deployed: 2/2 complete (fallback to all functions: unresolved import)" state="finished">\nRedeployed all functions because dependency analysis couldn\'t resolve "../_shared/missing.ts" imported from supabase/functions/alpha/index.ts.\n\n2 succeeded\n0 failed\n0 active\n0 queued\n</dyad-status>',
+      '<triad-status title="Supabase functions deployed: 2/2 complete (fallback to all functions: unresolved import)" state="finished">\nRedeployed all functions because dependency analysis couldn\'t resolve "../_shared/missing.ts" imported from supabase/functions/alpha/index.ts.\n\n2 succeeded\n0 failed\n0 active\n0 queued\n</triad-status>',
     );
   });
 
@@ -634,7 +634,7 @@ describe("reconcileDeferredFunctionOperations", () => {
 
 describe("supabaseFunctionEntryExists", () => {
   it("requires the concrete index.ts entry point", async () => {
-    const appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-functions-"));
+    const appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-functions-"));
     const functionPath = path.join(appPath, "supabase", "functions", "hello");
     try {
       await fs.mkdir(functionPath, { recursive: true });

@@ -291,7 +291,7 @@ function NitroConversionOffer({
   return (
     <div className="mt-3 space-y-2" data-testid="cloudflare-nitro-offer">
       <p>
-        This is a Vite app, so Dyad can convert it into a Nitro app to deploy it
+        This is a Vite app, so Triad can convert it into a Nitro app to deploy it
         to Cloudflare; the app will keep working as it does now.
       </p>
       <div className="flex items-center gap-2">
@@ -383,7 +383,7 @@ function ConnectedAccount({ appId }: { appId: number }) {
       <div className={noticeClass} data-testid="cloudflare-no-targets">
         <p className="font-medium mb-1">No Cloudflare Worker found</p>
         <p>
-          Dyad deploys Nitro apps and folders that contain a Wrangler config
+          Triad deploys Nitro apps and folders that contain a Wrangler config
           (wrangler.jsonc, wrangler.json or wrangler.toml).
           {!status.data.canConvertToNitro &&
             " Add one to this app, then sync it to GitHub and click Refresh."}
@@ -429,7 +429,7 @@ function ConnectedAccount({ appId }: { appId: number }) {
       <p className="text-sm text-gray-600 dark:text-gray-400">
         {folders.length > 1 &&
           "Each folder here deploys to its own Worker, and each connected one deploys when a sync pushes changes to it. "}
-        Dyad finds deployable Cloudflare apps on its own, but you can click
+        Triad finds deployable Cloudflare apps on its own, but you can click
         Refresh to pick up recent changes.
       </p>
       {folders.length > 1 && (
@@ -461,7 +461,7 @@ function ConnectedAccount({ appId }: { appId: number }) {
               className={warningClass}
               data-testid="cloudflare-config-missing"
             >
-              Dyad cannot find a Wrangler config or a Nitro app in{" "}
+              Triad cannot find a Wrangler config or a Nitro app in{" "}
               {folder.label} on {status.data.branch}. If it is gone, Cloudflare
               cannot build it either, but its deploy rule is still there:
               restore it, or disconnect {folder.label} to remove the rule.
@@ -554,7 +554,7 @@ function ConnectedAccount({ appId }: { appId: number }) {
   );
 }
 
-/** A folder shown in the tab. `target` is null when Dyad no longer finds it deployable. */
+/** A folder shown in the tab. `target` is null when Triad no longer finds it deployable. */
 interface DeployFolder {
   rootDirectory: string;
   label: string;
@@ -637,7 +637,7 @@ function TargetSetup({
   const access = useCloudflareRepoAccess({ appId, accountId });
   const workers = useCloudflareWorkers({ accountId });
   // Access arrives while the user is off in a browser, and Cloudflare gives
-  // no sign of it there. Dyad comes forward so they know to come back.
+  // no sign of it there. Triad comes forward so they know to come back.
   const wasBlocked = useRef(false);
   const hasAccess = access.data?.hasAccess;
   useEffect(() => {
@@ -781,7 +781,7 @@ function WorkerForm({
   const [conflictRepo, setConflictRepo] = useState<string | null>(null);
   const connect = useConnectCloudflareWorker();
   // A Neon app's database is put on the Worker as part of connecting, which
-  // the user should know before Dyad touches their Neon project for it.
+  // the user should know before Triad touches their Neon project for it.
   const { app } = useLoadApp(appId);
   const neonBranch =
     app?.selectedDatabaseBranchType === "development"
@@ -945,7 +945,7 @@ function WorkerForm({
 
       {app?.neonProjectId && (
         <div className={noticeClass} data-testid="cloudflare-neon-notice">
-          Dyad will connect this Worker to your {neonBranch} Neon database and
+          Triad will connect this Worker to your {neonBranch} Neon database and
           allow sign-in from the Worker's address.
         </div>
       )}

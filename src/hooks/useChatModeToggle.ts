@@ -3,7 +3,7 @@ import { useShortcut } from "./useShortcut";
 import { usePostHog } from "posthog-js/react";
 import {
   ChatModeSchema,
-  isDyadProEnabled,
+  isTriadProEnabled,
   type ChatMode,
 } from "../lib/schemas";
 import { useChatMode } from "./useChatMode";
@@ -69,7 +69,7 @@ export function useChatModeToggle() {
     // Migration on read ensures currentMode is never "agent"
     const newMode = getNextAvailableChatMode({
       currentMode,
-      canUseBasicAgent: isDyadProEnabled(settings) || !isQuotaExceeded,
+      canUseBasicAgent: isTriadProEnabled(settings) || !isQuotaExceeded,
       canUseBuild: !isFreeProModel(selectedModel),
     });
 

@@ -30,8 +30,8 @@ describe("main-owned user-input follow-up recovery (integration)", () => {
       chatMode: "local-agent",
       settings: {
         isTestMode: true,
-        enableDyadPro: true,
-        providerSettings: { auto: { apiKey: { value: "testdyadkey" } } },
+        enableTriadPro: true,
+        providerSettings: { auto: { apiKey: { value: "testtriadkey" } } },
       },
     });
   }, 60_000);

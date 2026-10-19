@@ -5,7 +5,7 @@ import { db } from "../../db";
 import { mcpServers, mcpToolConsents } from "../../db/schema";
 import { eq, and, isNotNull } from "drizzle-orm";
 import { createTypedHandler } from "./base";
-import { DyadError, DyadErrorKind } from "../../errors/dyad_error";
+import { TriadError, TriadErrorKind } from "../../errors/triad_error";
 
 import { getStoredConsent } from "../utils/mcp_consent";
 import { mcpManager } from "../utils/mcp_manager";
@@ -104,9 +104,9 @@ function parseJsonField<T>(
     return JSON.parse(value) as T;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    throw new DyadError(
+    throw new TriadError(
       `Invalid JSON for "${field}": ${message}`,
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
 }
@@ -129,9 +129,9 @@ function parseSecretMapField(
     Array.isArray(parsed) ||
     !Object.values(parsed).every((v) => typeof v === "string")
   ) {
-    throw new DyadError(
+    throw new TriadError(
       `"${field}" must be an object of string values.`,
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   return parsed as Record<string, string>;
@@ -200,16 +200,16 @@ export function registerMcpHandlers() {
       // here means the fetch failed rather than the slug being unknown.
       // Surface that as a connectivity problem instead of a not-found.
       if (entries.length === 0) {
-        throw new DyadError(
+        throw new TriadError(
           "Could not reach the plugin catalog. Please check your connection and try again.",
-          DyadErrorKind.Precondition,
+          TriadErrorKind.Precondition,
         );
       }
       const entry = entries.find((e) => e.slug === slug);
       if (!entry) {
-        throw new DyadError(
+        throw new TriadError(
           `Unknown catalog entry: ${slug}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -251,9 +251,9 @@ export function registerMcpHandlers() {
         (entry.transport === "stdio" && !stdioMatchesReview) ||
         transportMismatch
       ) {
-        throw new DyadError(
+        throw new TriadError(
           "The plugin catalog changed since you reviewed this plugin. Please try adding it again.",
-          DyadErrorKind.Precondition,
+          TriadErrorKind.Precondition,
         );
       }
 
@@ -306,9 +306,9 @@ export function registerMcpHandlers() {
           .from(mcpServers)
           .where(eq(mcpServers.catalogSlug, slug));
         if (!row) {
-          throw new DyadError(
+          throw new TriadError(
             `Unknown catalog entry: ${slug}`,
-            DyadErrorKind.NotFound,
+            TriadErrorKind.NotFound,
           );
         }
         clearNeverSuggestPlugin(slug);
@@ -369,9 +369,9 @@ export function registerMcpHandlers() {
       })
       .returning();
     if (!result[0])
-      throw new DyadError(
+      throw new TriadError(
         "Failed to create MCP server.",
-        DyadErrorKind.Internal,
+        TriadErrorKind.Internal,
       );
     return toMcpServer(result[0]);
   });
@@ -438,9 +438,9 @@ export function registerMcpHandlers() {
         .where(eq(mcpServers.id, params.id))
         .returning();
       if (!result[0])
-        throw new DyadError(
+        throw new TriadError(
           `MCP server not found: ${params.id}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       // Config may have changed; dispose the cached client so the next
       // use rebuilds the transport with the updated row. Fire-and-forget: a

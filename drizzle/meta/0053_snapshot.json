@@ -1073,7 +1073,7 @@
           "primaryKey": false,
           "notNull": true,
           "autoincrement": false,
-          "default": "'dyad'"
+          "default": "'triad'"
         },
         "claude_session_id": {
           "name": "claude_session_id",

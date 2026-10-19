@@ -4,7 +4,7 @@ import { Api, createApiClient } from "@neondatabase/api-client";
 import log from "electron-log";
 import { IS_TEST_BUILD } from "../ipc/utils/test_utils";
 import { fetchWithRetry } from "../ipc/utils/retryWithRateLimit";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { getNeonErrorMessage } from "./neon_errors";
 
 const logger = log.scope("neon_management_client");
@@ -40,9 +40,9 @@ async function refreshNeonTokenOnce(): Promise<void> {
   }
 
   if (!refreshToken) {
-    throw new DyadError(
+    throw new TriadError(
       "Neon refresh token not found. Please authenticate first.",
-      DyadErrorKind.Auth,
+      TriadErrorKind.Auth,
     );
   }
 
@@ -63,9 +63,9 @@ async function refreshNeonTokenOnce(): Promise<void> {
     );
 
     if (!response.ok) {
-      throw new DyadError(
+      throw new TriadError(
         `Token refresh failed: ${response.statusText}`,
-        DyadErrorKind.External,
+        TriadErrorKind.External,
       );
     }
 
@@ -365,9 +365,9 @@ export async function getNeonClient(): Promise<Api<unknown>> {
   const expiresIn = settings.neon?.expiresIn;
 
   if (!neonAccessToken) {
-    throw new DyadError(
+    throw new TriadError(
       "Neon access token not found. Please authenticate first.",
-      DyadErrorKind.Auth,
+      TriadErrorKind.Auth,
     );
   }
 
@@ -379,9 +379,9 @@ export async function getNeonClient(): Promise<Api<unknown>> {
     const newAccessToken = updatedSettings.neon?.accessToken?.value;
 
     if (!newAccessToken) {
-      throw new DyadError(
+      throw new TriadError(
         "Failed to refresh Neon access token",
-        DyadErrorKind.Auth,
+        TriadErrorKind.Auth,
       );
     }
 
@@ -400,7 +400,7 @@ export async function getNeonClient(): Promise<Api<unknown>> {
 // Overridable so benchmarks/tests can point the management client at a local
 // Neon API stand-in; undefined preserves the SDK default (console.neon.tech).
 function getNeonApiBaseUrl(): string | undefined {
-  return process.env.DYAD_NEON_API_BASE_URL || undefined;
+  return process.env.TRIAD_NEON_API_BASE_URL || undefined;
 }
 
 /**
@@ -420,9 +420,9 @@ export async function getNeonOrganizationId(): Promise<string> {
       !response.data?.organizations ||
       response.data.organizations.length === 0
     ) {
-      throw new DyadError(
+      throw new TriadError(
         "No organizations found for this Neon account",
-        DyadErrorKind.NotFound,
+        TriadErrorKind.NotFound,
       );
     }
 
@@ -430,9 +430,9 @@ export async function getNeonOrganizationId(): Promise<string> {
     return response.data.organizations[0].id;
   } catch (error) {
     logger.error("Error fetching Neon organizations:", error);
-    throw new DyadError(
+    throw new TriadError(
       "Failed to fetch Neon organizations",
-      DyadErrorKind.External,
+      TriadErrorKind.External,
     );
   }
 }

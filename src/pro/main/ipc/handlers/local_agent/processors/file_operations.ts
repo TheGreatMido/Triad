@@ -25,7 +25,7 @@ import {
   escapeXmlContent,
   type AgentContext,
 } from "../tools/types";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   deleteSupabaseFunction,
   withSupabaseFunctionDeployment,
@@ -108,7 +108,7 @@ export function renderSupabaseDeployStatus(
     content.push(`Latest: ${progress.functionName}`);
   }
 
-  return `<dyad-status title="${escapeXmlAttr(title)}" state="${state}">\n${escapeXmlContent(content.join("\n"))}${isComplete ? "\n</dyad-status>" : ""}`;
+  return `<triad-status title="${escapeXmlAttr(title)}" state="${state}">\n${escapeXmlContent(content.join("\n"))}${isComplete ? "\n</triad-status>" : ""}`;
 }
 
 /**
@@ -350,9 +350,9 @@ export async function commitAllChanges(
         };
       } catch (error) {
         logger.error(`Failed to commit changes: ${error}`);
-        throw new DyadError(
+        throw new TriadError(
           `Failed to commit changes: ${error}`,
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         );
       }
     },

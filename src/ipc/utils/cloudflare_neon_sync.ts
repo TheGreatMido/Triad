@@ -3,7 +3,7 @@ import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { apps, cloudflareAppConnections } from "../../db/schema";
 import { readSettings } from "../../main/settings";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   deleteWorkerSecret,
   isWorkersDevRouteEnabled,
@@ -46,9 +46,9 @@ export interface CloudflareNeonSyncResult {
 async function loadSyncableApp(appId: number): Promise<AppRow> {
   const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
   if (!app) {
-    throw new DyadError(
+    throw new TriadError(
       `App with ID ${appId} not found`,
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
   return app;
@@ -57,9 +57,9 @@ async function loadSyncableApp(appId: number): Promise<AppRow> {
 function requireToken(): string {
   const token = readSettings().cloudflareAccessToken?.value;
   if (!token) {
-    throw new DyadError(
+    throw new TriadError(
       "Not connected to Cloudflare. Add an API token first.",
-      DyadErrorKind.Auth,
+      TriadErrorKind.Auth,
     );
   }
   return token;
@@ -78,7 +78,7 @@ function describeFailure(error: unknown): string {
 /**
  * Every address the Worker is served at, asked of Cloudflare now rather than
  * read from the row: the workers.dev route can be switched after connecting,
- * and custom domains are attached in the dashboard, never by Dyad.
+ * and custom domains are attached in the dashboard, never by Triad.
  */
 async function collectWorkerOrigins(
   token: string,
@@ -140,16 +140,16 @@ export async function syncNeonConfigToCloudflare({
   const app = await loadSyncableApp(appId);
   const neonProjectId = app.neonProjectId;
   if (!neonProjectId) {
-    throw new DyadError(
+    throw new TriadError(
       "This app is not connected to a Neon project.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const rows = connections ?? (await loadConnections(appId));
   if (rows.length === 0) {
-    throw new DyadError(
+    throw new TriadError(
       "This app is not connected to a Cloudflare Worker.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   const token = requireToken();
@@ -200,7 +200,7 @@ export async function syncNeonConfigToCloudflare({
       warnings.push(warning);
       if (origins.length === 0) {
         warnings.push(
-          `${row.workerName} has no address Dyad can find, so nothing was added to Neon's redirect allowlist for it.`,
+          `${row.workerName} has no address Triad can find, so nothing was added to Neon's redirect allowlist for it.`,
         );
         continue;
       }

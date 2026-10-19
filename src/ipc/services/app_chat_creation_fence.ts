@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const creationBlockCounts = new Map<number, number>();
 
@@ -21,8 +21,8 @@ export const beginAppChatDeletion = beginAppChatMutation;
 
 export function assertAppChatCreationOpen(appId: number): void {
   if (!creationBlockCounts.has(appId)) return;
-  throw new DyadError(
+  throw new TriadError(
     "App is temporarily unavailable",
-    DyadErrorKind.Precondition,
+    TriadErrorKind.Precondition,
   );
 }

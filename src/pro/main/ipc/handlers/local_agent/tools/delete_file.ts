@@ -41,7 +41,7 @@ export const deleteFileTool: ToolDefinition<z.infer<typeof deleteFileSchema>> =
 
     buildXml: (args, _isComplete) => {
       if (!args.path?.trim()) return undefined;
-      return `<dyad-delete path="${escapeXmlAttr(args.path)}"></dyad-delete>`;
+      return `<triad-delete path="${escapeXmlAttr(args.path)}"></triad-delete>`;
     },
 
     shouldTrackMutation: (_args, result) =>

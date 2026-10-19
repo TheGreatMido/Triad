@@ -4,7 +4,7 @@ import {
   requiresNewChatForModel,
 } from "./execution_backend";
 
-it.each(["dyad", "claude-code"] as const)(
+it.each(["triad", "claude-code"] as const)(
   "uses the %s chat backend and allows empty-chat switches",
   (executionBackend) => {
     for (const provider of ["openai", "claude-code"]) {
@@ -25,22 +25,22 @@ it.each(["dyad", "claude-code"] as const)(
     }
   },
 );
-it("treats legacy populated chats as Dyad", () => {
+it("treats legacy populated chats as Triad", () => {
   expect(
     requiresNewChatForModel({ messages: [{}] }, { provider: "claude-code" }),
   ).toBe(true);
 });
-it("keeps legacy Dyad chats on their backend when the global default is Claude", () => {
+it("keeps legacy Triad chats on their backend when the global default is Claude", () => {
   const selectedModel = { provider: "claude-code", name: "sonnet" };
   const previous = { provider: "anthropic", name: "claude-sonnet" };
   expect(
     modelForChatBackend(
-      { executionBackend: "dyad" },
+      { executionBackend: "triad" },
       { selectedModel, recentModels: [selectedModel, previous] },
     ),
   ).toEqual(previous);
   expect(
-    modelForChatBackend({ executionBackend: "dyad" }, { selectedModel }),
+    modelForChatBackend({ executionBackend: "triad" }, { selectedModel }),
   ).toEqual({ provider: "auto", name: "auto" });
   expect(
     modelForChatBackend(null, {
@@ -55,7 +55,7 @@ it("keeps legacy Dyad chats on their backend when the global default is Claude",
   expect(
     modelForChatBackend(
       {
-        executionBackend: "dyad",
+        executionBackend: "triad",
         modelSelection: { ...previous, effortLevel: "medium" },
       },
       { selectedModel },

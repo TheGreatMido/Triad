@@ -16,7 +16,7 @@
  *
  * This module returns a drop-in module shape with the identical contract but
  * an absolute path to the real `worker/proxy_server.js`, so everything
- * downstream (proxyUrl, `[dyad-proxy-server]started=[…]`, the app-run actor's
+ * downstream (proxyUrl, `[triad-proxy-server]started=[…]`, the app-run actor's
  * PROXY_READY transition, `waitForAppReady`) behaves exactly as in production.
  *
  * Install it from a test file's hoisted section:
@@ -35,7 +35,7 @@ import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
 
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   PROXY_FALLBACK_MAX_ATTEMPTS,
   getProxyFallbackPortStart,
@@ -46,7 +46,7 @@ import {
  * detect a missing `vi.mock` immediately instead of stalling for two minutes
  * inside `waitForAppReady`.
  */
-export const HEADLESS_PROXY_MARKER = "__dyadHeadlessProxy" as const;
+export const HEADLESS_PROXY_MARKER = "__triadHeadlessProxy" as const;
 
 export function resolveProxyWorkerPath(): string {
   const candidates = [
@@ -71,7 +71,7 @@ export interface HeadlessStartProxyOptions {
   authBootstrapToken: string;
   signal?: AbortSignal;
   onStarted?: (proxyUrl: string) => void;
-  onError?: (error: DyadError) => void;
+  onError?: (error: TriadError) => void;
   fixedHeaders?: Record<string, string>;
 }
 
@@ -88,9 +88,9 @@ export function createHeadlessProxyModule(): {
     opts: HeadlessStartProxyOptions,
   ): Promise<Worker> => {
     if (!/^https?:\/\//.test(targetOrigin)) {
-      throw new DyadError(
+      throw new TriadError(
         "startProxy: targetOrigin must be absolute http/https URL",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
     const { port, onStarted, onError, fixedHeaders } = opts;
@@ -110,7 +110,7 @@ export function createHeadlessProxyModule(): {
 
     let started = false;
     let reportedError = false;
-    const reportError = (error: DyadError) => {
+    const reportError = (error: TriadError) => {
       if (reportedError || opts.signal?.aborted) return;
       reportedError = true;
       onError?.(error);
@@ -121,22 +121,22 @@ export function createHeadlessProxyModule(): {
         onStarted?.(m.substring("proxy-server-start url=".length));
       } else if (typeof m === "string" && m.startsWith("proxy-server-error")) {
         reportError(
-          new DyadError(
+          new TriadError(
             `Could not start the preview proxy: every port from ${port} to ${
               fallbackPortStart + PROXY_FALLBACK_MAX_ATTEMPTS - 1
             } is in use. Free up a port and restart the app.`,
-            DyadErrorKind.Conflict,
+            TriadErrorKind.Conflict,
           ),
         );
       }
     });
     worker.on("error", (error) => {
       reportError(
-        new DyadError(
+        new TriadError(
           `Preview proxy worker failed: ${
             error instanceof Error ? error.message : String(error)
           }`,
-          DyadErrorKind.External,
+          TriadErrorKind.External,
         ),
       );
     });
@@ -144,9 +144,9 @@ export function createHeadlessProxyModule(): {
     worker.on("exit", () => {
       if (!started && !reportedError)
         reportError(
-          new DyadError(
+          new TriadError(
             "Preview proxy exited before it was ready",
-            DyadErrorKind.External,
+            TriadErrorKind.External,
           ),
         );
     });

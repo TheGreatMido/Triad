@@ -27,7 +27,7 @@ import {
   getRemoteDesktopConfig,
   type RemoteDesktopConfig,
 } from "@/ipc/shared/remote_desktop_config";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { ZodError } from "zod";
 import {
   getRecoveryStats,
@@ -527,16 +527,16 @@ export function tryWriteSettings(
   }
 }
 
-function toSettingsWriteError(error: unknown): DyadError {
-  if (error instanceof DyadError) {
+function toSettingsWriteError(error: unknown): TriadError {
+  if (error instanceof TriadError) {
     return error;
   }
   const message = error instanceof Error ? error.message : String(error);
   const kind =
     error instanceof ZodError
-      ? DyadErrorKind.Validation
-      : DyadErrorKind.External;
-  return new DyadError(`Failed to write settings: ${message}`, kind, {
+      ? TriadErrorKind.Validation
+      : TriadErrorKind.External;
+  return new TriadError(`Failed to write settings: ${message}`, kind, {
     cause: error,
   });
 }
@@ -722,7 +722,7 @@ function readExistingSettingsFile(
       };
     } else {
       // The address is not a secret and survives a token that will not
-      // decrypt, so the user is not asked to retype what Dyad still knows.
+      // decrypt, so the user is not asked to retype what Triad still knows.
       const { accessToken: _dropped, ...rest } = combinedSettings.coolify;
       combinedSettings.coolify = rest;
     }
@@ -1078,7 +1078,7 @@ function readSettingsForWrite(filePath: string): {
     logger.error("Existing settings file is unreadable:", error);
     notifyRendererError({
       message:
-        "Dyad could not read your existing settings file, so it fell back to default settings.",
+        "Triad could not read your existing settings file, so it fell back to default settings.",
       action: {
         label: "Read restore docs",
         url: RESTORE_SETTINGS_DOCS_URL,

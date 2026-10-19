@@ -3,7 +3,7 @@ import {
   getConnectionUri,
   executeNeonSql,
 } from "../../neon_admin/neon_context";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { IS_TEST_BUILD } from "../utils/test_utils";
 import { getAppWithNeonBranch, getProductionBranchId } from "./neon_utils";
 import type {
@@ -148,11 +148,11 @@ export async function generateNeonMigrationStatements({
     });
     return diff.statements;
   } catch (error) {
-    throw toMigrationDiffDyadError(error);
+    throw toMigrationDiffTriadError(error);
   }
 }
 
-function toMigrationDiffDyadError(error: unknown): DyadError {
+function toMigrationDiffTriadError(error: unknown): TriadError {
   const unsupportedChange = findErrorInCauseChain(
     error,
     (candidate) =>
@@ -160,9 +160,9 @@ function toMigrationDiffDyadError(error: unknown): DyadError {
       candidate.name === "NotImplementedMigrationError",
   );
   if (unsupportedChange) {
-    return new DyadError(
+    return new TriadError(
       `Unsupported schema change: ${unsupportedChange.message}`,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
@@ -173,9 +173,9 @@ function toMigrationDiffDyadError(error: unknown): DyadError {
       candidate.name === "UnsupportedPostgresVersionError",
   );
   if (unsupportedVersion) {
-    return new DyadError(
+    return new TriadError(
       unsupportedVersion.message,
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
@@ -188,11 +188,11 @@ function toMigrationDiffDyadError(error: unknown): DyadError {
     formatErrorCauseChain(error),
   );
   const causeSummary = formatErrorCauseSummary(error);
-  return new DyadError(
+  return new TriadError(
     causeSummary
       ? `Failed to compute migration plan: ${message}: ${causeSummary}`
       : `Failed to compute migration plan: ${message}`,
-    DyadErrorKind.External,
+    TriadErrorKind.External,
   );
 }
 
@@ -289,9 +289,9 @@ export async function prepareMigrationContext({
   );
 
   if (devBranchId === prodBranchId) {
-    throw new DyadError(
+    throw new TriadError(
       "Active branch is the production branch. Create a development branch first.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 
@@ -325,17 +325,17 @@ export async function prepareMigrationContext({
         }),
       );
     } catch {
-      throw new DyadError(
+      throw new TriadError(
         "Unable to verify development table count",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     tableCount = parseInt(parsed?.[0]?.cnt ?? "0", 10);
   }
   if (!tableCount || tableCount === 0) {
-    throw new DyadError(
+    throw new TriadError(
       "Development database has no tables. Create at least one table before migrating.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
 

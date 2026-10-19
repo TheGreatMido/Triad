@@ -56,21 +56,21 @@ export const exploreChatHistoryTool: ToolDefinition<ExploreChatHistoryArgs> = {
   defaultConsent: "always",
   usesEngineEndpoint: true,
 
-  isEnabled: (ctx) => ctx.isDyadPro && !ctx.subagentThreadId,
+  isEnabled: (ctx) => ctx.isTriadPro && !ctx.subagentThreadId,
 
   getConsentPreview: (args) =>
-    `Research this app's chat history for "${args.query}" using the Dyad Engine and provide a summarized, cited report to the active AI model.`,
+    `Research this app's chat history for "${args.query}" using the Triad Engine and provide a summarized, cited report to the active AI model.`,
 
   buildXml: (args, isComplete) => {
     if (isComplete) return undefined;
     if (!args.query) return undefined;
-    return `<dyad-explore-chat-history ${buildAttributes(args)}>Exploring chat history…`;
+    return `<triad-explore-chat-history ${buildAttributes(args)}>Exploring chat history…`;
   },
 
   execute: async (args, ctx: AgentContext) => {
     const streamProgress = (progressText: string) => {
       ctx.onXmlStream(
-        `<dyad-explore-chat-history ${buildAttributes(args)}>\n${escapeXmlContent(progressText)}`,
+        `<triad-explore-chat-history ${buildAttributes(args)}>\n${escapeXmlContent(progressText)}`,
       );
     };
     streamProgress("Exploring chat history…");
@@ -82,7 +82,7 @@ export const exploreChatHistoryTool: ToolDefinition<ExploreChatHistoryArgs> = {
     });
 
     ctx.onXmlComplete(
-      `<dyad-explore-chat-history ${buildAttributes(args, report.stats)}>\n${escapeXmlContent(report.text)}\n</dyad-explore-chat-history>`,
+      `<triad-explore-chat-history ${buildAttributes(args, report.stats)}>\n${escapeXmlContent(report.text)}\n</triad-explore-chat-history>`,
     );
     return report.text;
   },

@@ -1,7 +1,7 @@
 import log from "electron-log";
 import fs from "node:fs/promises";
 import path from "node:path";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 import { db } from "@/db";
 import { apps } from "@/db/schema";
 
@@ -24,7 +24,7 @@ function embeddedCredentialsRegex(host: string): RegExp {
 }
 
 /**
- * The hosts Dyad manages credentials for on this app: github.com always, and
+ * The hosts Triad manages credentials for on this app: github.com always, and
  * the GitLab instance the app is linked to, if any. Only those — a remote the
  * user configured by hand on some other host is theirs, credentials and all.
  */
@@ -43,7 +43,7 @@ export function managedRemoteHosts(app: {
 }
 
 /**
- * Removes access tokens that older Dyad versions embedded in remote URLs
+ * Removes access tokens that older Triad versions embedded in remote URLs
  * (.git/config). Auth is now injected per-invocation via environment
  * variables, so a URL-embedded token is both unnecessary and a plaintext
  * credential sitting on disk. Run on app startup.
@@ -57,7 +57,7 @@ export async function scrubTokensFromRemotes(): Promise<void> {
     const counts = await Promise.all(
       allApps.map(async (app) => {
         const configPath = path.join(
-          getDyadAppPath(app.path),
+          getTriadAppPath(app.path),
           ".git",
           "config",
         );
@@ -83,7 +83,7 @@ export async function scrubTokensFromRemotes(): Promise<void> {
         try {
           // Write to a temp file and rename so a crash mid-write can't
           // truncate the repo's config.
-          const tempPath = `${configPath}.dyad-scrub-tmp`;
+          const tempPath = `${configPath}.triad-scrub-tmp`;
           await fs.writeFile(tempPath, scrubbed, "utf8");
           await fs.rename(tempPath, configPath);
           return 1;

@@ -46,10 +46,10 @@ describe("app lifecycle tools", () => {
       timeoutMs: undefined,
     });
     expect(ctx.onXmlStream).toHaveBeenCalledWith(
-      '<dyad-status title="Restarting app"></dyad-status>',
+      '<triad-status title="Restarting app"></triad-status>',
     );
     expect(ctx.onXmlComplete).toHaveBeenCalledWith(
-      '<dyad-status title="App restarted" state="finished"></dyad-status>',
+      '<triad-status title="App restarted" state="finished"></triad-status>',
     );
   });
 
@@ -78,10 +78,10 @@ describe("app lifecycle tools", () => {
       timeoutMs: 10 * 60 * 1_000,
     });
     expect(ctx.onXmlStream).toHaveBeenCalledWith(
-      '<dyad-status title="Reinstalling dependencies"></dyad-status>',
+      '<triad-status title="Reinstalling dependencies"></triad-status>',
     );
     expect(ctx.onXmlComplete).toHaveBeenCalledWith(
-      '<dyad-status title="Dependencies reinstalled; app restarted" state="finished"></dyad-status>',
+      '<triad-status title="Dependencies reinstalled; app restarted" state="finished"></triad-status>',
     );
   });
 

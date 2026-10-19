@@ -1,6 +1,6 @@
 import type { IpcMainInvokeEvent } from "electron";
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   TestRunQueue,
   type TestRunExecution,
@@ -34,7 +34,7 @@ export function withAppTestRun<Result>(
   const { appId, event } = options;
   if (deletingApps.has(appId))
     return Promise.reject(
-      new DyadError("App is being deleted", DyadErrorKind.Precondition),
+      new TriadError("App is being deleted", TriadErrorKind.Precondition),
     );
   const runId = ++nextTestRunId;
   const timing = new TestRunTiming({ appId, runId, source: options.source });

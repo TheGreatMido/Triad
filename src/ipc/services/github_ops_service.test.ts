@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 import { activeRecordings } from "./recording_registry";
 import {
   getGithubOperationResources,
@@ -50,7 +50,7 @@ describe("GithubOpsService lifecycle", () => {
         type: "connect-repo",
         provider: "github",
         mode: "create",
-        org: "dyad",
+        org: "triad",
         repo: "app",
         branch: "main",
         thenAutoPush: false,
@@ -68,7 +68,7 @@ describe("GithubOpsService lifecycle", () => {
 
     await expect(
       service.run(7, { type: "push", mode: "normal", provider: "github" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     expect(handlers.push).not.toHaveBeenCalled();
 
     service.endAppDeletion(7);
@@ -85,7 +85,7 @@ describe("GithubOpsService lifecycle", () => {
 
     await expect(
       service.run(7, { type: "push", mode: "normal", provider: "github" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     await expect(
       service.run(7, { type: "disconnect" }),
     ).resolves.toBeUndefined();
@@ -100,10 +100,10 @@ describe("GithubOpsService lifecycle", () => {
 
     await expect(
       service.run(7, { type: "push", mode: "normal", provider: "github" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     await expect(
       service.run(8, { type: "push", mode: "normal", provider: "github" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
     expect(handlers.push).not.toHaveBeenCalled();
 
     service.endReset();

@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   sameInvocationRef,
   type InvocationRef,
@@ -78,21 +78,21 @@ export type OperationAdmission<Outcome, InvocationRef> =
       readonly ticket: OperationTicket<Outcome, InvocationRef>;
     };
 
-export class OperationIdentityConflictError extends DyadError {
+export class OperationIdentityConflictError extends TriadError {
   constructor(readonly requestId: RequestId) {
     super(
       `RequestId ${requestId} was reused with conflicting identity`,
-      DyadErrorKind.Conflict,
+      TriadErrorKind.Conflict,
     );
     this.name = "OperationIdentityConflictError";
   }
 }
 
-export class OperationCapacityError extends DyadError {
+export class OperationCapacityError extends TriadError {
   constructor() {
     super(
       "Authoritative operation capacity is exhausted",
-      DyadErrorKind.RateLimited,
+      TriadErrorKind.RateLimited,
     );
     this.name = "OperationCapacityError";
   }

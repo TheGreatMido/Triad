@@ -106,7 +106,7 @@ describe("cloud_sandbox_provider incremental sync", () => {
 
   beforeEach(async () => {
     vi.useFakeTimers();
-    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-cloud-sync-"));
+    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-cloud-sync-"));
     fetchMock = vi.fn(async () => {
       return new Response(
         JSON.stringify({
@@ -745,7 +745,7 @@ describe("cloud_sandbox_provider response validation", () => {
     expect(error).toBeInstanceOf(CloudSandboxApiError);
     expect(error).toMatchObject({
       message:
-        "Dyad’s cloud sandbox service is temporarily unavailable. Please try again.",
+        "Triad’s cloud sandbox service is temporarily unavailable. Please try again.",
       status: 503,
     });
   });

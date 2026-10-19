@@ -1,5 +1,5 @@
 import { createHash } from "node:crypto";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { remoteMachineHost } from "@/ipc/services/distributed_machine_actor_host";
 import { planHandoffDefinition } from "@/plan_handoff/definition";
 import {
@@ -62,17 +62,17 @@ export async function startPlanHandoffFromMain(input: {
     throw outcome.error;
   }
   if (outcome.kind === "disposed") {
-    throw new DyadError(
+    throw new TriadError(
       "Plan handoff admission was disposed",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   if (outcome.kind === "ignored") {
-    throw new DyadError(
+    throw new TriadError(
       `Plan handoff was ignored: ${outcome.reason}`,
       outcome.reason === "already-running"
-        ? DyadErrorKind.Conflict
-        : DyadErrorKind.Precondition,
+        ? TriadErrorKind.Conflict
+        : TriadErrorKind.Precondition,
     );
   }
   planDrafts.delete(input.sourceChatId);

@@ -35,7 +35,7 @@ jobs:
         with:
           oauth-client-id: ${{ secrets.TS_OAUTH_CLIENT_ID }}
           oauth-secret: ${{ secrets.TS_OAUTH_SECRET }}
-          tags: tag:gha-dyad
+          tags: tag:gha-triad
 
       - uses: anthropics/claude-code-action@9ca9355b36297178e28d37c799d1c9c8a28e6507 # Claude Code 2.1.280
         id: claude-decision
@@ -145,8 +145,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.DYAD_GITHUB_APP_ID }}
-          private-key: ${{ secrets.DYAD_GITHUB_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.TRIAD_GITHUB_APP_ID }}
+          private-key: ${{ secrets.TRIAD_GITHUB_APP_PRIVATE_KEY }}
           permission-issues: write
 
       - name: Re-open issue and post response
@@ -186,8 +186,8 @@ jobs:
         id: app-token
         uses: actions/create-github-app-token@v3
         with:
-          app-id: ${{ vars.DYAD_GITHUB_APP_ID }}
-          private-key: ${{ secrets.DYAD_GITHUB_APP_PRIVATE_KEY }}
+          app-id: ${{ vars.TRIAD_GITHUB_APP_ID }}
+          private-key: ${{ secrets.TRIAD_GITHUB_APP_PRIVATE_KEY }}
           permission-issues: write
 
       - name: Post redirect comment

@@ -12,7 +12,7 @@ vi.mock("electron-log", () => ({
   },
 }));
 
-import { DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import {
   GitLabClient,
   describeGitLabError,
@@ -109,7 +109,7 @@ describe("GitLabClient requests", () => {
     };
 
     await expect(client().getCurrentUser()).rejects.toMatchObject({
-      kind: DyadErrorKind.Auth,
+      kind: TriadErrorKind.Auth,
       message: expect.stringContaining("reconnect GitLab"),
     });
   });
@@ -123,8 +123,8 @@ describe("GitLabClient requests", () => {
     const error = await client()
       .getProject("group/app")
       .catch((err) => err);
-    expect(isDyadError(error)).toBe(true);
-    expect(error.kind).toBe(DyadErrorKind.NotFound);
+    expect(isTriadError(error)).toBe(true);
+    expect(error.kind).toBe(TriadErrorKind.NotFound);
     expect(isGitLabStatus(error, 404)).toBe(true);
     expect(isGitLabStatus(error, 400)).toBe(false);
   });
@@ -138,7 +138,7 @@ describe("GitLabClient requests", () => {
     await expect(
       client().createProject({ name: "app", path: "app", namespaceId: 1 }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Validation,
+      kind: TriadErrorKind.Validation,
       message: expect.stringContaining("path has already been taken"),
     });
   });
@@ -150,7 +150,7 @@ describe("GitLabClient requests", () => {
     };
 
     await expect(client().getCurrentUser()).rejects.toMatchObject({
-      kind: DyadErrorKind.External,
+      kind: TriadErrorKind.External,
       message: expect.stringContaining("not JSON"),
     });
   });
@@ -221,17 +221,17 @@ describe("GitLabClient requests", () => {
   it("adds deploy keys read-only", async () => {
     routes["POST https://gitlab.example.com/api/v4/projects/9/deploy_keys"] = {
       status: 201,
-      body: { id: 5, title: "Dyad", key: "ssh-ed25519 AAAA", can_push: false },
+      body: { id: 5, title: "Triad", key: "ssh-ed25519 AAAA", can_push: false },
     };
 
     const key = await client().addDeployKey(9, {
-      title: "Dyad",
+      title: "Triad",
       key: "ssh-ed25519 AAAA",
     });
 
     expect(key).toEqual({
       id: 5,
-      title: "Dyad",
+      title: "Triad",
       key: "ssh-ed25519 AAAA",
       canPush: false,
     });

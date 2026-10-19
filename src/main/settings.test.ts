@@ -22,7 +22,7 @@ import {
 } from "@/main/settings";
 import { getUserDataPath } from "@/paths/paths";
 import { forgottenCoolify, UserSettings } from "@/lib/schemas";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { getRemoteDesktopConfig } from "@/ipc/shared/remote_desktop_config";
 import {
   getRecoveryStats,
@@ -553,7 +553,7 @@ describe("readSettings", () => {
     it("should return default settings when file read fails", () => {
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readFileSync.mockImplementation(() => {
-        throw new DyadError("File read error", DyadErrorKind.External);
+        throw new TriadError("File read error", TriadErrorKind.External);
       });
 
       const result = readSettings();
@@ -668,7 +668,7 @@ describe("readSettings", () => {
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readFileSync.mockReturnValue(JSON.stringify(mockFileContent));
       mockSafeStorage.decryptString.mockImplementation(() => {
-        throw new DyadError("Decryption failed", DyadErrorKind.External);
+        throw new TriadError("Decryption failed", TriadErrorKind.External);
       });
 
       const result = readSettings();
@@ -738,7 +738,7 @@ describe("readSettings", () => {
       mockFs.existsSync.mockReturnValue(true);
       mockFs.readFileSync.mockReturnValue(JSON.stringify(mockFileContent));
       mockSafeStorage.decryptString.mockImplementationOnce(() => {
-        throw new DyadError("Decryption failed", DyadErrorKind.External);
+        throw new TriadError("Decryption failed", TriadErrorKind.External);
       });
 
       const result = readSettings();
@@ -926,9 +926,9 @@ describe("writeSettings", () => {
       thrown = error;
     }
 
-    expect(thrown).toBeInstanceOf(DyadError);
-    expect((thrown as DyadError).kind).toBe(DyadErrorKind.External);
-    expect((thrown as DyadError).cause).toBeInstanceOf(Error);
+    expect(thrown).toBeInstanceOf(TriadError);
+    expect((thrown as TriadError).kind).toBe(TriadErrorKind.External);
+    expect((thrown as TriadError).cause).toBeInstanceOf(Error);
     expect((thrown as Error).message).toContain(
       "Failed to write settings: disk full",
     );
@@ -947,9 +947,9 @@ describe("writeSettings", () => {
       thrown = error;
     }
 
-    expect(thrown).toBeInstanceOf(DyadError);
-    expect((thrown as DyadError).kind).toBe(DyadErrorKind.Validation);
-    expect((thrown as DyadError).cause).toBeInstanceOf(ZodError);
+    expect(thrown).toBeInstanceOf(TriadError);
+    expect((thrown as TriadError).kind).toBe(TriadErrorKind.Validation);
+    expect((thrown as TriadError).cause).toBeInstanceOf(ZodError);
   });
 
   it("returns false instead of throwing for best-effort settings writes", () => {
@@ -1193,7 +1193,7 @@ describe("preserving undecryptable secrets", () => {
   });
 
   it("puts the Coolify admin password through encryption", () => {
-    // Dyad made this one up and is the only thing holding it, which is a
+    // Triad made this one up and is the only thing holding it, which is a
     // reason to keep it readable and not a reason to keep it in the clear.
     writeSettings({
       coolify: {

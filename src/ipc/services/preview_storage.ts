@@ -1,5 +1,5 @@
 import { session } from "electron";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { isAppPreviewHostname } from "../../../shared/preview_hostname";
 
 /** App domains isolate cookies; legacy localhost cookies are shared across ports. */
@@ -10,13 +10,13 @@ export async function clearPreviewStorage(origin: string): Promise<void> {
     (!isAppPreviewHostname(url.hostname) && url.hostname !== "localhost") ||
     url.protocol !== "http:"
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "Cannot clear storage for an unrecognized preview origin",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   // Include the app's partitioned iframe storage, matching the frame origin
-  // even when Dyad's file:// renderer is the top-level site. Keep cookies out:
+  // even when Triad's file:// renderer is the top-level site. Keep cookies out:
   // clearData removes them at registrable-domain scope, which is too broad.
   await session.defaultSession.clearData({
     origins: [url.origin],

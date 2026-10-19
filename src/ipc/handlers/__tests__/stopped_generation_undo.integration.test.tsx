@@ -28,8 +28,8 @@ describe("stopped generation undo (integration)", () => {
       autoApprove: true,
       settings: {
         isTestMode: true,
-        enableDyadPro: true,
-        providerSettings: { auto: { apiKey: { value: "testdyadkey" } } },
+        enableTriadPro: true,
+        providerSettings: { auto: { apiKey: { value: "testtriadkey" } } },
         enableCodeExplorer: false,
       },
     });

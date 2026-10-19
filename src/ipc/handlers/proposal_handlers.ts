@@ -11,15 +11,15 @@ import path from "node:path"; // Import path for basename
 // Import tag parsers
 import { processFullResponseActions } from "../processors/response_processor";
 import {
-  getDyadWriteTags,
-  getDyadRenameTags,
-  getDyadDeleteTags,
-  getDyadExecuteSqlTags,
-  getDyadAddDependencyTags,
-  getDyadChatSummaryTag,
-  getDyadCommandTags,
-  getDyadSearchReplaceTags,
-} from "../utils/dyad_tag_parser";
+  getTriadWriteTags,
+  getTriadRenameTags,
+  getTriadDeleteTags,
+  getTriadExecuteSqlTags,
+  getTriadAddDependencyTags,
+  getTriadChatSummaryTag,
+  getTriadCommandTags,
+  getTriadSearchReplaceTags,
+} from "../utils/triad_tag_parser";
 import log from "electron-log";
 import { isServerFunction } from "../../supabase_admin/supabase_utils";
 import {
@@ -28,7 +28,7 @@ import {
   getContextWindow,
 } from "../utils/token_utils";
 import { extractCodebase } from "../../utils/codebase";
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import { withLock } from "../utils/lock_utils";
 import { createLoggedHandler } from "./safe_handle";
 import { ApproveProposalResult } from "@/ipc/types";
@@ -107,7 +107,7 @@ async function getCodebaseTokenCount(
   logger.debug(`Calculating codebase token count for chatId: ${chatId}`);
   const codebase = (
     await extractCodebase({
-      appPath: getDyadAppPath(appPath),
+      appPath: getTriadAppPath(appPath),
       chatContext: validateChatContext(chatContext),
     })
   ).formattedOutput;
@@ -170,15 +170,15 @@ const getProposalHandler = async (
         );
         const messageContent = latestAssistantMessage.content;
 
-        const proposalTitle = getDyadChatSummaryTag(messageContent);
+        const proposalTitle = getTriadChatSummaryTag(messageContent);
 
-        const proposalWriteFiles = getDyadWriteTags(messageContent);
+        const proposalWriteFiles = getTriadWriteTags(messageContent);
         const proposalSearchReplaceFiles =
-          getDyadSearchReplaceTags(messageContent);
-        const proposalRenameFiles = getDyadRenameTags(messageContent);
-        const proposalDeleteFiles = getDyadDeleteTags(messageContent);
-        const proposalExecuteSqlQueries = getDyadExecuteSqlTags(messageContent);
-        const packagesAdded = getDyadAddDependencyTags(messageContent);
+          getTriadSearchReplaceTags(messageContent);
+        const proposalRenameFiles = getTriadRenameTags(messageContent);
+        const proposalDeleteFiles = getTriadDeleteTags(messageContent);
+        const proposalExecuteSqlQueries = getTriadExecuteSqlTags(messageContent);
+        const packagesAdded = getTriadAddDependencyTags(messageContent);
 
         const filesChanged = [
           ...proposalWriteFiles
@@ -245,7 +245,7 @@ const getProposalHandler = async (
       }
       const actions: ActionProposal["actions"] = [];
       if (latestAssistantMessage?.content) {
-        const writeTags = getDyadWriteTags(latestAssistantMessage.content);
+        const writeTags = getTriadWriteTags(latestAssistantMessage.content);
         const refactorTarget = writeTags.reduce(
           (largest, tag) => {
             const lineCount = tag.content.split("\n").length;
@@ -272,7 +272,7 @@ const getProposalHandler = async (
         }
 
         // Check for command tags and add corresponding actions
-        const commandTags = getDyadCommandTags(latestAssistantMessage.content);
+        const commandTags = getTriadCommandTags(latestAssistantMessage.content);
         if (commandTags.includes("rebuild")) {
           actions.push({
             id: "rebuild",
@@ -403,7 +403,7 @@ const approveProposalHandler = async (
   }
 
   // 2. Process the actions defined in the message content
-  const chatSummary = getDyadChatSummaryTag(messageToApprove.content);
+  const chatSummary = getTriadChatSummaryTag(messageToApprove.content);
   const processResult = await processFullResponseActions(
     messageToApprove.content,
     chatId,

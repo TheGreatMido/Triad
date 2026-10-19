@@ -6,15 +6,15 @@ describe("createDeepLinkQueue", () => {
     const handler = vi.fn();
     const queue = createDeepLinkQueue(handler);
 
-    queue.handle("dyad://one");
-    queue.handle("dyad://two");
+    queue.handle("triad://one");
+    queue.handle("triad://two");
 
     expect(handler).not.toHaveBeenCalled();
 
     queue.markReady();
 
-    expect(handler).toHaveBeenNthCalledWith(1, "dyad://one");
-    expect(handler).toHaveBeenNthCalledWith(2, "dyad://two");
+    expect(handler).toHaveBeenNthCalledWith(1, "triad://one");
+    expect(handler).toHaveBeenNthCalledWith(2, "triad://two");
   });
 
   it("handles deep links immediately after the app is marked ready", () => {
@@ -22,11 +22,11 @@ describe("createDeepLinkQueue", () => {
     const queue = createDeepLinkQueue(handler);
 
     queue.markReady();
-    queue.handle("dyad://ready");
+    queue.handle("triad://ready");
     queue.markReady();
 
     expect(handler).toHaveBeenCalledOnce();
-    expect(handler).toHaveBeenCalledWith("dyad://ready");
+    expect(handler).toHaveBeenCalledWith("triad://ready");
   });
 
   it("queues again while a newly targeted window is loading", () => {
@@ -35,10 +35,10 @@ describe("createDeepLinkQueue", () => {
     queue.markReady();
     queue.markNotReady();
 
-    queue.handle("dyad://new-window");
+    queue.handle("triad://new-window");
     expect(handler).not.toHaveBeenCalled();
 
     queue.markReady();
-    expect(handler).toHaveBeenCalledWith("dyad://new-window");
+    expect(handler).toHaveBeenCalledWith("triad://new-window");
   });
 });

@@ -1,8 +1,8 @@
 import { eq } from "drizzle-orm";
 import { db } from "@/db";
 import { apps } from "@/db/schema";
-import { getDyadAppPath } from "@/paths/paths";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { getTriadAppPath } from "@/paths/paths";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   appOperationCoordinator,
   readAppResource,
@@ -30,9 +30,9 @@ export async function withReferencedAppRead<T>(
   const appId = ctx.referencedAppIds?.get(key);
   if (appId === undefined) {
     // Legacy contexts may contain names/paths but cannot safely bind identity.
-    throw new DyadError(
+    throw new TriadError(
       "Referenced app identity is unavailable. Start a new turn to refresh references.",
-      DyadErrorKind.Precondition,
+      TriadErrorKind.Precondition,
     );
   }
   return appOperationCoordinator.run(
@@ -45,13 +45,13 @@ export async function withReferencedAppRead<T>(
       ctx.abortSignal?.throwIfAborted();
       const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
       if (!app)
-        throw new DyadError(
+        throw new TriadError(
           "Referenced app no longer exists",
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       ctx.abortSignal?.throwIfAborted();
       const references = new Map(ctx.referencedApps);
-      references.set(key, getDyadAppPath(app.path));
+      references.set(key, getTriadAppPath(app.path));
       return invoke({ ...ctx, referencedApps: references });
     },
   );

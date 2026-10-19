@@ -3,7 +3,7 @@ import path from "node:path";
 import { db } from "../../db";
 import { apps } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import log from "electron-log";
 import { createTypedHandler } from "./base";
 import { planContracts } from "../types/plan";
@@ -14,22 +14,22 @@ import {
   planDirForAppPath,
   savePlanToDisk,
 } from "./planPersistence";
-import { ensureDyadGitignored } from "./gitignoreUtils";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { ensureTriadGitignored } from "./gitignoreUtils";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const logger = log.scope("plan_handlers");
 
 async function getAppPath(appId: number): Promise<string> {
   const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
   if (!app) throw new Error("App not found");
-  return getDyadAppPath(app.path);
+  return getTriadAppPath(app.path);
 }
 
 async function getPlanDir(appId: number): Promise<string> {
   const appPath = await getAppPath(appId);
   const planDir = planDirForAppPath(appPath);
   await fs.promises.mkdir(planDir, { recursive: true });
-  await ensureDyadGitignored(appPath);
+  await ensureTriadGitignored(appPath);
   return planDir;
 }
 
@@ -69,9 +69,9 @@ export function registerPlanHandlers() {
       raw = await fs.promises.readFile(filePath, "utf-8");
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-        throw new DyadError(
+        throw new TriadError(
           `Plan not found: ${planId}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       throw err;
@@ -141,9 +141,9 @@ export function registerPlanHandlers() {
       await fs.promises.unlink(filePath);
     } catch (err) {
       if ((err as NodeJS.ErrnoException).code === "ENOENT") {
-        throw new DyadError(
+        throw new TriadError(
           `Plan not found: ${planId}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
       throw err;

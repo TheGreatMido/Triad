@@ -24,7 +24,7 @@ doing and what they saw, plus a screenshot. If `Screenshot status: captured`
 but no image is attached, use `screenshot_not_attached`. If the version is
 behind, add the update step.
 
-**Title:** `[session report] No description (Dyad <version>, <Windows|macOS|Linux>)`
+**Title:** `[session report] No description (Triad <version>, <Windows|macOS|Linux>)`
 unless the main Logs section shows one clear user-facing failure, in which case
 name that failure instead.
 
@@ -45,13 +45,13 @@ failed, as a reason to update by hand.
 
 **Assessment:** `environment_setup`
 
-**Tell the reporter:** Dyad can't find Node.js on the computer, which it needs to
+**Tell the reporter:** Triad can't find Node.js on the computer, which it needs to
 run the app. Steps:
 
 1. Install Node.js from https://nodejs.org (pick the LTS version).
-2. Quit Dyad completely and open it again.
+2. Quit Triad completely and open it again.
 3. If it still doesn't work, open **Settings**, find **Node.js Path
-   Configuration**, and click **Browse for Node.js** to point Dyad at the folder
+   Configuration**, and click **Browse for Node.js** to point Triad at the folder
    where Node.js was installed.
 
 **Source:** #3665, #3348, #4188, #4189, #3612, #4456. Verified on 1.13.0.
@@ -84,7 +84,7 @@ Ask whether the project was imported from another tool.
 **When you see:** "maximum context length", "too many tokens", or a request that
 fails because the conversation is too large.
 
-**Assessment:** `likely_dyad_bug` if on a version older than 1.13.0, otherwise
+**Assessment:** `likely_triad_bug` if on a version older than 1.13.0, otherwise
 `needs_info`.
 
 **Tell the reporter:** start a new chat for the next task. If they set a very
@@ -97,13 +97,13 @@ newer, which handles this better.
 
 ### id: pro-credits-out-use-own-key
 
-**When you see:** Dyad Pro credits are used up, a daily chat limit message, or
-the reporter wants Dyad to use their own API key instead of Pro.
+**When you see:** Triad Pro credits are used up, a daily chat limit message, or
+the reporter wants Triad to use their own API key instead of Pro.
 
 **Assessment:** `question`
 
 **Tell the reporter:** click the **Pro** button next to the model picker and turn
-off **Enable Dyad Pro**. Dyad will use their own API key until they turn it
+off **Enable Triad Pro**. Triad will use their own API key until they turn it
 back on.
 
 **Source:** #4392, #4388. Verified on 1.12.0.
@@ -117,7 +117,7 @@ after payment, or charged more than expected.
 
 **Assessment:** `needs_human`
 
-**Tell the reporter:** someone from the Dyad team will check the account. Ask
+**Tell the reporter:** someone from the Triad team will check the account. Ask
 for the session id (**Help** > **Report a Bug** with **Chat session** on, or **Help** > **Upload Chat Session** on older versions) and roughly how many
 credits were affected. Never promise a refund or credit adjustment.
 
@@ -161,7 +161,7 @@ https://www.dyad.sh/docs/integrations/github#troubleshooting.
 function redeploys when only one changed.
 
 **Assessment:** `external_service` when Supabase has an incident, otherwise
-`likely_dyad_bug`.
+`likely_triad_bug`.
 
 **Tell the reporter:** check https://status.supabase.com. Restoring an earlier
 version from **Versions** redeploys the functions. Since 1.11.0 there is a
@@ -189,11 +189,11 @@ menu (three dots, top right), and choose **Copy app** without history. Or use
 ### id: import-folder-exists
 
 **When you see:** importing an app fails because a folder with that name already
-exists in `dyad-apps` (often after a crash mid-import).
+exists in `triad-apps` (often after a crash mid-import).
 
 **Assessment:** `fixed_in_release` (1.10.0-beta.3)
 
-**Tell the reporter:** delete or rename that folder inside `dyad-apps`, then
+**Tell the reporter:** delete or rename that folder inside `triad-apps`, then
 import again. Newer versions handle this automatically.
 
 **Source:** #4217.
@@ -205,7 +205,7 @@ import again. Newer versions handle this automatically.
 **When you see:** an app name with a trailing dot, spaces, or other unusual
 characters causing path errors or @-mention problems.
 
-**Assessment:** `likely_dyad_bug`
+**Assessment:** `likely_triad_bug`
 
 **Tell the reporter:** rename the app to letters, numbers, and dashes.
 
@@ -216,7 +216,7 @@ characters causing path errors or @-mention problems.
 ### id: network-dns
 
 **When you see:** "TypeError: terminated", "fetch failed", ENOTFOUND, or AI
-requests failing while the Dyad servers report no errors.
+requests failing while the Triad servers report no errors.
 
 **Assessment:** `environment_setup`
 
@@ -235,7 +235,7 @@ corresponding tool_result block", especially on security-related tasks.
 **Assessment:** `external_service`
 
 **Tell the reporter:** use Opus or GPT for security reviews and similar tasks;
-Fable declines some of them. Since 1.8.0-beta.1 Dyad shows a warning when this
+Fable declines some of them. Since 1.8.0-beta.1 Triad shows a warning when this
 happens.
 
 **Source:** #3747, #3922.
@@ -244,7 +244,7 @@ happens.
 
 ### id: crash-force-close
 
-**When you see:** Dyad quits on its own, freezes, or force closes.
+**When you see:** Triad quits on its own, freezes, or force closes.
 
 **Assessment:** `needs_human`
 
@@ -252,7 +252,7 @@ happens.
 1.7.0). Then, if it happens again, open **Help** > **Report a Bug** with
 **Chat session** on (or **Help** > **Upload Chat Session** on older versions).
 If logs are trimmed, the team may ask for the `main`
-log file from `%APPDATA%\dyad\logs` on Windows.
+log file from `%APPDATA%\triad\logs` on Windows.
 
 **Source:** #3490, #4294, #3863, #3980.
 
@@ -264,7 +264,7 @@ log file from `%APPDATA%\dyad\logs` on Windows.
 
 **Assessment:** `environment_setup`
 
-**Tell the reporter:** Dyad needs a recent version of macOS; upgrade macOS and
+**Tell the reporter:** Triad needs a recent version of macOS; upgrade macOS and
 try again.
 
 **Source:** #4250.
@@ -289,12 +289,12 @@ are only added when there is clear demand.
 ### id: user-app-bug
 
 **When you see:** the problem is inside the app the reporter built (a request
-loop, a runtime error in their code, their page failing), not in Dyad itself.
+loop, a runtime error in their code, their page failing), not in Triad itself.
 
 **Assessment:** `user_app_issue`
 
-**Tell the reporter:** this is coming from the app rather than from Dyad. Switch
-to Agent mode and ask Dyad to find the cause.
+**Tell the reporter:** this is coming from the app rather than from Triad. Switch
+to Agent mode and ask Triad to find the cause.
 
 **Source:** #4359.
 
@@ -302,7 +302,7 @@ to Agent mode and ask Dyad to find the cause.
 
 ### id: old-version
 
-**When you see:** the reporter's Dyad version is behind the current one.
+**When you see:** the reporter's Triad version is behind the current one.
 
 **Assessment:** keep whatever else applies; add the step below.
 
@@ -347,7 +347,7 @@ wrong.
 
 **Assessment:** `external_service`
 
-**Tell the reporter:** that balance is managed by the provider, not by Dyad;
+**Tell the reporter:** that balance is managed by the provider, not by Triad;
 contact them directly.
 
 **Source:** #3974.

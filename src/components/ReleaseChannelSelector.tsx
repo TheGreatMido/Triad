@@ -37,11 +37,11 @@ export function ReleaseChannelSelector() {
     } else {
       toast("Using Beta release channel", {
         description:
-          "You will need to restart Dyad for your settings to take effect.",
+          "You will need to restart Triad for your settings to take effect.",
         action: {
-          label: "Restart Dyad",
+          label: "Restart Triad",
           onClick: () => {
-            ipc.system.restartDyad();
+            ipc.system.restartTriad();
           },
         },
       });

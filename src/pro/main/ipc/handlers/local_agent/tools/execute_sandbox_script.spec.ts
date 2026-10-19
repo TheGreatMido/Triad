@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   runSandboxScript,
   SandboxWorkerError,
@@ -34,10 +34,10 @@ vi.mock("@/ipc/utils/sandbox/execution", () => ({
 // for main-thread host functions. The tests below inspect what the tool hands
 // it: the script, the remote capability map, and the turn's abort signal.
 vi.mock("@/ipc/utils/sandbox/runner", async () => {
-  const { DyadError } = await import("@/errors/dyad_error");
+  const { TriadError } = await import("@/errors/triad_error");
   return {
     runSandboxScript: vi.fn(),
-    SandboxWorkerError: class extends DyadError {},
+    SandboxWorkerError: class extends TriadError {},
   };
 });
 
@@ -80,9 +80,9 @@ function createMockContext(): AgentContext {
     isSharedModulesChanged: false,
     sharedServerModulePaths: [],
     pendingFunctionDeploys: [],
-    isDyadPro: false,
+    isTriadPro: false,
     todos: [],
-    dyadRequestId: "test-request",
+    triadRequestId: "test-request",
     fileEditTracker: {},
     testingEnabled: true,
     testRunAttempts: new Map(),
@@ -191,7 +191,7 @@ describe("executeSandboxScriptTool", () => {
   it("reports a worker failure as is instead of blaming the script's syntax", async () => {
     const workerError = new SandboxWorkerError(
       "Sandbox worker failed: Cannot find module 'mustardscript'",
-      DyadErrorKind.Internal,
+      TriadErrorKind.Internal,
     );
     vi.mocked(runSandboxScript).mockRejectedValue(workerError);
 
@@ -282,7 +282,7 @@ describe("executeSandboxScriptTool", () => {
         ctx,
       );
       expect(ctx.onXmlComplete).toHaveBeenCalledWith(
-        expect.stringContaining('<dyad-write path="src/out.txt"'),
+        expect.stringContaining('<triad-write path="src/out.txt"'),
       );
     } finally {
       writeSpy.mockRestore();
@@ -332,7 +332,7 @@ describe("executeSandboxScriptTool", () => {
     await expect(
       writeFile?.("attachments:file.txt", "hello"),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.Validation,
+      kind: TriadErrorKind.Validation,
     });
     expect(assertAllowedGuestPath).not.toHaveBeenCalled();
   });
@@ -354,15 +354,15 @@ describe("executeSandboxScriptTool", () => {
     const writeFile = capabilities?.write_file;
 
     await expect(writeFile?.("src/out.txt")).rejects.toMatchObject({
-      kind: DyadErrorKind.Validation,
+      kind: TriadErrorKind.Validation,
     });
   });
 
   it("propagates sandbox path guard failures for write_file host paths", async () => {
     vi.mocked(assertAllowedGuestPath).mockImplementation(() => {
-      throw new DyadError(
+      throw new TriadError(
         "Sandbox scripts cannot access protected path: .env",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     });
     vi.mocked(runSandboxScript).mockResolvedValue({
@@ -381,7 +381,7 @@ describe("executeSandboxScriptTool", () => {
     const writeFile = capabilities?.write_file;
 
     await expect(writeFile?.(".env", "SECRET=x")).rejects.toMatchObject({
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
     });
     expect(assertAllowedGuestPath).toHaveBeenCalledWith(".env");
   });
@@ -432,7 +432,7 @@ describe("executeSandboxScriptTool", () => {
     } as unknown as ReturnType<typeof readSettings>);
 
     await expect(writeFile?.("src/out.txt", "hello")).rejects.toMatchObject({
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
     });
   });
 
@@ -457,7 +457,7 @@ describe("executeSandboxScriptTool", () => {
     const writeFile = capabilities?.write_file;
 
     await expect(writeFile?.("src/out.txt", "hello")).rejects.toMatchObject({
-      kind: DyadErrorKind.UserCancelled,
+      kind: TriadErrorKind.UserCancelled,
     });
   });
 
@@ -488,7 +488,7 @@ describe("executeSandboxScriptTool", () => {
       // No blueprint yet: the write host is blocked without prompting.
       vi.mocked(getAppBlueprintForChat).mockReturnValue(undefined);
       await expect(writeFile?.("src/out.txt", "hello")).rejects.toMatchObject({
-        kind: DyadErrorKind.Precondition,
+        kind: TriadErrorKind.Precondition,
       });
       expect(ctx.requireConsent).not.toHaveBeenCalled();
 
@@ -497,7 +497,7 @@ describe("executeSandboxScriptTool", () => {
         approved: false,
       } as any);
       await expect(writeFile?.("src/out.txt", "hello")).rejects.toMatchObject({
-        kind: DyadErrorKind.Precondition,
+        kind: TriadErrorKind.Precondition,
       });
 
       // Approved blueprint: the write goes through.
@@ -534,7 +534,7 @@ describe("executeSandboxScriptTool", () => {
     // The direct write_file tool stays gated by the wrapper.
     await expect(
       toolSet.write_file.execute({ path: "src/out.txt", content: "x" }),
-    ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+    ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
   });
 
   it("enforces realpath write containment before prompting for consent", async () => {
@@ -555,14 +555,14 @@ describe("executeSandboxScriptTool", () => {
       vi.mocked(runSandboxScript).mock.calls[0][0].remoteCapabilities;
     const writeFile = capabilities?.write_file;
     vi.mocked(assertSandboxWritePathAllowed).mockRejectedValue(
-      new DyadError(
+      new TriadError(
         "Sandbox scripts cannot write files outside the app: out/a.txt",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       ),
     );
 
     await expect(writeFile?.("out/a.txt", "hello")).rejects.toMatchObject({
-      kind: DyadErrorKind.Precondition,
+      kind: TriadErrorKind.Precondition,
     });
     expect(assertSandboxWritePathAllowed).toHaveBeenCalledWith({
       appPath: "/tmp/app",

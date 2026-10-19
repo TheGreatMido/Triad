@@ -5,7 +5,7 @@ import { test, Timeout } from "./helpers/test_helper";
 
 test.skip(process.platform !== "darwin", "macOS native lifecycle behavior");
 test.skip(
-  process.env.DYAD_E2E_NATIVE_LIFECYCLE !== "1",
+  process.env.TRIAD_E2E_NATIVE_LIFECYCLE !== "1",
   "requires an opt-in macOS host with Accessibility permission",
 );
 test.skip(
@@ -22,7 +22,7 @@ function postNativeCommandQ(pid: number) {
       fatalError("Accessibility permission is required for native lifecycle testing")
     }
     guard let target = NSRunningApplication(processIdentifier: pid_t(${pid})) else {
-      fatalError("Dyad process ${pid} is not running")
+      fatalError("Triad process ${pid} is not running")
     }
 
     target.activate(options: [.activateAllWindows])
@@ -100,7 +100,7 @@ test("reopens from the Dock and exits after native Command-Q", async ({
   reopenPackagedApp(childProcess);
   const reopenedPage = await reopenedWindow;
   await reopenedPage.waitForLoadState("domcontentloaded");
-  await expect(reopenedPage).toHaveTitle("Dyad");
+  await expect(reopenedPage).toHaveTitle("Triad");
 
   const processExited = waitForProcessExit(childProcess, 10_000);
   postNativeCommandQ(pid);

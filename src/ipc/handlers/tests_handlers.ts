@@ -26,7 +26,7 @@ import {
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { apps } from "../../db/schema";
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import { createTypedHandler } from "./base";
 import {
   E2E_TEST_DIR,
@@ -66,7 +66,7 @@ import {
   canResolvePlaywrightRunner,
   configSetsTimeout,
   ensurePlaywrightBootstrap,
-  DYAD_CONFIG_FILENAME,
+  TRIAD_CONFIG_FILENAME,
   PREVIEW_CDP_ENDPOINT_ENV,
   PREVIEW_CDP_TOKEN_ENV,
   SLOW_MO_DELAY_MS,
@@ -126,7 +126,7 @@ import {
   refusesUnsandboxedTestRun,
   usesSandboxedE2eTests,
 } from "@/lib/e2eSandbox";
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import type { TestRunExecution } from "@/test_run_queue/controller";
 import {
   getAppTestRunQueue,
@@ -320,9 +320,9 @@ export async function endTestsForApp(appId: number): Promise<void> {
         timer = setTimeout(
           () =>
             reject(
-              new DyadError(
+              new TriadError(
                 "Tests are still shutting down. Wait for test cleanup to finish, then try deleting the app again.",
-                DyadErrorKind.Precondition,
+                TriadErrorKind.Precondition,
               ),
             ),
           30_000,
@@ -339,9 +339,9 @@ async function getApp(appId: number) {
     where: eq(apps.id, appId),
   });
   if (!app) {
-    throw new DyadError(
+    throw new TriadError(
       `App with id ${appId} not found`,
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
   return app;
@@ -471,7 +471,7 @@ export interface RunAppTestsCoreOptions {
    */
   bootstrapPreviewRouted?: boolean;
   /**
-   * Withhold the database credentials Dyad itself was launched with from the
+   * Withhold the database credentials Triad itself was launched with from the
    * Playwright runner.
    *
    * Set for sandboxed runs, where the workspace's `.env.local` is the only
@@ -669,7 +669,7 @@ async function runPreviewTestBatch({
   let result: RunAppTestsResult = { appId, results: [] };
   try {
     const discoveryReportPath = path.join(batchDir, "discovery.json");
-    const discoveryArgs = ["test", "--config", DYAD_CONFIG_FILENAME];
+    const discoveryArgs = ["test", "--config", TRIAD_CONFIG_FILENAME];
     appendRequestedTestTarget(
       discoveryArgs,
       appPath,
@@ -815,7 +815,7 @@ async function runPreviewTestBatch({
         timing,
       );
 
-      const args = ["test", "--config", DYAD_CONFIG_FILENAME];
+      const args = ["test", "--config", TRIAD_CONFIG_FILENAME];
       args.push(
         `${exactTestFileSelector(appPath, target.file)}:${target.line}`,
         "-g",
@@ -1051,7 +1051,7 @@ async function runAppTestsCoreUnredacted({
   // Preserve the manual-run unlimited budget and scale explicit agent caps.
   if (isolateTestCases && timeoutMs !== undefined) timeoutMs *= 3;
   const app = await getApp(appId);
-  let appPath = explicitAppPath ?? getDyadAppPath(app.path);
+  let appPath = explicitAppPath ?? getTriadAppPath(app.path);
   const emit = (chunk: string, phase: "setup" | "running") =>
     onOutput?.(chunk, phase);
   const selection = normalizeRunTestSelection({
@@ -1120,7 +1120,7 @@ async function runAppTestsCoreUnredacted({
       // nothing to resolve. Reported here as the same actionable precondition
       // the capture, install, and server-start stages produce — left to the CLI
       // it surfaced as a bare resolution error and was recorded as an internal
-      // Dyad exception.
+      // Triad exception.
       //
       // Resolved the way Node resolves it — walking up through parent
       // `node_modules` — because a monorepo app installs at its workspace root,
@@ -1173,7 +1173,7 @@ async function runAppTestsCoreUnredacted({
       results: [],
       infraError: {
         message:
-          "Per-test database isolation requires the Dyad test fixture. Map @playwright/test to ./fixtures/dyad/dyad-test.ts in e2e-tests/tsconfig.json before running tests.",
+          "Per-test database isolation requires the Triad test fixture. Map @playwright/test to ./fixtures/triad/triad-test.ts in e2e-tests/tsconfig.json before running tests.",
       },
     };
   }
@@ -1245,12 +1245,12 @@ async function runAppTestsCoreUnredacted({
   // interpreted as a shell command. A line suffix (`file:line`) targets a
   // single test; the line is validated to be a positive integer at the IPC
   // boundary, so it can't smuggle a flag.
-  // Always select Dyad's config by name. Playwright auto-resolves
+  // Always select Triad's config by name. Playwright auto-resolves
   // `playwright.config.ts` — the app's own file, which may not exist, may
   // hardcode a baseURL, or may point at a different testDir. Ours is the only
-  // one that honors DYAD_TEST_BASE_URL, so it's passed explicitly rather than
-  // Dyad taking over the canonical config name.
-  const args = ["test", "--config", DYAD_CONFIG_FILENAME];
+  // one that honors TRIAD_TEST_BASE_URL, so it's passed explicitly rather than
+  // Triad taking over the canonical config name.
+  const args = ["test", "--config", TRIAD_CONFIG_FILENAME];
   appendRequestedTestTarget(args, appPath, normalizedTestFiles, testLine);
   // `-g <regex>` narrows the run to the tests whose title matches (same as the
   // Playwright CLI). Passed as a separate array arg, never a shell string, so
@@ -1262,7 +1262,7 @@ async function runAppTestsCoreUnredacted({
     `--reporter=${caseTimings.reporter}`,
     `--output=${path.join(artifactsDir, "artifacts")}`,
   );
-  // baseURL is passed via the DYAD_TEST_BASE_URL env var, not a CLI flag —
+  // baseURL is passed via the TRIAD_TEST_BASE_URL env var, not a CLI flag —
   // `playwright test` has no `--base-url` option.
   // `--headed` opens a visible browser window so the user can watch the run.
   // It overrides the headless default (and the CI=true env set below).
@@ -2086,10 +2086,10 @@ async function sandboxEnvMatchesCapture(
 
 /** Shared by both drift checks, so the user reads one explanation. */
 const CONFIGURATION_CHANGED_MESSAGE =
-  "This app's database or run configuration changed while Dyad was preparing the test sandbox, so the run was stopped before it could use stale settings. Run the tests again.";
+  "This app's database or run configuration changed while Triad was preparing the test sandbox, so the run was stopped before it could use stale settings. Run the tests again.";
 
 const PROCESS_SETTLEMENT_FAILED_MESSAGE =
-  "Dyad couldn't confirm that all test processes stopped. Cleanup was deferred, and conflicting operations for this app are blocked. Stop any remaining test processes, then restart Dyad to retry cleanup.";
+  "Triad couldn't confirm that all test processes stopped. Cleanup was deferred, and conflicting operations for this app are blocked. Stop any remaining test processes, then restart Triad to retry cleanup.";
 
 /**
  * The app configuration the snapshot was taken under.
@@ -2107,7 +2107,7 @@ const PROCESS_SETTLEMENT_FAILED_MESSAGE =
  * skip the clean install from `hasCustomE2eStartCommand`, and the run stage
  * builds the server command from its own row. Cleared `installCommand` between
  * the two and the workspace has no `node_modules` while the runtime takes the
- * Dyad-managed `npm run dev` branch.
+ * Triad-managed `npm run dev` branch.
  */
 interface CapturedConfiguration {
   neonProjectId: string | null;
@@ -2196,9 +2196,9 @@ export function runAppTestsWithIsolation(
   };
   if (options.queueRun) {
     if (!ownsAppTestRun(options.appId, options.queueRun)) {
-      throw new DyadError(
+      throw new TriadError(
         "Test run no longer owns its queue slot",
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
     }
     return execute(options.queueRun, options.timing);
@@ -2467,8 +2467,8 @@ async function executeAppTestsWithIsolation(
         : undefined);
     const restoreMessage =
       provider === "supabase-test-user"
-        ? "Dyad couldn't delete the temporary test user it created in your Supabase project. Your app settings were not changed; Dyad will retry the deletion on next startup."
-        : "Dyad couldn't finish cleaning up the isolated test database. Your app settings were not changed; Dyad will retry remote cleanup on next startup.";
+        ? "Triad couldn't delete the temporary test user it created in your Supabase project. Your app settings were not changed; Triad will retry the deletion on next startup."
+        : "Triad couldn't finish cleaning up the isolated test database. Your app settings were not changed; Triad will retry remote cleanup on next startup.";
     return {
       ...result,
       // Appended rather than substituted: an isolation-setup failure explains
@@ -2498,7 +2498,7 @@ async function executeAppTestsWithIsolation(
 
     // Decide both refusals BEFORE the workspace stage. `ensurePlaywrightBootstrap`
     // is not read-only — it installs `@playwright/test` into the user's real
-    // project, writes Dyad's config, and can download a browser — and the
+    // project, writes Triad's config, and can download a browser — and the
     // snapshot then captures the live repository state. Neither may run for a
     // run that is about to be turned away.
     if (!guardApp.testingEnabled) {
@@ -2523,13 +2523,13 @@ async function executeAppTestsWithIsolation(
       : runtimeMode !== "host"
         ? {
             disclosure: `Tests run against your normal preview because isolated test servers aren't available in ${runtimeMode} runtime yet.`,
-            neonRefusal: `Isolated E2E test servers aren't available in ${runtimeMode} runtime yet, and Dyad won't run Neon tests against your real database. Switch to host runtime to run tests for this app.`,
+            neonRefusal: `Isolated E2E test servers aren't available in ${runtimeMode} runtime yet, and Triad won't run Neon tests against your real database. Switch to host runtime to run tests for this app.`,
           }
         : {
             disclosure:
               "Tests run against your normal preview because isolated test servers are turned off in Settings.",
             neonRefusal:
-              "Isolated test servers are turned off in Settings, and Dyad won't run Neon tests against your real database. Turn them back on to run tests for this app.",
+              "Isolated test servers are turned off in Settings, and Triad won't run Neon tests against your real database. Turn them back on to run tests for this app.",
           };
     if (sandboxUnavailable) {
       finalResult = withIsolationCleanupWarning(
@@ -2636,7 +2636,7 @@ async function executeAppTestsWithIsolation(
               "The previous test environment could not be restored. Restart the app to recover its database settings before running more tests.",
           };
         }
-        const realAppPath = getDyadAppPath(claimedApp.path);
+        const realAppPath = getTriadAppPath(claimedApp.path);
         try {
           // Written into the REAL app, before the capture, so the snapshot
           // carries it: a sandboxed preview run executes from the workspace,
@@ -2709,9 +2709,9 @@ async function executeAppTestsWithIsolation(
                 capturedEnv,
               ))
             ) {
-              throw new DyadError(
+              throw new TriadError(
                 CONFIGURATION_CHANGED_MESSAGE,
-                DyadErrorKind.Precondition,
+                TriadErrorKind.Precondition,
               );
             }
           } catch (error) {
@@ -2760,7 +2760,7 @@ async function executeAppTestsWithIsolation(
     workspace = prepareResult.workspace;
     const capturedProvider = prepareResult.provider;
     // Set here, not when the route was chosen: this flag drives the cleanup
-    // UI, and a run whose setup failed has no sandbox to claim Dyad is
+    // UI, and a run whose setup failed has no sandbox to claim Triad is
     // deleting. Recorded once rather than re-read later, because the setting
     // can change while the run is in flight and the UI has to describe what
     // this run actually did.
@@ -3031,7 +3031,7 @@ async function executeAppTestsWithIsolation(
                 results: [],
                 infraError: {
                   message:
-                    "Dyad couldn't authorize the isolated test server with Neon Auth, so the tests were not run. Check your Neon connection and try again.",
+                    "Triad couldn't authorize the isolated test server with Neon Auth, so the tests were not run. Check your Neon connection and try again.",
                 },
                 isolation: prepared.isolation,
               };
@@ -3200,9 +3200,9 @@ async function executeAppTestsWithIsolation(
     // Anything reaching here is a test-infrastructure failure (isolation setup,
     // teardown, spawn), not a product exception — classify it so telemetry
     // routes it by kind instead of counting it as unclassified.
-    throw isDyadError(error)
+    throw isTriadError(error)
       ? error
-      : new DyadError(finalResult.infraError!.message, DyadErrorKind.Internal, {
+      : new TriadError(finalResult.infraError!.message, TriadErrorKind.Internal, {
           cause: error,
         });
   } finally {
@@ -3301,7 +3301,7 @@ export function registerTestsHandlers() {
   );
   createTypedHandler(testsContracts.listAppTests, async (_event, params) => {
     const app = await getApp(params.appId);
-    const appPath = getDyadAppPath(app.path);
+    const appPath = getTriadAppPath(app.path);
     const matches = await listSpecFiles(appPath);
     const specs = await Promise.all(
       matches.map(async (file) => ({
@@ -3321,7 +3321,7 @@ export function registerTestsHandlers() {
     testsContracts.getTestScreenshot,
     async (_event, params) => {
       const app = await getApp(params.appId);
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
       return {
         dataUrl: await readTestScreenshotDataUrl(
           appPath,
@@ -3341,15 +3341,15 @@ export function registerTestsHandlers() {
 
   createTypedHandler(testsContracts.deleteAppTest, async (_event, params) => {
     const app = await getApp(params.appId);
-    const appPath = getDyadAppPath(app.path);
+    const appPath = getTriadAppPath(app.path);
     // Only ever delete something that looks like one of the spec paths
     // `listAppTests` produces — the same guard the runner uses, so a
     // compromised renderer can't turn this into an arbitrary file delete.
     const testFile = normalizeRunTestFile(params.testFile);
     if (!testFile) {
-      throw new DyadError(
+      throw new TriadError(
         `Invalid test file: ${params.testFile}`,
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
 
@@ -3382,9 +3382,9 @@ export function registerTestsHandlers() {
           await fs.promises.lstat(fullPath);
         } catch (error: any) {
           if (error?.code === "ENOENT") {
-            throw new DyadError(
+            throw new TriadError(
               `Test file not found: ${testFile}`,
-              DyadErrorKind.NotFound,
+              TriadErrorKind.NotFound,
             );
           }
           throw error;
@@ -3432,7 +3432,7 @@ export function registerTestsHandlers() {
     testsContracts.detectLegacyTests,
     async (_event, params) => {
       const app = await getApp(params.appId);
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
       const specs = await detectLegacyPlaywrightSpecs(appPath);
       const files = specs.map((file) => ({
         file,
@@ -3446,7 +3446,7 @@ export function registerTestsHandlers() {
     testsContracts.migrateLegacyTests,
     async (_event, params) => {
       const app = await getApp(params.appId);
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
       // Serialize against test runs (same numeric appId lock) so a move can't
       // interleave with a run's env swap / dev-server restart.
       //

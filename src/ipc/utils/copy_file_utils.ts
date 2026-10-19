@@ -4,8 +4,8 @@ import log from "electron-log";
 import { assertMutationPathAllowed, safeJoin } from "./path_utils";
 import { gitAdd } from "./git_utils";
 import {
-  DYAD_MEDIA_DIR_NAME,
-  isWithinDyadMediaDir,
+  TRIAD_MEDIA_DIR_NAME,
+  isWithinTriadMediaDir,
   resolveAttachmentLogicalPath,
 } from "./media_path_utils";
 import {
@@ -18,11 +18,11 @@ import {
   isSharedServerModule,
   extractFunctionNameFromPath,
 } from "../../supabase_admin/supabase_utils";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { db } from "@/db";
 import { apps } from "@/db/schema";
 import { eq } from "drizzle-orm";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 
 const logger = log.scope("copy_file_utils");
 
@@ -36,10 +36,10 @@ export interface CopyFileResult {
 }
 
 /**
- * Copy a file within a Dyad app, with security validation, git staging,
+ * Copy a file within a Triad app, with security validation, git staging,
  * and optional Supabase function deployment.
  *
- * @throws Error if an absolute source path is outside the app's .dyad/media directory.
+ * @throws Error if an absolute source path is outside the app's .triad/media directory.
  *   Relative paths are resolved within the app root (consistent with write_file access).
  * @throws Error if the source file does not exist
  */
@@ -62,8 +62,8 @@ export async function executeCopyFile({
   const readsMedia =
     from.startsWith("attachments:") ||
     path.isAbsolute(from) ||
-    normalizedSource === DYAD_MEDIA_DIR_NAME ||
-    normalizedSource.startsWith(`${DYAD_MEDIA_DIR_NAME}/`);
+    normalizedSource === TRIAD_MEDIA_DIR_NAME ||
+    normalizedSource.startsWith(`${TRIAD_MEDIA_DIR_NAME}/`);
   const result = await appOperationCoordinator.run(
     {
       appId,
@@ -83,27 +83,27 @@ export async function executeCopyFile({
         where: eq(apps.id, appId),
       });
       if (!app) {
-        throw new DyadError("App not found", DyadErrorKind.NotFound);
+        throw new TriadError("App not found", TriadErrorKind.NotFound);
       }
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
       const { supabaseProjectId, supabaseOrganizationSlug } = app;
 
-      // Resolve the source path: allow both .dyad/media paths and app-relative paths
+      // Resolve the source path: allow both .triad/media paths and app-relative paths
       let fromFullPath: string;
       if (from.startsWith("attachments:")) {
         const attachment = await resolveAttachmentLogicalPath(appPath, from);
         if (!attachment) {
-          throw new DyadError(
+          throw new TriadError(
             `Attachment does not exist: ${from}`,
-            DyadErrorKind.NotFound,
+            TriadErrorKind.NotFound,
           );
         }
         fromFullPath = attachment.filePath;
       } else if (path.isAbsolute(from)) {
-        // Security: only allow absolute paths within the app's .dyad/media directory
-        if (!isWithinDyadMediaDir(from, appPath)) {
+        // Security: only allow absolute paths within the app's .triad/media directory
+        if (!isWithinTriadMediaDir(from, appPath)) {
           throw new Error(
-            `Absolute source paths are only allowed within the .dyad/media directory`,
+            `Absolute source paths are only allowed within the .triad/media directory`,
           );
         }
         fromFullPath = path.resolve(from);
@@ -118,9 +118,9 @@ export async function executeCopyFile({
       const toFullPath = safeJoin(appPath, operationPath);
 
       if (!fs.existsSync(fromFullPath)) {
-        throw new DyadError(
+        throw new TriadError(
           `Source file does not exist: ${from}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
 
@@ -131,10 +131,10 @@ export async function executeCopyFile({
       const resolvedAppPath = fs.realpathSync(appPath);
       if (
         path.isAbsolute(from) &&
-        !isWithinDyadMediaDir(realFromPath, resolvedAppPath)
+        !isWithinTriadMediaDir(realFromPath, resolvedAppPath)
       ) {
         throw new Error(
-          `Source path resolves to a location outside the .dyad/media directory (possible symlink traversal)`,
+          `Source path resolves to a location outside the .triad/media directory (possible symlink traversal)`,
         );
       }
       if (

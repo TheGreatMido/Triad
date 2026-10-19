@@ -107,7 +107,7 @@ vi.mock("./app_run_actor_service", () => ({
   },
 }));
 vi.mock("../../paths/paths", () => ({
-  getDyadAppPath: (p: string) => `/apps/${p}`,
+  getTriadAppPath: (p: string) => `/apps/${p}`,
 }));
 vi.mock("electron-log", () => ({
   default: {
@@ -147,14 +147,14 @@ beforeEach(() => {
   mocks.readEnvFileIfExists.mockResolvedValue(null);
   mocks.createTempTestUser.mockResolvedValue({
     userId: "user-1",
-    email: "dyad-test+1@dyad.test",
+    email: "triad-test+1@triad.test",
     password: "pw",
     projectUrl: "https://sb-1.supabase.co",
   });
   mocks.deleteTempTestUser.mockResolvedValue(true);
   mocks.getPublishableKey.mockResolvedValue("anon-key-123");
   mocks.createNeonTestAccount.mockResolvedValue({
-    email: "neon-test@dyad.test",
+    email: "neon-test@triad.test",
     password: "neon-pw",
   });
   mocks.ensureNeonAuthTrustedDomain.mockResolvedValue(null);
@@ -194,14 +194,14 @@ describe("per-case database isolation", () => {
       branchId: "temporary",
       origin: "http://127.0.0.1:52150",
     });
-    for (const email of ["first@dyad.test", "retry@dyad.test"]) {
+    for (const email of ["first@triad.test", "retry@triad.test"]) {
       mocks.createNeonTestAccount.mockResolvedValueOnce({
         email,
         password: "pw",
       });
       expect(await prepared.testCaseLifecycle!.beforeEach()).toEqual({
-        DYAD_TEST_USER_EMAIL: email,
-        DYAD_TEST_USER_PASSWORD: "pw",
+        TRIAD_TEST_USER_EMAIL: email,
+        TRIAD_TEST_USER_PASSWORD: "pw",
       });
       await prepared.testCaseLifecycle!.afterEach();
     }
@@ -271,13 +271,13 @@ describe("per-case database isolation", () => {
     for (const userId of ["first", "second"]) {
       mocks.createTempTestUser.mockResolvedValueOnce({
         userId,
-        email: `${userId}@dyad.test`,
+        email: `${userId}@triad.test`,
         password: userId,
         projectUrl: "https://project.supabase.co",
       });
       expect(await lifecycle.beforeEach()).toMatchObject({
-        DYAD_TEST_USER_EMAIL: `${userId}@dyad.test`,
-        DYAD_TEST_SUPABASE_ANON_KEY: "anon-key-123",
+        TRIAD_TEST_USER_EMAIL: `${userId}@triad.test`,
+        TRIAD_TEST_SUPABASE_ANON_KEY: "anon-key-123",
       });
       await lifecycle.afterEach();
       expect(mocks.deleteTempTestUser).toHaveBeenLastCalledWith(
@@ -340,7 +340,7 @@ describe("per-case database isolation", () => {
     // No default user exists for the rejected attempt, so there's no deletion.
     expect(mocks.deleteTempTestUser).toHaveBeenCalledTimes(1);
     expect(await lifecycle.beforeEach()).toMatchObject({
-      DYAD_TEST_USER_EMAIL: "dyad-test+1@dyad.test",
+      TRIAD_TEST_USER_EMAIL: "triad-test+1@triad.test",
     });
     await lifecycle.afterEach();
     expect(mocks.createTempTestUser).toHaveBeenCalledTimes(3);
@@ -466,7 +466,7 @@ describe("per-case database isolation", () => {
         });
         expect(prepared.infraError).toBeUndefined();
         expect(mocks.createNeonTestAccount).not.toHaveBeenCalled();
-        for (const email of ["first@dyad.test", "second@dyad.test"]) {
+        for (const email of ["first@triad.test", "second@triad.test"]) {
           if (withAuth)
             mocks.createNeonTestAccount.mockResolvedValueOnce({
               email,
@@ -475,7 +475,7 @@ describe("per-case database isolation", () => {
           const credentials = await prepared.testCaseLifecycle!.beforeEach();
           expect(credentials).toEqual(
             withAuth
-              ? { DYAD_TEST_USER_EMAIL: email, DYAD_TEST_USER_PASSWORD: "pw" }
+              ? { TRIAD_TEST_USER_EMAIL: email, TRIAD_TEST_USER_PASSWORD: "pw" }
               : {},
           );
           await prepared.testCaseLifecycle!.afterEach();
@@ -631,9 +631,9 @@ describe("prepareIsolatedTestDatabase — Supabase test-user path", () => {
     expect(prepared.isolation.reason).toBeUndefined();
     expect(prepared.testRunnerEnv).toBeUndefined();
     expect(prepared.testCredentials).toMatchObject({
-      DYAD_TEST_USER_EMAIL: "dyad-test+1@dyad.test",
-      DYAD_TEST_USER_PASSWORD: "pw",
-      DYAD_TEST_SUPABASE_URL: "https://sb-1.supabase.co",
+      TRIAD_TEST_USER_EMAIL: "triad-test+1@triad.test",
+      TRIAD_TEST_USER_PASSWORD: "pw",
+      TRIAD_TEST_SUPABASE_URL: "https://sb-1.supabase.co",
     });
     expect(prepared.infraError).toBeUndefined();
     expect(prepared.authorizeRuntimeOrigin).toBeUndefined();
@@ -767,7 +767,7 @@ describe("prepareIsolatedTestDatabase — Neon happy path", () => {
           );
           expect(prepared.authSetup).toEqual({
             mode: "neon-better-auth",
-            email: "neon-test@dyad.test",
+            email: "neon-test@triad.test",
             password: "neon-pw",
           });
         } else {
@@ -871,7 +871,7 @@ describe("prepareIsolatedTestDatabase — Neon happy path", () => {
       "DATABASE_URL=postgres://live\n",
     );
     mocks.markAndDeleteTempTestBranch.mockResolvedValue(true);
-    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "dyad-isolation-"));
+    const sandbox = fs.mkdtempSync(path.join(os.tmpdir(), "triad-isolation-"));
     const envPath = path.join(sandbox, ".env.local");
     try {
       const prepared = await prepareIsolatedTestDatabase({
@@ -1100,12 +1100,12 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
           mocks.ensureNeonAuthTrustedDomain.mock.invocationCallOrder[0],
         ).toBeLessThan(mocks.createNeonTestAccount.mock.invocationCallOrder[0]);
         expect(prepared.testCredentials).toEqual({
-          DYAD_TEST_USER_EMAIL: "neon-test@dyad.test",
-          DYAD_TEST_USER_PASSWORD: "neon-pw",
+          TRIAD_TEST_USER_EMAIL: "neon-test@triad.test",
+          TRIAD_TEST_USER_PASSWORD: "neon-pw",
         });
         expect(prepared.authSetup).toEqual({
           mode: "neon-better-auth",
-          email: "neon-test@dyad.test",
+          email: "neon-test@triad.test",
           password: "neon-pw",
         });
         await prepared.authorizeRuntimeOrigin?.("http://127.0.0.1:49999");
@@ -1177,8 +1177,8 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
 
     expect(mocks.ensureNeonAuthTrustedDomain).not.toHaveBeenCalled();
     expect(prepared.testCredentials).toEqual({
-      DYAD_TEST_USER_EMAIL: "neon-test@dyad.test",
-      DYAD_TEST_USER_PASSWORD: "neon-pw",
+      TRIAD_TEST_USER_EMAIL: "neon-test@triad.test",
+      TRIAD_TEST_USER_PASSWORD: "neon-pw",
     });
   });
 
@@ -1188,7 +1188,7 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
     // real branch the caller never got an id for. Reporting the run as having
     // left nothing behind would drop the user's only warning about it.
     mocks.createTempTestBranch.mockRejectedValue(new Error("auth blocked"));
-    mocks.trackedTestBranchId.mockResolvedValue("dyad-cleanup-only:v1:leaked");
+    mocks.trackedTestBranchId.mockResolvedValue("triad-cleanup-only:v1:leaked");
     mocks.markAndDeleteTempTestBranch.mockResolvedValue(false);
 
     const prepared = await prepareIsolatedTestDatabase({
@@ -1201,7 +1201,7 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
 
     expect(mocks.markAndDeleteTempTestBranch).toHaveBeenCalledWith(
       expect.objectContaining({ id: 1 }),
-      "dyad-cleanup-only:v1:leaked",
+      "triad-cleanup-only:v1:leaked",
     );
     await expect(prepared.teardown()).resolves.toMatchObject({
       remoteCleanupCompleted: false,
@@ -1352,11 +1352,11 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
       organizationSlug: "org-1",
     });
     expect(prepared.testCredentials).toMatchObject({
-      DYAD_TEST_SUPABASE_ANON_KEY: "anon-key-123",
+      TRIAD_TEST_SUPABASE_ANON_KEY: "anon-key-123",
     });
     expect(prepared.authSetup).toEqual({
       mode: "supabase-password",
-      email: "dyad-test+1@dyad.test",
+      email: "triad-test+1@triad.test",
       password: "pw",
       projectUrl: "https://sb-1.supabase.co",
       anonKey: "anon-key-123",
@@ -1395,7 +1395,7 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
       stop.abort();
       return {
         userId: "user-1",
-        email: "dyad-test+1@dyad.test",
+        email: "triad-test+1@triad.test",
         password: "pw",
         projectUrl: "https://sb-1.supabase.co",
       };
@@ -1432,10 +1432,10 @@ describe("prepareIsolatedTestDatabase — auth provisioning", () => {
     expect(prepared.isolation.mode).toBe("supabase-test-user");
     expect(prepared.authSetup).toBeUndefined();
     expect(prepared.testCredentials).not.toHaveProperty(
-      "DYAD_TEST_SUPABASE_ANON_KEY",
+      "TRIAD_TEST_SUPABASE_ANON_KEY",
     );
     expect(prepared.testCredentials).toMatchObject({
-      DYAD_TEST_USER_EMAIL: "dyad-test+1@dyad.test",
+      TRIAD_TEST_USER_EMAIL: "triad-test+1@triad.test",
     });
   });
 });

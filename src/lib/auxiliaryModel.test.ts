@@ -6,7 +6,7 @@ it.each(["anthropic", "google", "ollama", "custom"])(
   "routes Pro BYO %s helpers through the engine without mutating main-chat settings",
   (provider) => {
     const settings = {
-      enableDyadPro: true,
+      enableTriadPro: true,
       providerSettings: { auto: { apiKey: { value: "pro-key" } } },
       proModelUsage: "api-key",
       selectedModel: { provider, name: "chosen", connection: "api-key" },
@@ -27,10 +27,10 @@ it.each(["pro", "subscription", undefined] as const)(
 );
 it.each([false, true])(
   "does not enable engine billing without Pro access (toggle %s)",
-  (enableDyadPro) => {
+  (enableTriadPro) => {
     const settings = {
       proModelUsage: "api-key",
-      enableDyadPro,
+      enableTriadPro,
       providerSettings: {},
     } as unknown as UserSettings;
     expect(getAuxiliarySettings(settings)).toBe(settings);
@@ -39,7 +39,7 @@ it.each([false, true])(
 it("preserves free BYO with a saved Pro key when Pro is off", () => {
   const settings = {
     proModelUsage: "api-key",
-    enableDyadPro: false,
+    enableTriadPro: false,
     providerSettings: { auto: { apiKey: { value: "pro-key" } } },
   } as unknown as UserSettings;
   expect(getAuxiliarySettings(settings)).toBe(settings);

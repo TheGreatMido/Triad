@@ -1,4 +1,4 @@
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { IS_TEST_BUILD } from "@/ipc/utils/test_utils";
 import { getProjectApiKeys } from "./supabase_management_client";
 
@@ -25,9 +25,9 @@ export async function getSupabaseAdminKey({
     reveal: true,
   });
   if (!keys?.length) {
-    throw new DyadError(
+    throw new TriadError(
       `No API keys found for Supabase project ${projectId}.`,
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
   // Legacy keys remain listed even after being disabled. Prefer a revealed
@@ -37,9 +37,9 @@ export async function getSupabaseAdminKey({
     keys.find((key) => key.type === "secret") ??
     keys.find((key) => key.name === "service_role");
   if (!secret?.api_key) {
-    throw new DyadError(
+    throw new TriadError(
       `No secret key (or legacy service_role key) found for Supabase project ${projectId}. Create a secret key in Supabase under Settings → API Keys.`,
-      DyadErrorKind.NotFound,
+      TriadErrorKind.NotFound,
     );
   }
   return {

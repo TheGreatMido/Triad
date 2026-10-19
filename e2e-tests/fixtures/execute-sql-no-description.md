@@ -1,7 +1,7 @@
 No description!
 
-<dyad-execute-sql>
+<triad-execute-sql>
 DROP TABLE users;
-</dyad-execute-sql>
+</triad-execute-sql>
 
 Done.

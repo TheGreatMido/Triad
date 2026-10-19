@@ -5,7 +5,7 @@ import { chats } from "@/db/schema";
 import { eq } from "drizzle-orm";
 import { getLogs } from "@/lib/log_store";
 import { formatLogsForAI } from "@/shared/format_logs";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const readLogsSchema = z.object({
   type: z
@@ -63,9 +63,9 @@ export const readLogsTool: ToolDefinition<z.infer<typeof readLogsSchema>> = {
 
     const summary = parts.join(" | ");
 
-    return `<dyad-read-logs ${filters.join(" ")}>
+    return `<triad-read-logs ${filters.join(" ")}>
 ${summary}
-</dyad-read-logs>`;
+</triad-read-logs>`;
   },
 
   execute: async (args, ctx: AgentContext) => {
@@ -76,7 +76,7 @@ ${summary}
     });
 
     if (!chat || !chat.app) {
-      throw new DyadError("Chat or app not found.", DyadErrorKind.NotFound);
+      throw new TriadError("Chat or app not found.", TriadErrorKind.NotFound);
     }
 
     const appId = chat.app.id;
@@ -150,7 +150,7 @@ ${summary}
 
     // Output the complete results in a single tag
     ctx.onXmlComplete(
-      `<dyad-read-logs ${filters.join(" ")} count="${recentLogs.length}">\n${summary}\n\n${escapeXmlContent(formattedLogs)}\n</dyad-read-logs>`,
+      `<triad-read-logs ${filters.join(" ")} count="${recentLogs.length}">\n${summary}\n\n${escapeXmlContent(formattedLogs)}\n</triad-read-logs>`,
     );
 
     return formattedLogs;

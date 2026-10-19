@@ -4,9 +4,9 @@ import log from "electron-log";
 import { createTypedHandler } from "./base";
 import { freeModelQuotaContracts } from "../types/free_model_quota";
 import { readSettings } from "@/main/settings";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
-import { isDyadProEnabled } from "@/lib/schemas";
-import { getDyadEngineBaseUrl } from "../utils/dyad_engine_url";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
+import { isTriadProEnabled } from "@/lib/schemas";
+import { getTriadEngineBaseUrl } from "../utils/triad_engine_url";
 
 const logger = log.scope("free_model_quota_handlers");
 
@@ -28,14 +28,14 @@ export async function getFreeModelQuotaStatus() {
   const settings = readSettings();
   const apiKey = settings.providerSettings?.auto?.apiKey?.value;
 
-  if (!settings.enableDyadPro || !isDyadProEnabled(settings) || !apiKey) {
-    throw new DyadError(
-      "Dyad Pro must be enabled to check free model quota.",
-      DyadErrorKind.Auth,
+  if (!settings.enableTriadPro || !isTriadProEnabled(settings) || !apiKey) {
+    throw new TriadError(
+      "Triad Pro must be enabled to check free model quota.",
+      TriadErrorKind.Auth,
     );
   }
 
-  const baseURL = getDyadEngineBaseUrl().replace(/\/$/, "");
+  const baseURL = getTriadEngineBaseUrl().replace(/\/$/, "");
   let response: Awaited<ReturnType<typeof fetch>>;
   try {
     response = await fetch(`${baseURL}/free/quota`, {
@@ -46,9 +46,9 @@ export async function getFreeModelQuotaStatus() {
     });
   } catch (error) {
     logger.warn("Failed to fetch free model quota.", error);
-    throw new DyadError(
-      "Unable to fetch Dyad Free quota.",
-      DyadErrorKind.External,
+    throw new TriadError(
+      "Unable to fetch Triad Free quota.",
+      TriadErrorKind.External,
     );
   }
 
@@ -59,11 +59,11 @@ export async function getFreeModelQuotaStatus() {
     logger.warn(
       `Failed to fetch free model quota. Status: ${response.status}. Body: ${errorSummary}`,
     );
-    throw new DyadError(
-      "Unable to fetch Dyad Free quota.",
+    throw new TriadError(
+      "Unable to fetch Triad Free quota.",
       response.status === 401 || response.status === 403
-        ? DyadErrorKind.Auth
-        : DyadErrorKind.External,
+        ? TriadErrorKind.Auth
+        : TriadErrorKind.External,
     );
   }
 

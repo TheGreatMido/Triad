@@ -14,7 +14,7 @@ import { FAKE_LLM_BASE_PORT } from "./helpers/test-ports";
  *
  * What this proves that the GitHub-backed deploy spec does not: the deploy
  * key lands on the GitLab project (read-only), and Coolify is told to clone
- * from the SSH URL GitLab reports, port and all, rather than one Dyad made up.
+ * from the SSH URL GitLab reports, port and all, rather than one Triad made up.
  */
 
 /** Both features are behind experiments, off unless the user turns them on. */
@@ -63,7 +63,7 @@ test("deploys a GitLab-linked app through a deploy key on the project", async ({
   await po.gitlabConnector.chooseProvider();
   await po.gitlabConnector.connect();
   const projectName = `coolify-gitlab-e2e-${Date.now()}`;
-  await po.gitlabConnector.createProject(projectName, "dyad-team");
+  await po.gitlabConnector.createProject(projectName, "triad-team");
 
   // Connect Coolify and pick where the app deploys.
   await po.page.getByRole("tab", { name: "Your Own Server" }).click();
@@ -100,10 +100,10 @@ test("deploys a GitLab-linked app through a deploy key on the project", async ({
   );
   expect(applications[0].git_branch).toBe("main");
 
-  // The public half of Dyad's key sits on the project, read-only.
+  // The public half of Triad's key sits on the project, read-only.
   const keys = await po.gitlabConnector.getDeployKeys();
   expect(keys).toHaveLength(1);
-  expect(keys[0].project).toBe(`dyad-team/${projectName}`);
+  expect(keys[0].project).toBe(`triad-team/${projectName}`);
   expect(keys[0].can_push).toBe(false);
   expect(keys[0].key).toMatch(/^ssh-ed25519 /);
 

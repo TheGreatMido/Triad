@@ -9,7 +9,7 @@ import { desc, eq, and, like } from "drizzle-orm";
 import type { ChatSearchResult, ChatSummary } from "../../lib/schemas";
 
 import log from "electron-log";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { createTypedHandler } from "./base";
 import { getHandlerContext } from "./handler_context";
 import { entityDisposalBus } from "@/window_infrastructure/main/entity_disposal_bus";
@@ -106,9 +106,9 @@ async function mutateChatAfterDrainingStreams({
 export function registerChatHandlers() {
   const assertClaudeExperiment = () => {
     if (!getHandlerContext().readSettings().enableClaudeCodeSubscription)
-      throw new DyadError(
+      throw new TriadError(
         'Turn on "Enable Claude Code subscription" in Settings → Experiments.',
-        DyadErrorKind.Precondition,
+        TriadErrorKind.Precondition,
       );
   };
   createTypedHandler(chatContracts.claudeCodeModels, () => {
@@ -194,7 +194,7 @@ export function registerChatHandlers() {
     });
 
     if (!chat) {
-      throw new DyadError("Chat not found", DyadErrorKind.NotFound);
+      throw new TriadError("Chat not found", TriadErrorKind.NotFound);
     }
 
     return {
@@ -219,7 +219,7 @@ export function registerChatHandlers() {
       });
 
       if (!chat) {
-        throw new DyadError("Chat not found", DyadErrorKind.NotFound);
+        throw new TriadError("Chat not found", TriadErrorKind.NotFound);
       }
 
       // Detaching revokes read access, so it has to reach the turn that is
@@ -269,7 +269,7 @@ export function registerChatHandlers() {
     });
 
     if (!chat) {
-      throw new DyadError("Chat not found", DyadErrorKind.NotFound);
+      throw new TriadError("Chat not found", TriadErrorKind.NotFound);
     }
 
     return {
@@ -369,7 +369,7 @@ export function registerChatHandlers() {
           where: eq(chats.id, chatId),
         });
         if (!current)
-          throw new DyadError("Chat not found", DyadErrorKind.NotFound);
+          throw new TriadError("Chat not found", TriadErrorKind.NotFound);
         if (modelSelection) {
           const history = await db.query.messages.findMany({
             where: eq(messages.chatId, chatId),
@@ -382,9 +382,9 @@ export function registerChatHandlers() {
               modelSelection,
             )
           ) {
-            throw new DyadError(
+            throw new TriadError(
               BACKEND_SWITCH_MESSAGE,
-              DyadErrorKind.Precondition,
+              TriadErrorKind.Precondition,
             );
           }
           updates.executionBackend = executionBackendForModel(modelSelection);
@@ -408,7 +408,7 @@ export function registerChatHandlers() {
       .returning({ isFavorite: chats.isFavorite });
 
     if (updated.length === 0) {
-      throw new DyadError("Chat not found", DyadErrorKind.NotFound);
+      throw new TriadError("Chat not found", TriadErrorKind.NotFound);
     }
 
     return updated[0];

@@ -2,7 +2,7 @@ import log from "electron-log";
 import fetch from "node-fetch";
 import { createTypedHandler } from "./base";
 import { systemContracts } from "../types/system";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { IS_TEST_BUILD } from "@/ipc/utils/test_utils";
 import { discardCapture, getCapture } from "@/ipc/utils/screenshot_captures";
 
@@ -29,9 +29,9 @@ function assertSignedUrl(url: unknown): asserts url is string {
     typeof url === "string" &&
     (url.startsWith("https://") || (IS_TEST_BUILD && isTestUploadUrl(url)));
   if (!isSignedUrl) {
-    throw new DyadError(
+    throw new TriadError(
       "Invalid signed URL provided",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
 }
@@ -150,9 +150,9 @@ export function registerUploadHandlers() {
 
     // Validate content type
     if (!contentType || typeof contentType !== "string") {
-      throw new DyadError(
+      throw new TriadError(
         "Invalid content type provided",
-        DyadErrorKind.Validation,
+        TriadErrorKind.Validation,
       );
     }
 

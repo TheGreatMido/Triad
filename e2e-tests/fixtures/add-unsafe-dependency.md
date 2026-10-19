@@ -1,5 +1,5 @@
 I found a package to add for this app.
 
-<dyad-add-dependency packages="axois"></dyad-add-dependency>
+<triad-add-dependency packages="axois"></triad-add-dependency>
 
 Please review and approve the dependency addition.

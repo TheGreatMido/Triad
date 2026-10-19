@@ -7,7 +7,7 @@ import type {
   MachineHostContext,
 } from "@/distributed_machines/definition";
 import { REMOTE_MACHINE_PROTOCOL_VERSION } from "@/distributed_machines/remote_protocol";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import { queryInvalidationBus } from "@/window_infrastructure/main/query_invalidation_bus";
 import { ignore } from "@/state_machines/types";
 import {
@@ -163,7 +163,7 @@ function reconcileRestore(
     session: current.session,
     error: {
       message:
-        "Dyad restarted during an interrupted version restore. Inspect and repair the repository before continuing.",
+        "Triad restarted during an interrupted version restore. Inspect and repair the repository before continuing.",
     },
     restoreRecovery: recovery,
   };
@@ -212,7 +212,7 @@ function transitionActor(
               session: fallback.session,
               error: {
                 message:
-                  "Dyad restarted while switching branches. Return to the original branch before continuing.",
+                  "Triad restarted while switching branches. Return to the original branch before continuing.",
               },
             };
     } else if (
@@ -229,7 +229,7 @@ function transitionActor(
               session: current.session,
               error: {
                 message:
-                  "Dyad restarted during a version checkout. Return to the original branch before continuing.",
+                  "Triad restarted during a version checkout. Return to the original branch before continuing.",
               },
             };
     }
@@ -685,7 +685,7 @@ async function appExists(appId: number): Promise<boolean> {
 async function authorizeApp(appId: number): Promise<void> {
   if (appId === 0) return;
   if (!(await appExists(appId))) {
-    throw new DyadError("App not found", DyadErrorKind.Auth);
+    throw new TriadError("App not found", TriadErrorKind.Auth);
   }
 }
 
@@ -822,9 +822,9 @@ export const versionPreviewDefinition: Definition = {
     authorizeSubscribe: ({ key }) => authorizeApp(key.appId),
     authorizeDispatch: async ({ sender, key, event }) => {
       if (key.appId === 0) {
-        throw new DyadError(
+        throw new TriadError(
           "A real app is required for version preview",
-          DyadErrorKind.Auth,
+          TriadErrorKind.Auth,
         );
       }
       await authorizeApp(key.appId);

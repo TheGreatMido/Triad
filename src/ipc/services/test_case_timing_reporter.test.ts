@@ -24,7 +24,7 @@ afterEach(() => {
 
 function setup() {
   // The CLI reporter option must also work under parent paths containing commas.
-  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "dyad,case-timing-"));
+  const directory = fs.mkdtempSync(path.join(os.tmpdir(), "triad,case-timing-"));
   directories.push(directory);
   const artifacts = path.join(directory, "test-results", "invocation");
   fs.mkdirSync(artifacts, { recursive: true });
@@ -62,7 +62,7 @@ it("keeps parallel attempts separate and includes time in fixtures with custom t
   for (const [key, value] of Object.entries(recording.env))
     vi.stubEnv(key, value);
   const Reporter = createRequire(import.meta.url)(
-    path.join(artifacts, "dyad-timing-reporter.cjs"),
+    path.join(artifacts, "triad-timing-reporter.cjs"),
   );
   const reporter = new Reporter();
   const first = { id: "private-path-and-title", repeatEachIndex: 0 };

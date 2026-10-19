@@ -1,6 +1,6 @@
 import { z } from "zod";
 import type { ToolSet } from "ai";
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import type { SubagentThreadSummary } from "@/ipc/types";
 import { getErrorMessage } from "@/lib/errors";
 
@@ -252,7 +252,7 @@ export const spawnAgentTool: ToolDefinition<
   usesEngineEndpoint: true,
   isEnabled: (ctx) =>
     Boolean(
-      ctx.isDyadPro &&
+      ctx.isTriadPro &&
       (ctx.canUseExplorerSubagent || ctx.canUseImplementerSubagent) &&
       !ctx.subagentThreadId,
     ),
@@ -277,7 +277,7 @@ export const spawnAgentTool: ToolDefinition<
       ctx.spawnedImplementerThreadIds.push(threadId);
     }
     ctx.onXmlComplete(
-      `<dyad-subagent chat-id="${escapeXmlAttr(String(ctx.chatId))}" thread-id="${escapeXmlAttr(threadId)}" persona="${escapeXmlAttr(args.persona)}" task-name="${escapeXmlAttr(args.task_name)}"></dyad-subagent>`,
+      `<triad-subagent chat-id="${escapeXmlAttr(String(ctx.chatId))}" thread-id="${escapeXmlAttr(threadId)}" persona="${escapeXmlAttr(args.persona)}" task-name="${escapeXmlAttr(args.task_name)}"></triad-subagent>`,
     );
     let subagent: SubagentThreadSummary;
     try {
@@ -292,13 +292,13 @@ export const spawnAgentTool: ToolDefinition<
       } catch (cancellationError) {
         // Keep the thread registered so the end-of-turn barrier remains
         // fail-closed when cancellation itself did not complete.
-        throw new DyadError(
+        throw new TriadError(
           `The sub-agent wait failed: ${getErrorMessage(error)} Cancellation also failed: ${getErrorMessage(cancellationError)}`,
-          isDyadError(error)
+          isTriadError(error)
             ? error.kind
-            : isDyadError(cancellationError)
+            : isTriadError(cancellationError)
               ? cancellationError.kind
-              : DyadErrorKind.Conflict,
+              : TriadErrorKind.Conflict,
           { cause: new AggregateError([error, cancellationError]) },
         );
       }
@@ -349,7 +349,7 @@ const threadIdsSchema = z.object({ thread_ids: z.array(z.string()).min(1) });
 
 function canUseAdvancedSubagentTools(ctx: AgentContext): boolean {
   return Boolean(
-    ctx.isDyadPro && ctx.canUseAdvancedSubagentTools && !ctx.subagentThreadId,
+    ctx.isTriadPro && ctx.canUseAdvancedSubagentTools && !ctx.subagentThreadId,
   );
 }
 
@@ -483,7 +483,7 @@ export const exploreCodeTool: ToolDefinition<
       )),
   buildXml: (args, isComplete) => {
     if (!args.query || isComplete) return undefined;
-    return `<dyad-explore-code${buildExploreCodeAttributes(args)}>Exploring...`;
+    return `<triad-explore-code${buildExploreCodeAttributes(args)}>Exploring...`;
   },
   execute: async (args, ctx) => {
     const appPath = resolveTargetAppPath(ctx, args.app_name);
@@ -503,7 +503,7 @@ export const exploreCodeTool: ToolDefinition<
       truncated: result.truncated,
     });
     ctx.onXmlComplete(
-      `<dyad-explore-code${attributes}>\n${escapeXmlContent(resultText)}\n</dyad-explore-code>`,
+      `<triad-explore-code${attributes}>\n${escapeXmlContent(resultText)}\n</triad-explore-code>`,
     );
     return resultText;
   },

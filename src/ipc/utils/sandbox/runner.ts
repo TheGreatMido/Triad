@@ -1,7 +1,7 @@
 import fs from "node:fs";
 import path from "node:path";
 import { Worker } from "node:worker_threads";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   buildSandboxCapabilitiesWithObserver,
   type SandboxHostCallObserver,
@@ -34,7 +34,7 @@ import {
  * script run, ran out of memory, or exited early), as opposed to an error
  * raised by the guest script.
  */
-export class SandboxWorkerError extends DyadError {}
+export class SandboxWorkerError extends TriadError {}
 
 export function classifySandboxWorkerError(error: unknown): SandboxWorkerError {
   const code =
@@ -44,14 +44,14 @@ export function classifySandboxWorkerError(error: unknown): SandboxWorkerError {
   if (code === "ERR_WORKER_OUT_OF_MEMORY") {
     return new SandboxWorkerError(
       `Sandbox script ran out of memory (worker heap limit is ${SANDBOX_WORKER_HEAP_LIMIT_MB} MB).`,
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
       { cause: error },
     );
   }
   const message = error instanceof Error ? error.message : String(error);
   return new SandboxWorkerError(
     `Sandbox worker failed: ${message}`,
-    DyadErrorKind.Internal,
+    TriadErrorKind.Internal,
     { cause: error },
   );
 }
@@ -90,7 +90,7 @@ function resolveSandboxWorkerPath(): string | undefined {
   if (isTestRuntime()) {
     // Vitest cannot run the TypeScript worker entry directly. A test that
     // builds the worker bundle can point the runner at the output.
-    const override = process.env.DYAD_SANDBOX_WORKER_PATH;
+    const override = process.env.TRIAD_SANDBOX_WORKER_PATH;
     if (override) {
       return override;
     }
@@ -102,16 +102,16 @@ function resolveSandboxWorkerPath(): string | undefined {
   if (isTestRuntime()) {
     return undefined;
   }
-  throw new DyadError(
+  throw new TriadError(
     "Sandbox worker script is missing from the application build.",
-    DyadErrorKind.Internal,
+    TriadErrorKind.Internal,
   );
 }
 
-function cancelledError(): DyadError {
-  return new DyadError(
+function cancelledError(): TriadError {
+  return new TriadError(
     "Sandbox script cancelled.",
-    DyadErrorKind.UserCancelled,
+    TriadErrorKind.UserCancelled,
   );
 }
 
@@ -177,9 +177,9 @@ function runSandboxScriptInWorker(
       settle(
         () =>
           reject(
-            new DyadError(
+            new TriadError(
               `Sandbox host execution timed out after ${SANDBOX_WALL_CLOCK_TIMEOUT_MS}ms.`,
-              DyadErrorKind.External,
+              TriadErrorKind.External,
             ),
           ),
         true,
@@ -208,9 +208,9 @@ function runSandboxScriptInWorker(
         settle(
           () =>
             reject(
-              new DyadError(
+              new TriadError(
                 `Sandbox script timed out after ${params.timeoutMs}ms of VM execution.`,
-                DyadErrorKind.External,
+                TriadErrorKind.External,
               ),
             ),
           true,
@@ -331,9 +331,9 @@ function runSandboxScriptInWorker(
       settle(
         () =>
           reject(
-            new DyadError(
+            new TriadError(
               "Sandbox worker sent an unknown message.",
-              DyadErrorKind.Internal,
+              TriadErrorKind.Internal,
             ),
           ),
         true,
@@ -352,7 +352,7 @@ function runSandboxScriptInWorker(
               code === 0
                 ? "Sandbox worker exited without returning a result."
                 : `Sandbox worker exited with code ${code}.`,
-              DyadErrorKind.Internal,
+              TriadErrorKind.Internal,
             ),
           ),
         false,
@@ -367,9 +367,9 @@ export async function runSandboxScript(
   if (
     Buffer.byteLength(params.script, "utf8") > SANDBOX_SCRIPT_SOURCE_LIMIT_BYTES
   ) {
-    throw new DyadError(
+    throw new TriadError(
       "Sandbox script is too large.",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
 

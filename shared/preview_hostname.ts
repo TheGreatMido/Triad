@@ -1,11 +1,11 @@
-import { DyadError, DyadErrorKind } from "../src/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "../src/errors/triad_error";
 
 /** Stable browser identity; unlike proxy ports, app IDs are never reduced modulo a range. */
 export function getAppPreviewHostname(appId: number): string {
   if (!Number.isSafeInteger(appId) || appId <= 0) {
-    throw new DyadError(
+    throw new TriadError(
       "Preview app ID must be a positive safe integer",
-      DyadErrorKind.Validation,
+      TriadErrorKind.Validation,
     );
   }
   return `app-${appId}.localhost`;

@@ -2,7 +2,7 @@ import { buildCompactionBlock } from "@/ipc/handlers/compaction/compaction_utils
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { eq } from "drizzle-orm";
 import { apps, chats, messages } from "@/db/schema";
-import { DyadErrorKind } from "@/errors/dyad_error";
+import { TriadErrorKind } from "@/errors/triad_error";
 import {
   type HandlerTestHarness,
   setupHandlerTestHarness,
@@ -112,7 +112,7 @@ describe("registerChatHandlers", () => {
       cli.models.mockClear();
       cli.usage.mockClear();
       await expect(harness.invokeHandler(channel)).rejects.toMatchObject({
-        kind: DyadErrorKind.Precondition,
+        kind: TriadErrorKind.Precondition,
       });
       expect(cli.status).not.toHaveBeenCalled();
       expect(cli.models).not.toHaveBeenCalled();
@@ -135,7 +135,7 @@ describe("registerChatHandlers", () => {
     expect(cli.status).toHaveBeenLastCalledWith({ force: true });
   });
 
-  it.each(["dyad", "claude-code"] as const)(
+  it.each(["triad", "claude-code"] as const)(
     "switches an empty %s chat backend and rejects switching once messages exist",
     async (executionBackend) => {
       const appId = Number(
@@ -147,8 +147,8 @@ describe("registerChatHandlers", () => {
           .lastInsertRowid,
       );
       const modelSelection = {
-        provider: executionBackend === "dyad" ? "claude-code" : "auto",
-        name: executionBackend === "dyad" ? "sonnet" : "auto",
+        provider: executionBackend === "triad" ? "claude-code" : "auto",
+        name: executionBackend === "triad" ? "sonnet" : "auto",
         effortLevel: "medium",
       };
       await harness.invokeHandler("update-chat", { chatId, modelSelection });
@@ -158,7 +158,7 @@ describe("registerChatHandlers", () => {
         .where(eq(chats.id, chatId))
         .get();
       expect(updated).toMatchObject({
-        executionBackend: executionBackend === "dyad" ? "claude-code" : "dyad",
+        executionBackend: executionBackend === "triad" ? "claude-code" : "triad",
         modelSelection,
       });
       harness.db
@@ -173,12 +173,12 @@ describe("registerChatHandlers", () => {
         harness.invokeHandler("update-chat", {
           chatId,
           modelSelection: {
-            provider: executionBackend === "dyad" ? "auto" : "claude-code",
+            provider: executionBackend === "triad" ? "auto" : "claude-code",
             name: "sonnet",
             effortLevel: "medium",
           },
         }),
-      ).rejects.toMatchObject({ kind: DyadErrorKind.Precondition });
+      ).rejects.toMatchObject({ kind: TriadErrorKind.Precondition });
       expect(
         harness.db.select().from(chats).where(eq(chats.id, chatId)).get(),
       ).toEqual(updated);
@@ -352,7 +352,7 @@ describe("registerChatHandlers", () => {
         isFavorite: true,
       }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.NotFound,
+      kind: TriadErrorKind.NotFound,
       message: "Chat not found",
     });
   });
@@ -580,7 +580,7 @@ describe("registerChatHandlers", () => {
         appId: 1,
       }),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.NotFound,
+      kind: TriadErrorKind.NotFound,
       message: "Chat not found",
     });
   });

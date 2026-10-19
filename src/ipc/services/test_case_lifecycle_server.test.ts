@@ -41,7 +41,7 @@ afterEach(async () => {
 async function setup(onSlowShutdown?: () => void, timing?: TestRunTiming) {
   const lifecycle = {
     beforeEach: vi.fn(async (_signal?: AbortSignal) => ({
-      DYAD_TEST_USER_EMAIL: "new@dyad.test",
+      TRIAD_TEST_USER_EMAIL: "new@triad.test",
     })),
     afterEach: vi.fn(async (_signal?: AbortSignal) => {}),
   };
@@ -178,7 +178,7 @@ describe("test case lifecycle bridge", () => {
     const warning = vi.fn();
     const { lifecycle, server, request } = await setup(warning);
     let started!: () => void;
-    let finish!: (value: { DYAD_TEST_USER_EMAIL: string }) => void;
+    let finish!: (value: { TRIAD_TEST_USER_EMAIL: string }) => void;
     const ready = new Promise<void>((resolve) => {
       started = resolve;
     });
@@ -202,7 +202,7 @@ describe("test case lifecycle bridge", () => {
       expect(drained).toBe(false);
       expect(lifecycle.afterEach).not.toHaveBeenCalled();
     } finally {
-      finish({ DYAD_TEST_USER_EMAIL: "late@dyad.test" });
+      finish({ TRIAD_TEST_USER_EMAIL: "late@triad.test" });
       await closed;
       await pendingRequest;
     }
@@ -245,7 +245,7 @@ describe("test case lifecycle bridge", () => {
   it("cleans up an abandoned attempt and ignores its stale teardown", async () => {
     const { lifecycle, request } = await setup();
     expect(await (await request("before/one")).json()).toEqual({
-      DYAD_TEST_USER_EMAIL: "new@dyad.test",
+      TRIAD_TEST_USER_EMAIL: "new@triad.test",
     });
     await request("before/two");
     expect(lifecycle.afterEach).toHaveBeenCalledTimes(1);
@@ -270,7 +270,7 @@ describe("test case lifecycle bridge", () => {
 
   it("drains in-flight provisioning before cleaning up a killed worker", async () => {
     const { lifecycle, server, request } = await setup();
-    let finish!: (value: { DYAD_TEST_USER_EMAIL: string }) => void;
+    let finish!: (value: { TRIAD_TEST_USER_EMAIL: string }) => void;
     let started!: () => void;
     const startedPromise = new Promise<void>((resolve) => {
       started = resolve;
@@ -285,7 +285,7 @@ describe("test case lifecycle bridge", () => {
     await startedPromise;
     const closed = server.close();
     expect(lifecycle.afterEach).not.toHaveBeenCalled();
-    finish({ DYAD_TEST_USER_EMAIL: "created@dyad.test" });
+    finish({ TRIAD_TEST_USER_EMAIL: "created@triad.test" });
     await closed;
     await pendingRequest;
     servers.splice(servers.indexOf(server), 1);
@@ -303,7 +303,7 @@ describe("test case lifecycle bridge", () => {
         source: "panel",
       });
       const directory = fs.mkdtempSync(
-        path.join(os.tmpdir(), "dyad-case-fixture-"),
+        path.join(os.tmpdir(), "triad-case-fixture-"),
       );
       directories.push(directory);
       const logFile = path.join(directory, "events.jsonl");
@@ -321,8 +321,8 @@ describe("test case lifecycle bridge", () => {
                 record(`create-${id}`);
                 if (creationRejected && id > 1) return {};
                 return {
-                  DYAD_TEST_USER_EMAIL: String(id),
-                  DYAD_TEST_USER_PASSWORD: `password-${id}`,
+                  TRIAD_TEST_USER_EMAIL: String(id),
+                  TRIAD_TEST_USER_PASSWORD: `password-${id}`,
                 };
               },
             ),
@@ -352,14 +352,14 @@ describe("test case lifecycle bridge", () => {
       const helpers = `
 import { test, expect } from '@playwright/test';
 import { appendFileSync } from 'node:fs';
-const record = (phase) => appendFileSync(${JSON.stringify(logFile)}, JSON.stringify(phase + '-' + (process.env.DYAD_TEST_USER_EMAIL ?? 'custom')) + '\\n');
+const record = (phase) => appendFileSync(${JSON.stringify(logFile)}, JSON.stringify(phase + '-' + (process.env.TRIAD_TEST_USER_EMAIL ?? 'custom')) + '\\n');
 test.beforeEach(({}, info) => {
   expect(process.env.SUPABASE_SECRET_KEY).toBe('fixture-only-test-key');
   if (${creationRejected} && info.title !== 'first') {
-    expect(process.env.DYAD_TEST_USER_EMAIL).toBeUndefined();
-    expect(process.env.DYAD_TEST_USER_PASSWORD).toBeUndefined();
+    expect(process.env.TRIAD_TEST_USER_EMAIL).toBeUndefined();
+    expect(process.env.TRIAD_TEST_USER_PASSWORD).toBeUndefined();
   } else {
-    expect(process.env.DYAD_TEST_USER_PASSWORD).toBe('password-' + process.env.DYAD_TEST_USER_EMAIL);
+    expect(process.env.TRIAD_TEST_USER_PASSWORD).toBe('password-' + process.env.TRIAD_TEST_USER_EMAIL);
   }
   record('before');
 });
@@ -400,8 +400,8 @@ test('next file', () => record('test'));
                 ...server.env,
                 ...caseTimings.env,
                 CI: "true",
-                DYAD_TEST_USER_EMAIL: "stale@dyad.test",
-                DYAD_TEST_USER_PASSWORD: "stale-password",
+                TRIAD_TEST_USER_EMAIL: "stale@triad.test",
+                TRIAD_TEST_USER_PASSWORD: "stale-password",
                 SUPABASE_SECRET_KEY: "fixture-only-test-key",
               },
               stdio: ["ignore", "pipe", "pipe"],

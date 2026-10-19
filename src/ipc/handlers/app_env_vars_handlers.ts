@@ -7,7 +7,7 @@ import * as path from "path";
 import { db } from "../../db";
 import { apps } from "../../db/schema";
 import { eq } from "drizzle-orm";
-import { getDyadAppPath } from "../../paths/paths";
+import { getTriadAppPath } from "../../paths/paths";
 import {
   ENV_FILE_NAME,
   parseEnvFile,
@@ -16,7 +16,7 @@ import {
 import { queueCloudSandboxSnapshotSync } from "../utils/cloud_sandbox_provider";
 import { createTypedHandler } from "./base";
 import { miscContracts } from "../types/misc";
-import { DyadError, DyadErrorKind, isDyadError } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind, isTriadError } from "@/errors/triad_error";
 import { createAppOperationHandler } from "../utils/app_mutation_lock";
 import { readAppResource } from "../services/app_operation_coordinator";
 
@@ -29,10 +29,10 @@ export function registerAppEnvVarsHandlers() {
       });
 
       if (!app) {
-        throw new DyadError("App not found", DyadErrorKind.NotFound);
+        throw new TriadError("App not found", TriadErrorKind.NotFound);
       }
 
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
       const envFilePath = path.join(appPath, ENV_FILE_NAME);
 
       // If .env.local doesn't exist, return empty array
@@ -67,10 +67,10 @@ export function registerAppEnvVarsHandlers() {
           });
 
           if (!app) {
-            throw new DyadError("App not found", DyadErrorKind.NotFound);
+            throw new TriadError("App not found", TriadErrorKind.NotFound);
           }
 
-          const appPath = getDyadAppPath(app.path);
+          const appPath = getTriadAppPath(app.path);
           const envFilePath = path.join(appPath, ENV_FILE_NAME);
 
           // Serialize environment variables to .env.local format
@@ -83,7 +83,7 @@ export function registerAppEnvVarsHandlers() {
             changedPaths: [ENV_FILE_NAME],
           });
         } catch (error) {
-          if (isDyadError(error)) throw error;
+          if (isTriadError(error)) throw error;
           console.error("Error setting app environment variables:", error);
           throw new Error(
             `Failed to set environment variables: ${error instanceof Error ? error.message : "Unknown error"}`,

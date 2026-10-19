@@ -51,7 +51,7 @@ function setBudgetHandler(
 
 function resetNonProSettings() {
   writeSettings({
-    enableDyadPro: false,
+    enableTriadPro: false,
     providerSettings: {},
     isTestMode: false,
   });
@@ -87,7 +87,7 @@ describe("promo message (integration)", () => {
       engine: true,
       autoApprove: true,
       settings: {
-        enableDyadPro: false,
+        enableTriadPro: false,
         isTestMode: false,
         providerSettings: {},
       },
@@ -120,7 +120,7 @@ describe("promo message (integration)", () => {
       {},
       { timeout: 15_000 },
     );
-    expect(promo.textContent).toMatch(/Dyad|GitHub|subreddit|X/);
+    expect(promo.textContent).toMatch(/Triad|GitHub|subreddit|X/);
     expect(within(promo).getByRole("button")).toBeTruthy();
 
     await harness.waitForStreamEnd(chatId);
@@ -128,12 +128,12 @@ describe("promo message (integration)", () => {
   }, 60_000);
 
   it.each([true, false])(
-    "does not show a promo when the user has a Pro key and enableDyadPro is %s",
-    async (enableDyadPro) => {
+    "does not show a promo when the user has a Pro key and enableTriadPro is %s",
+    async (enableTriadPro) => {
       writeSettings({
-        enableDyadPro,
+        enableTriadPro,
         providerSettings: {
-          auto: { apiKey: { value: "dyad-pro-key" } },
+          auto: { apiKey: { value: "triad-pro-key" } },
         },
         isTestMode: false,
       });
@@ -209,7 +209,7 @@ describe("promo message (integration)", () => {
         name: message.cta,
       }),
     );
-    expect(await screen.findByText("Unlock Dyad Pro")).toBeTruthy();
+    expect(await screen.findByText("Unlock Triad Pro")).toBeTruthy();
   }, 60_000);
 
   it("opens an external URL from a community promo CTA", async () => {

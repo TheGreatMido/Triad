@@ -135,7 +135,7 @@ testWithNotificationsEnabled(
 
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(
-        `dyad-chat-complete-${chatId}`,
+        `triad-chat-complete-${chatId}`,
       );
 
     expect(notification.title).toBe("minimal");
@@ -164,7 +164,7 @@ testWithNotificationsEnabled(
 
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(
-        `dyad-chat-complete-${chatId}`,
+        `triad-chat-complete-${chatId}`,
       );
 
     expect(notification.title).toBe("minimal");
@@ -194,7 +194,7 @@ testWithNotificationsEnabled(
     await triggerHidden(po);
     await po.chatActions.sendPrompt("hello", { skipWaitForCompletion: true });
 
-    const tag = `dyad-chat-complete-${chatId}`;
+    const tag = `triad-chat-complete-${chatId}`;
     let notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.closed).toBe(false);
@@ -240,7 +240,7 @@ testWithNotificationsEnabled(
     });
     await triggerDifferentChat(po, initialChatId);
 
-    const tag = `dyad-chat-complete-${initialChatId}`;
+    const tag = `triad-chat-complete-${initialChatId}`;
     await po.browserNotifications.waitForNotificationWithTag(tag);
 
     // Click notification to navigate back
@@ -266,7 +266,7 @@ testWithNotificationsEnabled(
     const chatId = await createChat(po);
 
     await po.browserNotifications.injectFakeNotifications();
-    const tag = `dyad-chat-complete-${chatId}`;
+    const tag = `triad-chat-complete-${chatId}`;
 
     // Send first message
     await triggerHidden(po);
@@ -342,7 +342,7 @@ testWithNotificationsEnabled(
 
     // Check for warning toast
     await po.toastNotifications.waitForToastWithText(
-      "Enable notifications for Dyad",
+      "Enable notifications for Triad",
     );
   },
 );
@@ -375,7 +375,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-agent-consent-test-request";
+    const tag = "triad-agent-consent-test-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.requireInteraction).toBe(true);
@@ -409,7 +409,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const agentTag = "dyad-agent-consent-agent-resolved-request";
+    const agentTag = "triad-agent-consent-agent-resolved-request";
     const agentNotification =
       await po.browserNotifications.waitForNotificationWithTag(agentTag);
     expect(agentNotification.closed).toBe(false);
@@ -479,7 +479,7 @@ testWithNotificationsEnabled(
       await po.browserNotifications.getCreatedNotifications();
     expect(
       notifications.some(
-        (item) => item.tag === "dyad-mcp-consent-mcp-in-flight-request",
+        (item) => item.tag === "triad-mcp-consent-mcp-in-flight-request",
       ),
     ).toBe(false);
   },
@@ -513,7 +513,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-agent-consent-test-request";
+    const tag = "triad-agent-consent-test-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.requireInteraction).toBe(true);
@@ -548,7 +548,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-agent-consent-test-request";
+    const tag = "triad-agent-consent-test-request";
     await po.browserNotifications.waitForNotificationWithTag(tag);
 
     await po.browserNotifications.clickNotificationWithTag(tag);
@@ -586,7 +586,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-mcp-consent-mcp-request";
+    const tag = "triad-mcp-consent-mcp-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.body).toContain("mcp_tool");
@@ -624,7 +624,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-mcp-consent-mcp-request";
+    const tag = "triad-mcp-consent-mcp-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.body).toContain("mcp_tool");
@@ -662,7 +662,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-mcp-consent-mcp-request";
+    const tag = "triad-mcp-consent-mcp-request";
     await po.browserNotifications.waitForNotificationWithTag(tag);
 
     await po.browserNotifications.clickNotificationWithTag(tag);
@@ -704,7 +704,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-plan-questionnaire-plan-request";
+    const tag = "triad-plan-questionnaire-plan-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.body).toContain("Planning Questions");
@@ -746,7 +746,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-plan-questionnaire-plan-request";
+    const tag = "triad-plan-questionnaire-plan-request";
     const notification =
       await po.browserNotifications.waitForNotificationWithTag(tag);
     expect(notification.body).toContain("Planning Questions");
@@ -788,7 +788,7 @@ testWithNotificationsEnabled(
       { chatId },
     );
 
-    const tag = "dyad-plan-questionnaire-plan-request";
+    const tag = "triad-plan-questionnaire-plan-request";
     await po.browserNotifications.waitForNotificationWithTag(tag);
 
     await po.browserNotifications.clickNotificationWithTag(tag);

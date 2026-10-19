@@ -23,7 +23,7 @@ import type {
   ImageGenerationJobView,
   ImageGenerationStatus,
 } from "@/image_generation/state";
-import { buildDyadMediaUrlForApp } from "@/lib/dyadMediaUrl";
+import { buildTriadMediaUrlForApp } from "@/lib/triadMediaUrl";
 import { useGenerateImage } from "@/hooks/useGenerateImage";
 import { ImageLightbox } from "@/components/chat/ImageLightbox";
 
@@ -168,7 +168,7 @@ function ImageGenerationCard({ job }: { job: ImageGenerationJobView }) {
                   onClick={() => setLightboxOpen(true)}
                 >
                   <img
-                    src={buildDyadMediaUrlForApp(
+                    src={buildTriadMediaUrlForApp(
                       job.result.appId,
                       job.result.fileName,
                     )}
@@ -221,7 +221,7 @@ function ImageGenerationCard({ job }: { job: ImageGenerationJobView }) {
         job.result &&
         createPortal(
           <ImageLightbox
-            imageUrl={buildDyadMediaUrlForApp(
+            imageUrl={buildTriadMediaUrlForApp(
               job.result.appId,
               job.result.fileName,
             )}

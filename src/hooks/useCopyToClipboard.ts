@@ -3,21 +3,21 @@ import { getLanguage } from "@/utils/get_language";
 import { unescapeXmlAttr, unescapeXmlContent } from "../../shared/xmlEscape";
 
 const CUSTOM_TAG_NAMES = [
-  "dyad-write",
-  "dyad-rename",
-  "dyad-delete",
-  "dyad-add-dependency",
-  "dyad-execute-sql",
-  "dyad-add-integration",
-  "dyad-suggest-plugin",
-  "dyad-output",
-  "dyad-problem-report",
-  "dyad-chat-summary",
-  "dyad-edit",
-  "dyad-codebase-context",
-  "dyad-script",
+  "triad-write",
+  "triad-rename",
+  "triad-delete",
+  "triad-add-dependency",
+  "triad-execute-sql",
+  "triad-add-integration",
+  "triad-suggest-plugin",
+  "triad-output",
+  "triad-problem-report",
+  "triad-chat-summary",
+  "triad-edit",
+  "triad-codebase-context",
+  "triad-script",
   "think",
-  "dyad-command",
+  "triad-command",
 ];
 export const useCopyToClipboard = () => {
   const [copied, setCopied] = useState(false);
@@ -32,8 +32,8 @@ export const useCopyToClipboard = () => {
 
   const copyMessageContent = async (messageContent: string) => {
     try {
-      // Use the same parsing logic as DyadMarkdownParser but convert to clean text
-      const formattedContent = convertDyadContentToMarkdown(messageContent);
+      // Use the same parsing logic as TriadMarkdownParser but convert to clean text
+      const formattedContent = convertTriadContentToMarkdown(messageContent);
 
       // Copy to clipboard
       await navigator.clipboard.writeText(formattedContent);
@@ -53,11 +53,11 @@ export const useCopyToClipboard = () => {
     }
   };
 
-  // Convert Dyad content to clean markdown using the same parsing logic as DyadMarkdownParser
-  const convertDyadContentToMarkdown = (content: string): string => {
+  // Convert Triad content to clean markdown using the same parsing logic as TriadMarkdownParser
+  const convertTriadContentToMarkdown = (content: string): string => {
     if (!content) return "";
 
-    // Use the same parsing functions from DyadMarkdownParser
+    // Use the same parsing functions from TriadMarkdownParser
     const contentPieces = parseCustomTags(content);
 
     let result = "";
@@ -108,7 +108,7 @@ export const useCopyToClipboard = () => {
     return collapsed.trim();
   };
 
-  // Convert individual custom tags to markdown (reuse the same logic from DyadMarkdownParser)
+  // Convert individual custom tags to markdown (reuse the same logic from TriadMarkdownParser)
   const convertCustomTagToMarkdown = (tagInfo: any): string => {
     const { tag, attributes, content } = tagInfo;
 
@@ -116,7 +116,7 @@ export const useCopyToClipboard = () => {
       case "think":
         return `### Thinking\n\n${content}\n\n`;
 
-      case "dyad-write": {
+      case "triad-write": {
         const writePath = attributes.path || "file";
         const writeDesc = attributes.description || "";
         const language = getLanguage(writePath);
@@ -129,7 +129,7 @@ export const useCopyToClipboard = () => {
         return writeResult;
       }
 
-      case "dyad-edit": {
+      case "triad-edit": {
         const editPath = attributes.path || "file";
         const editDesc = attributes.description || "";
         const editLang = getLanguage(editPath);
@@ -142,23 +142,23 @@ export const useCopyToClipboard = () => {
         return editResult;
       }
 
-      case "dyad-rename": {
+      case "triad-rename": {
         const from = attributes.from || "";
         const to = attributes.to || "";
         return `### Rename: ${from} → ${to}\n\n`;
       }
 
-      case "dyad-delete": {
+      case "triad-delete": {
         const deletePath = attributes.path || "";
         return `### Delete: ${deletePath}\n\n`;
       }
 
-      case "dyad-add-dependency": {
+      case "triad-add-dependency": {
         const packages = attributes.packages || "";
         return `### Add Dependencies\n\n\`\`\`bash\n${packages}\n\`\`\`\n\n`;
       }
 
-      case "dyad-execute-sql": {
+      case "triad-execute-sql": {
         const sqlDesc = attributes.description || "";
         let sqlResult = `### Execute SQL\n\n`;
         if (sqlDesc) {
@@ -168,11 +168,11 @@ export const useCopyToClipboard = () => {
         return sqlResult;
       }
 
-      case "dyad-add-integration": {
+      case "triad-add-integration": {
         return `### Add Database Integration\n\n`;
       }
 
-      case "dyad-suggest-plugin": {
+      case "triad-suggest-plugin": {
         // Only settled outcomes appear in a transcript: a pending card is
         // superseded by its terminal card, and a dismissed one never
         // rendered.
@@ -188,7 +188,7 @@ export const useCopyToClipboard = () => {
         return `### Suggested plugin: ${pluginName}\n\n${reason ? `${reason}\n\n` : ""}`;
       }
 
-      case "dyad-codebase-context": {
+      case "triad-codebase-context": {
         const files = attributes.files || "";
         let contextResult = `### Codebase Context\n\n`;
         if (files) {
@@ -198,7 +198,7 @@ export const useCopyToClipboard = () => {
         return contextResult;
       }
 
-      case "dyad-output": {
+      case "triad-output": {
         const outputType = attributes.type || "info";
         const message = attributes.message || "";
         const emoji =
@@ -218,7 +218,7 @@ export const useCopyToClipboard = () => {
         return outputResult + "\n\n";
       }
 
-      case "dyad-script": {
+      case "triad-script": {
         const description = attributes.description || "Script";
         try {
           const payload = JSON.parse(content) as {
@@ -231,7 +231,7 @@ export const useCopyToClipboard = () => {
         }
       }
 
-      case "dyad-problem-report": {
+      case "triad-problem-report": {
         const summary = attributes.summary || "";
         let problemResult = `### Problem Report\n\n`;
         if (summary) {
@@ -243,8 +243,8 @@ export const useCopyToClipboard = () => {
         return problemResult + "\n\n";
       }
 
-      case "dyad-chat-summary":
-      case "dyad-command":
+      case "triad-chat-summary":
+      case "triad-command":
         // Don't include these in copy
         return "";
 
@@ -253,7 +253,7 @@ export const useCopyToClipboard = () => {
     }
   };
 
-  // Reuse the same parsing functions from DyadMarkdownParser but simplified
+  // Reuse the same parsing functions from TriadMarkdownParser but simplified
   const parseCustomTags = (content: string) => {
     const { processedContent } = preprocessUnclosedTags(content);
 

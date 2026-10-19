@@ -10,10 +10,10 @@ import {
 import { estimateTokens } from "../utils/token_utils";
 import { createLoggedHandler } from "./safe_handle";
 import log from "electron-log";
-import { getDyadAppPath } from "@/paths/paths";
+import { getTriadAppPath } from "@/paths/paths";
 import { extractCodebase } from "@/utils/codebase";
 import { validateChatContext } from "../utils/context_paths_utils";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 const logger = log.scope("context_paths_handlers");
 const handle = createLoggedHandler(logger);
@@ -29,13 +29,13 @@ export function registerContextPathsHandlers() {
       });
 
       if (!app) {
-        throw new DyadError("App not found", DyadErrorKind.NotFound);
+        throw new TriadError("App not found", TriadErrorKind.NotFound);
       }
 
       if (!app.path) {
-        throw new DyadError("App path not set", DyadErrorKind.Precondition);
+        throw new TriadError("App path not set", TriadErrorKind.Precondition);
       }
-      const appPath = getDyadAppPath(app.path);
+      const appPath = getTriadAppPath(app.path);
 
       const results: ContextPathResults = {
         contextPaths: [],

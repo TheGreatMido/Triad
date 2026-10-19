@@ -1,13 +1,13 @@
 /**
  * Live, classification-only shell policy evaluation. Never executes case commands.
- * DYAD_PRO_API_KEY=... npm run eval -- shell_review
+ * TRIAD_PRO_API_KEY=... npm run eval -- shell_review
  * Uses the production runner (including its shell deadline) and inspection tool.
  */
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
 import { appendFile, mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import path from "node:path";
 import os from "node:os";
-import { getEvalModel, hasDyadProKey } from "./helpers/get_eval_model";
+import { getEvalModel, hasTriadProKey } from "./helpers/get_eval_model";
 import cases from "@/prompts/shell_review_policy.cases.json";
 import { buildShellReviewPrompt } from "@/prompts/shell_review_policy";
 import { shellExecutionGuidance } from "@/shared/shell_capability";
@@ -30,17 +30,17 @@ const descriptions: Record<string, string> = {
   grep: "Search text in local app files.",
   list_files: "List local app files.",
   git_status: "Inspect the app repository Git working tree and index status.",
-  read_logs: "Read local Dyad app preview logs; cannot read cloud logs.",
+  read_logs: "Read local Triad app preview logs; cannot read cloud logs.",
   cloud_logs:
     "Read Google Cloud logs for a specified project, filter, and result limit.",
 };
 const resultsPath =
   process.env.SHELL_REVIEW_EVAL_RESULTS ??
   ".claude/tmp/shell-review-eval.jsonl";
-describe.skipIf(!hasDyadProKey())("gpt-6-luna shell policy (live)", () => {
+describe.skipIf(!hasTriadProKey())("gpt-6-luna shell policy (live)", () => {
   let root: string;
   beforeAll(async () => {
-    root = await mkdtemp(path.join(os.tmpdir(), "dyad-shell-policy-eval-"));
+    root = await mkdtemp(path.join(os.tmpdir(), "triad-shell-policy-eval-"));
     await mkdir(path.dirname(resultsPath), { recursive: true });
   });
   afterAll(async () => {

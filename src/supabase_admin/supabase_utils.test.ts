@@ -242,7 +242,7 @@ describe("getSupabaseFunctionsAffectedBySharedModules", () => {
   }
 
   beforeEach(async () => {
-    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-impact-"));
+    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-impact-"));
     await installTypeScriptForApp();
   });
 
@@ -510,7 +510,7 @@ describe("deployAffectedSupabaseFunctions scope", () => {
   let appPath: string;
 
   beforeEach(async () => {
-    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "dyad-deploy-scope-"));
+    appPath = await fs.mkdtemp(path.join(os.tmpdir(), "triad-deploy-scope-"));
     await fs.mkdir(path.join(appPath, "node_modules"), { recursive: true });
     await fs.symlink(
       path.dirname(require.resolve("typescript/package.json")),

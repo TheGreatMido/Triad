@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { getNeonClient } from "./neon_management_client";
 import { getConnectionUri, getNeonTableSchema } from "./neon_context";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 import {
   filterSchemaForTable,
   getSchemaFromSnapshot,
@@ -197,10 +197,10 @@ describe("Neon context", () => {
     );
   });
 
-  it("preserves existing DyadError classifications", async () => {
-    const authError = new DyadError(
+  it("preserves existing TriadError classifications", async () => {
+    const authError = new TriadError(
       "Neon authentication failed",
-      DyadErrorKind.Auth,
+      TriadErrorKind.Auth,
     );
     getNeonClientMock.mockRejectedValue(authError);
 

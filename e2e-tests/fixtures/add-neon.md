@@ -1,2 +1,2 @@
 Adding neon...
-<dyad-add-integration></dyad-add-integration>
+<triad-add-integration></triad-add-integration>

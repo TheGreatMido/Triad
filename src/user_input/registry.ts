@@ -7,7 +7,7 @@
  * the state-machine event enumeration. `request` also accepts an optional
  * requestId solely to preserve/test duplicate-correlation supersession.
  */
-import { DyadError, DyadErrorKind } from "../errors/dyad_error";
+import { TriadError, TriadErrorKind } from "../errors/triad_error";
 import type { Clock, ClockHandle, IdSource } from "../state_machines/clock";
 import { createTraceObserver } from "../state_machines/trace";
 import {
@@ -316,9 +316,9 @@ export function createUserInputRegistry(deps: {
     request(input, explicitRequestId, options) {
       const requestId = explicitRequestId ?? deps.idSource.next(input.kind);
       if (pendingOutcomes.has(requestId))
-        throw new DyadError(
+        throw new TriadError(
           "User input is being saved",
-          DyadErrorKind.Conflict,
+          TriadErrorKind.Conflict,
         );
       const ms =
         input.kind !== "questionnaire" && options?.deadline === "review"
@@ -406,9 +406,9 @@ export function createUserInputRegistry(deps: {
         response,
       });
       if (!applied) {
-        throw new DyadError(
+        throw new TriadError(
           `No pending user-input request: ${requestId}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
     },
@@ -463,9 +463,9 @@ export function createUserInputRegistry(deps: {
         requestId,
       });
       if (!applied) {
-        throw new DyadError(
+        throw new TriadError(
           `No due user-input request: ${requestId}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
     },
@@ -480,9 +480,9 @@ export function createUserInputRegistry(deps: {
         requestId,
       });
       if (!applied) {
-        throw new DyadError(
+        throw new TriadError(
           `No live user-input follow-up: ${requestId}`,
-          DyadErrorKind.NotFound,
+          TriadErrorKind.NotFound,
         );
       }
     },

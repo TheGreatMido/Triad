@@ -23,9 +23,9 @@ import {
   startSubscriptionUsage,
 } from "../services/codex_subscription_usage";
 import {
-  DyadErrorKind,
-  isDyadErrorKindFilteredFromTelemetry,
-} from "@/errors/dyad_error";
+  TriadErrorKind,
+  isTriadErrorKindFilteredFromTelemetry,
+} from "@/errors/triad_error";
 
 afterEach(() => {
   vi.unstubAllGlobals();
@@ -113,7 +113,7 @@ describe("Codex subscription Responses adapter", () => {
     vi.stubGlobal("fetch", fetch);
     const model = await createCodexSubscriptionModel("test", null);
     await expect(model.doStream({ prompt: [] })).rejects.toMatchObject({
-      kind: DyadErrorKind.External,
+      kind: TriadErrorKind.External,
       message: "ChatGPT subscription request failed (HTTP 503).",
       cause: undefined,
     });
@@ -158,14 +158,14 @@ describe("Codex subscription Responses adapter", () => {
     async (body) => {
       await expect(rejectedRequest(JSON.stringify(body))).rejects.toMatchObject(
         {
-          name: "DyadError",
-          kind: DyadErrorKind.Validation,
+          name: "TriadError",
+          kind: TriadErrorKind.Validation,
           message:
             "ChatGPT subscription request failed (HTTP 400). Encrypted content could not be verified. (code: invalid_encrypted_content)",
         },
       );
       expect(
-        isDyadErrorKindFilteredFromTelemetry(DyadErrorKind.Validation),
+        isTriadErrorKindFilteredFromTelemetry(TriadErrorKind.Validation),
       ).toBe(true);
     },
   );
@@ -225,7 +225,7 @@ describe("Codex subscription Responses adapter", () => {
         500,
       ),
     ).rejects.toMatchObject({
-      kind: DyadErrorKind.External,
+      kind: TriadErrorKind.External,
       message: "ChatGPT subscription request failed (HTTP 500).",
     });
   });
@@ -234,7 +234,7 @@ describe("Codex subscription Responses adapter", () => {
     const body = shapeSubscriptionRequest({
       model: "test",
       input: [
-        { role: "system", content: "Dyad instructions" },
+        { role: "system", content: "Triad instructions" },
         { role: "user", content: "hello" },
       ],
       tools: [{ type: "function", name: "read_file" }],
@@ -245,7 +245,7 @@ describe("Codex subscription Responses adapter", () => {
     expect(body).toMatchObject({
       store: false,
       stream: true,
-      instructions: "Dyad instructions",
+      instructions: "Triad instructions",
       input: [{ role: "user", content: "hello" }],
       tools: [{ type: "function", name: "read_file" }],
     });
@@ -330,7 +330,7 @@ describe("Codex subscription Responses adapter", () => {
       );
       const options = {
         model: await createCodexSubscriptionModel("requested-model", null),
-        system: "Dyad",
+        system: "Triad",
         prompt: "Hello",
         maxRetries: 0,
       };
@@ -342,7 +342,7 @@ describe("Codex subscription Responses adapter", () => {
       expect(sent).toMatchObject({
         store: false,
         stream: true,
-        instructions: "Dyad",
+        instructions: "Triad",
       });
       expect(finishSubscriptionUsage).toHaveBeenCalledWith(
         "usage-id",

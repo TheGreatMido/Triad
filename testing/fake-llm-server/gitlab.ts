@@ -15,7 +15,7 @@ const gitHttpMiddlewareFactory = require("git-http-mock-server/middleware");
  * Nothing in production code knows this fake exists: the same handlers, the
  * same client and the same git plumbing run against it.
  *
- * Serves the REST API Dyad uses (user, token, groups, projects, branches,
+ * Serves the REST API Triad uses (user, token, groups, projects, branches,
  * deploy keys) and git-over-HTTP for the projects it knows, backed by real
  * bare repositories so pushes, fetches and clones behave.
  */
@@ -32,7 +32,7 @@ const USER = {
 
 const NAMESPACES = [
   { id: 10, full_path: "gitlabuser", kind: "user", name: "GitLab User" },
-  { id: 20, full_path: "dyad-team", kind: "group", name: "Dyad Team" },
+  { id: 20, full_path: "triad-team", kind: "group", name: "Triad Team" },
 ];
 
 interface FakeProject {
@@ -66,7 +66,7 @@ function seedProjects(): FakeProject[] {
       id: 100,
       name: "existing-app",
       path: "existing-app",
-      path_with_namespace: "dyad-team/existing-app",
+      path_with_namespace: "triad-team/existing-app",
       namespace_id: 20,
       default_branch: "main",
       visibility: "private",
@@ -80,7 +80,7 @@ const state = {
   deployKeys: new Map<number, FakeDeployKey[]>(),
   nextKeyId: 1,
   pushEvents: [] as PushEvent[],
-  reposRoot: fs.mkdtempSync(path.join(os.tmpdir(), "dyad-gitlab-mock-")),
+  reposRoot: fs.mkdtempSync(path.join(os.tmpdir(), "triad-gitlab-mock-")),
 };
 
 function reset() {
@@ -94,7 +94,7 @@ function reset() {
   } catch {
     // A root that is already gone is fine.
   }
-  state.reposRoot = fs.mkdtempSync(path.join(os.tmpdir(), "dyad-gitlab-mock-"));
+  state.reposRoot = fs.mkdtempSync(path.join(os.tmpdir(), "triad-gitlab-mock-"));
 }
 
 function authed(req: Request, res: Response): boolean {
@@ -154,7 +154,7 @@ function keyMaterial(key: string): string {
 
 /**
  * The credential git sends: `Basic base64("oauth2:<token>")`, which is what
- * Dyad injects per invocation as `http.<host>/.extraheader`.
+ * Triad injects per invocation as `http.<host>/.extraheader`.
  */
 function hasGitBasicAuth(header: string | undefined): boolean {
   if (!header?.startsWith("Basic ")) return false;
@@ -304,7 +304,7 @@ export function registerFakeGitLab(app: Express) {
     if (!authed(req, res)) return;
     res.json({
       id: 1,
-      name: "Dyad",
+      name: "Triad",
       scopes: ["api"],
       active: true,
       expires_at: null,

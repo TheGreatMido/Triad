@@ -1,5 +1,5 @@
 ---
-name: Dyad Hub Issue
+name: Triad Hub Issue
 about: Found an issue with dyad.sh/hub?
 title: "[hub]"
 labels: "hub"

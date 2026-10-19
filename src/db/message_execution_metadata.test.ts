@@ -18,7 +18,7 @@ it("adds chat execution identity without changing existing messages", () => {
       .run("fixture", "/tmp/fixture");
     sqlite.prepare("INSERT INTO chats (app_id) VALUES (1)").run();
     const content =
-      '<dyad-claude-tool name="Read">historical card</dyad-claude-tool>';
+      '<triad-claude-tool name="Read">historical card</triad-claude-tool>';
     sqlite
       .prepare(
         "INSERT INTO messages (chat_id, role, content, model) VALUES (1, 'assistant', ?, ?)",
@@ -39,7 +39,7 @@ it("adds chat execution identity without changing existing messages", () => {
         )
         .get(),
     ).toEqual({
-      execution_backend: "dyad",
+      execution_backend: "triad",
       claude_session_id: null,
       claude_session_state: null,
     });

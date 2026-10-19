@@ -72,7 +72,7 @@ server.listen(0, "127.0.0.1", () => {
   }
 
   const endpoint = `http://127.0.0.1:${address.port}/subscription-status`;
-  console.log(`Starting Dyad with subscription fixture: ${state}`);
+  console.log(`Starting Triad with subscription fixture: ${state}`);
   console.log(`  endpoint: ${endpoint}`);
 
   const child = spawn(npmCommand, ["start"], {
@@ -80,8 +80,8 @@ server.listen(0, "127.0.0.1", () => {
     env: {
       ...process.env,
       NODE_ENV: "development",
-      DYAD_SUBSCRIPTION_STATUS_URL: endpoint,
-      DYAD_SUBSCRIPTION_STATUS_FIXTURE_API_KEY: fixtureApiKey,
+      TRIAD_SUBSCRIPTION_STATUS_URL: endpoint,
+      TRIAD_SUBSCRIPTION_STATUS_FIXTURE_API_KEY: fixtureApiKey,
     },
   });
 

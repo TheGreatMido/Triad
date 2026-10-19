@@ -1,9 +1,9 @@
 // Bridges Electron's utilityProcess parentPort API onto a plain
 // child_process.fork child so the real code-explorer worker bundle runs in
 // non-Electron test/benchmark runtimes. See electron_mock.ts utilityProcess.
-const bundle = process.env.DYAD_TEST_WORKER_BUNDLE;
+const bundle = process.env.TRIAD_TEST_WORKER_BUNDLE;
 if (!bundle) {
-  throw new Error("DYAD_TEST_WORKER_BUNDLE not set");
+  throw new Error("TRIAD_TEST_WORKER_BUNDLE not set");
 }
 process.parentPort = {
   on(event, listener) {

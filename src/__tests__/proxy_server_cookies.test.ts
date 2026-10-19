@@ -265,12 +265,12 @@ describe("proxy worker cookie rewriting", () => {
     const body = await getBody(await waitForStart());
 
     const escapedToken = "token&lt;&amp;&quot;boundary";
-    expect(body).toContain(`data-dyad-auth-token="${escapedToken}"`);
-    expect(body).toContain(`data-dyad-recorder-token="${escapedToken}"`);
-    expect(body).not.toContain(`data-dyad-auth-token="${authBootstrapToken}"`);
+    expect(body).toContain(`data-triad-auth-token="${escapedToken}"`);
+    expect(body).toContain(`data-triad-recorder-token="${escapedToken}"`);
+    expect(body).not.toContain(`data-triad-auth-token="${authBootstrapToken}"`);
     expect(body).not.toContain(
-      `data-dyad-recorder-token="${authBootstrapToken}"`,
+      `data-triad-recorder-token="${authBootstrapToken}"`,
     );
-    expect(body).toContain('data.type === "dyad-auth-login"');
+    expect(body).toContain('data.type === "triad-auth-login"');
   });
 });

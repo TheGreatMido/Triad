@@ -1,7 +1,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db";
 import { apps } from "../../db/schema";
-import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
+import { TriadError, TriadErrorKind } from "@/errors/triad_error";
 
 /**
  * The app row, or a NotFound error.
@@ -14,7 +14,7 @@ import { DyadError, DyadErrorKind } from "@/errors/dyad_error";
 export async function findAppOrThrow(appId: number) {
   const app = await db.query.apps.findFirst({ where: eq(apps.id, appId) });
   if (!app) {
-    throw new DyadError("App not found", DyadErrorKind.NotFound);
+    throw new TriadError("App not found", TriadErrorKind.NotFound);
   }
   return app;
 }

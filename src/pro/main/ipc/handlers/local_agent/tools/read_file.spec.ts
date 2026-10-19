@@ -6,7 +6,7 @@ import { readFileTool } from "./read_file";
 import type { AgentContext } from "./types";
 import {
   appendAttachmentManifestEntries,
-  getDyadMediaDir,
+  getTriadMediaDir,
 } from "@/ipc/utils/media_path_utils";
 import {
   AGENT_READ_FILE_RESULT_LIMIT_BYTES,
@@ -57,7 +57,7 @@ line 5`;
       "line 1\nline 2\nline 3\n",
     );
 
-    const mediaDir = getDyadMediaDir(testDir);
+    const mediaDir = getTriadMediaDir(testDir);
     await fs.promises.mkdir(mediaDir, { recursive: true });
     await fs.promises.writeFile(
       path.join(mediaDir, "stored-attachment.txt"),
@@ -89,9 +89,9 @@ line 5`;
       isSharedModulesChanged: false,
       sharedServerModulePaths: [],
       pendingFunctionDeploys: [],
-      isDyadPro: false,
+      isTriadPro: false,
       todos: [],
-      dyadRequestId: "test-request",
+      triadRequestId: "test-request",
       fileEditTracker: {},
       testingEnabled: true,
       testRunAttempts: new Map(),
@@ -576,7 +576,7 @@ line 5`;
 
     it("builds XML with path only", () => {
       const result = readFileTool.buildXml?.({ path: "src/App.tsx" }, false);
-      expect(result).toBe('<dyad-read path="src/App.tsx"></dyad-read>');
+      expect(result).toBe('<triad-read path="src/App.tsx"></triad-read>');
     });
 
     it("includes start_line attribute when provided", () => {
@@ -585,7 +585,7 @@ line 5`;
         false,
       );
       expect(result).toBe(
-        '<dyad-read path="src/App.tsx" start_line="10"></dyad-read>',
+        '<triad-read path="src/App.tsx" start_line="10"></triad-read>',
       );
     });
 
@@ -595,7 +595,7 @@ line 5`;
         false,
       );
       expect(result).toBe(
-        '<dyad-read path="src/App.tsx" end_line="50"></dyad-read>',
+        '<triad-read path="src/App.tsx" end_line="50"></triad-read>',
       );
     });
 
@@ -609,7 +609,7 @@ line 5`;
         false,
       );
       expect(result).toBe(
-        '<dyad-read path="src/App.tsx" start_line="10" end_line="50"></dyad-read>',
+        '<triad-read path="src/App.tsx" start_line="10" end_line="50"></triad-read>',
       );
     });
 
@@ -629,7 +629,7 @@ line 5`;
         false,
       );
       expect(result).toBe(
-        '<dyad-read path="src/App.tsx" app_name="other-app"></dyad-read>',
+        '<triad-read path="src/App.tsx" app_name="other-app"></triad-read>',
       );
     });
   });
@@ -709,22 +709,22 @@ line 5`;
       ).rejects.toThrow("File does not exist: missing.txt (in app: other-app)");
     });
 
-    it("blocks .dyad/ paths when targeting a referenced app", async () => {
+    it("blocks .triad/ paths when targeting a referenced app", async () => {
       mockContext.referencedApps.set("other-app", otherAppDir);
       await expect(
         readFileTool.execute(
-          { path: ".dyad/chats/secret.md", app_name: "other-app" },
+          { path: ".triad/chats/secret.md", app_name: "other-app" },
           mockContext,
         ),
-      ).rejects.toThrow(/Cannot read \.dyad\/ paths from referenced apps/);
+      ).rejects.toThrow(/Cannot read \.triad\/ paths from referenced apps/);
     });
 
-    it("blocks .dyad/ paths reached via traversal aliases (e.g. src/../.dyad/...)", async () => {
+    it("blocks .triad/ paths reached via traversal aliases (e.g. src/../.triad/...)", async () => {
       mockContext.referencedApps.set("other-app", otherAppDir);
-      const dyadDir = path.join(otherAppDir, ".dyad");
-      await fs.promises.mkdir(dyadDir, { recursive: true });
+      const triadDir = path.join(otherAppDir, ".triad");
+      await fs.promises.mkdir(triadDir, { recursive: true });
       await fs.promises.writeFile(
-        path.join(dyadDir, "secret.md"),
+        path.join(triadDir, "secret.md"),
         "should not be exposed",
       );
       await fs.promises.mkdir(path.join(otherAppDir, "src"), {
@@ -733,19 +733,19 @@ line 5`;
 
       await expect(
         readFileTool.execute(
-          { path: "src/../.dyad/secret.md", app_name: "other-app" },
+          { path: "src/../.triad/secret.md", app_name: "other-app" },
           mockContext,
         ),
-      ).rejects.toThrow(/Cannot read \.dyad\/ paths from referenced apps/);
+      ).rejects.toThrow(/Cannot read \.triad\/ paths from referenced apps/);
     });
 
     it.runIf(process.platform !== "win32")(
-      "blocks symlinks into a referenced app's protected .dyad directory",
+      "blocks symlinks into a referenced app's protected .triad directory",
       async () => {
         mockContext.referencedApps.set("other-app", otherAppDir);
-        const dyadDir = path.join(otherAppDir, ".dyad");
-        await fs.promises.mkdir(dyadDir, { recursive: true });
-        const privateFile = path.join(dyadDir, "private.txt");
+        const triadDir = path.join(otherAppDir, ".triad");
+        await fs.promises.mkdir(triadDir, { recursive: true });
+        const privateFile = path.join(triadDir, "private.txt");
         await fs.promises.writeFile(privateFile, "private");
         await fs.promises.symlink(
           privateFile,
@@ -757,22 +757,22 @@ line 5`;
             { path: "public-link.txt", app_name: "other-app" },
             mockContext,
           ),
-        ).rejects.toThrow(/Cannot read \.dyad\/ paths from referenced apps/);
+        ).rejects.toThrow(/Cannot read \.triad\/ paths from referenced apps/);
       },
     );
 
-    it("allows .dyad/ paths on the current app (no app_name)", async () => {
-      const dyadDir = path.join(testDir, ".dyad");
-      await fs.promises.mkdir(dyadDir, { recursive: true });
+    it("allows .triad/ paths on the current app (no app_name)", async () => {
+      const triadDir = path.join(testDir, ".triad");
+      await fs.promises.mkdir(triadDir, { recursive: true });
       await fs.promises.writeFile(
-        path.join(dyadDir, "notes.md"),
-        "local dyad metadata",
+        path.join(triadDir, "notes.md"),
+        "local triad metadata",
       );
       const result = await readFileTool.execute(
-        { path: ".dyad/notes.md" },
+        { path: ".triad/notes.md" },
         mockContext,
       );
-      expect(result).toBe("local dyad metadata");
+      expect(result).toBe("local triad metadata");
     });
   });
 

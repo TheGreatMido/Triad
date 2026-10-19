@@ -23,7 +23,7 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
-.dyad/
+.triad/
 
 
 === index.html ===
@@ -32,7 +32,7 @@ dist-ssr
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>dyad-generated-app</title>
+    <title>triad-generated-app</title>
   </head>
 
   <body>
@@ -71,7 +71,7 @@ dist-ssr
 }
 
 === pnpm-workspace.yaml ===
-[Dyad-managed pnpm workspace config]
+[Triad-managed pnpm workspace config]
 
 === src/App.tsx ===
 const App = () => <div>Minimal imported app</div>;
