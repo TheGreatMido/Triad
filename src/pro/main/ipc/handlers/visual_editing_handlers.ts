@@ -230,8 +230,9 @@ export function registerVisualEditingHandlers() {
     async (_event, analyseComponentParams: AnalyseComponentParams) => {
       const { appId, componentId } = analyseComponentParams;
       try {
-        const [filePath, lineStr] = componentId.split(":");
-        const line = parseInt(lineStr, 10);
+        const match = componentId.match(/^(.*?):(\d+)(?::(\d+))?$/);
+        const filePath = match ? match[1] : componentId.split(":")[0];
+        const line = match ? parseInt(match[2], 10) : 1;
 
         if (!filePath || isNaN(line)) {
           return { isDynamic: false, hasStaticText: false, hasImage: false };

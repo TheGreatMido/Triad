@@ -8,16 +8,18 @@
     // If runtimeId is provided, try to find element by runtime ID first
     if (runtimeId) {
       const elementByRuntimeId = document.querySelector(
-        `[data-triad-runtime-id="${runtimeId}"]`,
+        `[data-triad-runtime-id="${runtimeId}"], [data-dyad-runtime-id="${runtimeId}"]`,
       );
       if (elementByRuntimeId) {
         return elementByRuntimeId;
       }
     }
 
-    // Fall back to finding by triad-id (will get first match)
+    // Fall back to finding by triad-id or dyad-id (will get first match)
     const escaped = CSS.escape(triadId);
-    return document.querySelector(`[data-triad-id="${escaped}"]`);
+    return document.querySelector(
+      `[data-triad-id="${escaped}"], [data-dyad-id="${escaped}"]`,
+    );
   }
 
   function applyStyles(element, styles) {
@@ -311,21 +313,27 @@
 
     switch (type) {
       case "get-triad-component-styles":
+      case "get-dyad-component-styles":
         handleGetStyles(data);
         break;
       case "modify-triad-component-styles":
+      case "modify-dyad-component-styles":
         handleModifyStyles(data);
         break;
       case "enable-triad-text-editing":
+      case "enable-dyad-text-editing":
         handleEnableTextEditing(data);
         break;
       case "disable-triad-text-editing":
+      case "disable-dyad-text-editing":
         handleDisableTextEditing(data);
         break;
       case "get-triad-text-content":
+      case "get-dyad-text-content":
         handleGetTextContent(data);
         break;
       case "modify-triad-image-src":
+      case "modify-dyad-image-src":
         handleModifyImageSrc(data);
         break;
       case "cleanup-all-text-editing":

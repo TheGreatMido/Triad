@@ -52,11 +52,15 @@ describe("preview iframe command adapter", () => {
     expect(onComponentMessage).toHaveBeenCalledWith(selectorMessage);
     expect(PREVIEW_IFRAME_MESSAGE_ROUTES).toEqual({
       "triad-component-selector-initialized": "shared-and-component",
+      "dyad-component-selector-initialized": "shared-and-component",
       "triad-preview-reload-shortcut": "component",
+      "dyad-preview-reload-shortcut": "component",
       "triad-screenshot-response": "shared-and-component",
+      "dyad-screenshot-response": "shared-and-component",
       pushState: "machine",
       replaceState: "machine",
       "triad-document-loaded": "machine",
+      "dyad-document-loaded": "machine",
     });
 
     const responseMessage = {

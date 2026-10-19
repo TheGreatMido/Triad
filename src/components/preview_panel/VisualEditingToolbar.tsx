@@ -222,7 +222,10 @@ export function VisualEditingToolbar({
 
   useEffect(() => {
     const handleMessage = (event: MessageEvent) => {
-      if (event.data?.type === "triad-component-styles") {
+      if (
+        event.data?.type === "triad-component-styles" ||
+        event.data?.type === "dyad-component-styles"
+      ) {
         const { margin, padding, border, backgroundColor, text } =
           event.data.data;
 

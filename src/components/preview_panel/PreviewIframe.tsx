@@ -474,8 +474,9 @@ export const PreviewIframe = ({
     if (!componentId || !selectedAppId) return;
 
     // Parse componentId to extract file path and line number
-    const [filePath, lineStr] = componentId.split(":");
-    const lineNumber = parseInt(lineStr, 10);
+    const match = componentId.match(/^(.*?):(\d+)(?::(\d+))?$/);
+    const filePath = match ? match[1] : componentId.split(":")[0];
+    const lineNumber = match ? parseInt(match[2], 10) : 1;
 
     if (!filePath || isNaN(lineNumber)) {
       console.error("Invalid componentId format:", componentId);
@@ -675,7 +676,10 @@ export const PreviewIframe = ({
         return;
       }
 
-      if (event.data?.type === "triad-component-selector-initialized") {
+      if (
+        event.data?.type === "triad-component-selector-initialized" ||
+        event.data?.type === "dyad-component-selector-initialized"
+      ) {
         iframeRef.current?.contentWindow?.postMessage(
           { type: "triad-pro-mode", enabled: isProMode },
           "*",
@@ -683,7 +687,10 @@ export const PreviewIframe = ({
         return;
       }
 
-      if (event.data?.type === "triad-preview-reload-shortcut") {
+      if (
+        event.data?.type === "triad-preview-reload-shortcut" ||
+        event.data?.type === "dyad-preview-reload-shortcut"
+      ) {
         handleReload();
         return;
       }
@@ -698,7 +705,10 @@ export const PreviewIframe = ({
         return;
       }
 
-      if (event.data?.type === "triad-component-selected") {
+      if (
+        event.data?.type === "triad-component-selected" ||
+        event.data?.type === "dyad-component-selected"
+      ) {
         console.log("Component picked:", event.data);
 
         const component = parseComponentSelection(event.data);
@@ -736,7 +746,10 @@ export const PreviewIframe = ({
         return;
       }
 
-      if (event.data?.type === "triad-component-deselected") {
+      if (
+        event.data?.type === "triad-component-deselected" ||
+        event.data?.type === "dyad-component-deselected"
+      ) {
         const componentId = event.data.componentId;
         if (componentId) {
           // Disable text editing for the deselected component
@@ -793,14 +806,20 @@ export const PreviewIframe = ({
         return;
       }
 
-      if (event.data?.type === "triad-component-coordinates-updated") {
+      if (
+        event.data?.type === "triad-component-coordinates-updated" ||
+        event.data?.type === "dyad-component-coordinates-updated"
+      ) {
         if (event.data.coordinates) {
           setCurrentComponentCoordinates(event.data.coordinates);
         }
         return;
       }
 
-      if (event.data?.type === "triad-screenshot-response") {
+      if (
+        event.data?.type === "triad-screenshot-response" ||
+        event.data?.type === "dyad-screenshot-response"
+      ) {
         const requestId =
           typeof event.data.requestId === "string"
             ? event.data.requestId
@@ -1174,7 +1193,6 @@ export const PreviewIframe = ({
                       loading ||
                       !selectedAppId ||
                       isPicking ||
-                      !isComponentSelectorInitialized ||
                       // The mirror of the record button's `annotatorMode` gate.
                       // Without it the annotator takes away the recording bar —
                       // the session's only Stop — on the one tab the bar was
@@ -1740,11 +1758,15 @@ function RecordingSetupOverlay({
 }
 
 function parseComponentSelection(data: any): ComponentSelection | null {
-  if (!data || data.type !== "triad-component-selected") {
+  if (
+    !data ||
+    (data.type !== "triad-component-selected" &&
+      data.type !== "dyad-component-selected")
+  ) {
     return null;
   }
 
-  const component = data.component;
+  const component = data.component || data;
   if (
     !component ||
     typeof component.id !== "string" ||
@@ -1755,28 +1777,21 @@ function parseComponentSelection(data: any): ComponentSelection | null {
 
   const { id, name, runtimeId } = component;
 
-  // The id is expected to be in the format "filepath:line:column"
-  const parts = id.split(":");
-  if (parts.length < 3) {
-    console.error(`Invalid component selection id format: "${id}"`);
-    return null;
-  }
+  // The id is expected to be in the format "filepath:line:column" or "filepath:line"
+  const match = id.match(/^(.*?):(\d+)(?::(\d+))?$/);
+  let relativePath = "";
+  let lineNumber = 1;
+  let columnNumber = 0;
 
-  const columnStr = parts.pop();
-  const lineStr = parts.pop();
-  const relativePath = parts.join(":");
-
-  if (!columnStr || !lineStr || !relativePath) {
-    console.error(`Could not parse component selection from id: "${id}"`);
-    return null;
-  }
-
-  const lineNumber = parseInt(lineStr, 10);
-  const columnNumber = parseInt(columnStr, 10);
-
-  if (isNaN(lineNumber) || isNaN(columnNumber)) {
-    console.error(`Could not parse line/column from id: "${id}"`);
-    return null;
+  if (match) {
+    relativePath = match[1];
+    lineNumber = parseInt(match[2], 10);
+    columnNumber = match[3] ? parseInt(match[3], 10) : 0;
+  } else {
+    const parts = id.split(":");
+    relativePath = parts.length > 1 ? parts.slice(0, -1).join(":") : id;
+    lineNumber = 1;
+    columnNumber = 0;
   }
 
   return {

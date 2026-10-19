@@ -48,7 +48,8 @@ export default function triadTaggerLoader(this: any, code: string) {
             const alreadyTagged = node.attributes?.some(
               (attr: any) =>
                 attr.type === "JSXAttribute" &&
-                attr.name?.name === "data-triad-id",
+                (attr.name?.name === "data-triad-id" ||
+                  attr.name?.name === "data-dyad-id"),
             );
             if (alreadyTagged) return;
 
@@ -61,7 +62,7 @@ export default function triadTaggerLoader(this: any, code: string) {
             if (node.name.end != null) {
               ms.appendLeft(
                 node.name.end,
-                ` data-triad-id="${triadId}" data-triad-name="${tagName}"`,
+                ` data-triad-id="${triadId}" data-triad-name="${tagName}" data-dyad-id="${triadId}" data-dyad-name="${tagName}"`,
               );
               transformCount++;
             }

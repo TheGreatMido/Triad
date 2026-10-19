@@ -72,11 +72,15 @@ export function createPreviewIframeCommandAdapter(
 
 export type PreviewIframeMachineMessageType =
   | "triad-component-selector-initialized"
+  | "dyad-component-selector-initialized"
   | "triad-preview-reload-shortcut"
+  | "dyad-preview-reload-shortcut"
   | "triad-screenshot-response"
+  | "dyad-screenshot-response"
   | "pushState"
   | "replaceState"
-  | "triad-document-loaded";
+  | "triad-document-loaded"
+  | "dyad-document-loaded";
 
 export const PREVIEW_IFRAME_MESSAGE_ROUTES: Readonly<
   Record<
@@ -85,18 +89,22 @@ export const PREVIEW_IFRAME_MESSAGE_ROUTES: Readonly<
   >
 > = {
   "triad-component-selector-initialized": "shared-and-component",
+  "dyad-component-selector-initialized": "shared-and-component",
   // The component binding owns the visual-editing cleanup that must accompany
   // every user-requested reload.
   "triad-preview-reload-shortcut": "component",
+  "dyad-preview-reload-shortcut": "component",
   // The screenshot machine and annotator share this response. Correlation by
   // requestId lets each owner ignore messages belonging to the other.
   "triad-screenshot-response": "shared-and-component",
+  "dyad-screenshot-response": "shared-and-component",
   pushState: "machine",
   replaceState: "machine",
   // The shim announces every document it loads. Only the machine cares: it is
   // how a navigation the app made on its own — a link, a redirect — becomes
   // visible at all, since neither passes through the history overrides.
   "triad-document-loaded": "machine",
+  "dyad-document-loaded": "machine",
 };
 
 export type PreviewSharedMachineEvent =
@@ -142,10 +150,16 @@ export function routePreviewIframeMessage(input: {
       ? PREVIEW_IFRAME_MESSAGE_ROUTES[type as PreviewIframeMachineMessageType]
       : undefined;
 
-  if (type === "triad-component-selector-initialized") {
+  if (
+    type === "triad-component-selector-initialized" ||
+    type === "dyad-component-selector-initialized"
+  ) {
     send({ type: "SELECTOR_READY" });
     onSharedMachineEvent({ type: "SELECTOR_READY" });
-  } else if (type === "triad-screenshot-response") {
+  } else if (
+    type === "triad-screenshot-response" ||
+    type === "dyad-screenshot-response"
+  ) {
     const requestId = event.data?.requestId;
     if (typeof requestId === "string") {
       onSharedMachineEvent({
@@ -160,7 +174,8 @@ export function routePreviewIframeMessage(input: {
   } else if (
     type === "pushState" ||
     type === "replaceState" ||
-    type === "triad-document-loaded"
+    type === "triad-document-loaded" ||
+    type === "dyad-document-loaded"
   ) {
     const rawUrl = event.data?.payload?.newUrl;
     if (typeof rawUrl === "string" && rawUrl && appUrl) {
@@ -173,7 +188,7 @@ export function routePreviewIframeMessage(input: {
         // a recording could replay.
         if (url.protocol !== "http:" && url.protocol !== "https:") return;
         send(
-          type === "triad-document-loaded"
+          type === "triad-document-loaded" || type === "dyad-document-loaded"
             ? {
                 type: "NAVIGATED_IN_APP",
                 kind: "documentLoad",

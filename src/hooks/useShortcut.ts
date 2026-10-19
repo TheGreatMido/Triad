@@ -60,7 +60,10 @@ export function useShortcut(
         return;
       }
 
-      if (event.data?.type === "triad-select-component-shortcut") {
+      if (
+        event.data?.type === "triad-select-component-shortcut" ||
+        event.data?.type === "dyad-select-component-shortcut"
+      ) {
         if (isComponentSelectorInitialized) {
           callback();
         }

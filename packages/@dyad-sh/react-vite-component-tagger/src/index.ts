@@ -42,11 +42,12 @@ export default function triadTagger(): Plugin {
               const tagName = node.name.name as string;
               if (!tagName) return;
 
-              // ── 2. Check whether the tag already has data-triad-id ───────────────
+              // ── 2. Check whether the tag already has data-triad-id or data-dyad-id ───
               const alreadyTagged = node.attributes?.some(
                 (attr: any) =>
                   attr.type === "JSXAttribute" &&
-                  attr.name?.name === "data-triad-id",
+                  (attr.name?.name === "data-triad-id" ||
+                    attr.name?.name === "data-dyad-id"),
               );
               if (alreadyTagged) return;
 
@@ -59,7 +60,7 @@ export default function triadTagger(): Plugin {
               if (node.name.end != null) {
                 ms.appendLeft(
                   node.name.end,
-                  ` data-triad-id="${triadId}" data-triad-name="${tagName}"`,
+                  ` data-triad-id="${triadId}" data-triad-name="${tagName}" data-dyad-id="${triadId}" data-dyad-name="${tagName}"`,
                 );
               }
             } catch (error) {

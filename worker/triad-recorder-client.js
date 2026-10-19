@@ -987,7 +987,10 @@
       !/(^|[\\/])\.\.([\\/]|$)/.test(value);
     let source = el;
     while (source && source.nodeType === 1) {
-      const raw = source.getAttribute && source.getAttribute("data-triad-id");
+      const raw =
+        source.getAttribute &&
+        (source.getAttribute("data-triad-id") ||
+          source.getAttribute("data-dyad-id"));
       if (
         raw &&
         raw.length <= MAX_SOURCE_HINT_ATTRIBUTE_LENGTH &&

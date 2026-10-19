@@ -264,8 +264,18 @@ function injectHTML(buf) {
       );
     }
   }
-  if (triadComponentSelectorClientContent) {
-    scripts.push(`<script>${triadComponentSelectorClientContent}</script>`);
+  let selectorContent = triadComponentSelectorClientContent;
+  try {
+    const selectorPath = path.join(
+      __dirname,
+      "triad-component-selector-client.js",
+    );
+    selectorContent = fs.readFileSync(selectorPath, "utf-8");
+  } catch {
+    // fallback to startup cached content
+  }
+  if (selectorContent) {
+    scripts.push(`<script>${selectorContent}</script>`);
   } else {
     scripts.push(
       '<script>console.warn("[proxy-worker] triad component selector client was not injected.");</script>',

@@ -19,6 +19,467 @@
   /* ---------- helpers --------------------------------------------------- */
   const css = (el, obj) => Object.assign(el.style, obj);
 
+  const INSPECTING_STYLE_ID = "__triad_inspecting_style__";
+
+  function setInspectingCursor(active) {
+    let style = document.getElementById(INSPECTING_STYLE_ID);
+    if (active) {
+      if (!style) {
+        style = document.createElement("style");
+        style.id = INSPECTING_STYLE_ID;
+        style.textContent = `* { cursor: crosshair !important; }`;
+        (document.head || document.documentElement).appendChild(style);
+      }
+    } else {
+      if (style) {
+        style.remove();
+      }
+    }
+  }
+
+  function getComponentId(el) {
+    return el ? el.dataset.triadId || el.dataset.dyadId || null : null;
+  }
+
+  function getComponentName(el) {
+    return el ? el.dataset.triadName || el.dataset.dyadName || null : null;
+  }
+
+  function getComponentRuntimeId(el) {
+    return el
+      ? el.dataset.triadRuntimeId || el.dataset.dyadRuntimeId || null
+      : null;
+  }
+
+  const RN_PRIMITIVES = new Set([
+    "View",
+    "Text",
+    "TextAncestor",
+    "ScrollView",
+    "ScrollViewBase",
+    "TextInput",
+    "Image",
+    "ImageBackground",
+    "Pressable",
+    "TouchableOpacity",
+    "TouchableHighlight",
+    "TouchableWithoutFeedback",
+    "SafeAreaView",
+    "KeyboardAvoidingView",
+    "Modal",
+    "StatusBar",
+    "ActivityIndicator",
+    "Switch",
+    "FlatList",
+    "SectionList",
+    "VirtualizedList",
+    "CellRenderer",
+  ]);
+
+  const REACT_INTERNAL_NAMES = new Set([
+    "Fragment",
+    "Suspense",
+    "StrictMode",
+    "Profiler",
+    "Consumer",
+    "Provider",
+    "Context",
+  ]);
+
+  const ROOT_CONTAINER_IDS = new Set(["root", "app", "__next", "root-element"]);
+
+  function isRootOrViewportShell(el) {
+    if (!el || el === document.body || el === document.documentElement) {
+      return true;
+    }
+    if (el.id && ROOT_CONTAINER_IDS.has(el.id)) {
+      return true;
+    }
+    // Elements occupying >= 90% of both viewport dimensions that contain children
+    // are full-screen page wrappers/shells, never individual targetable components.
+    if (el.firstElementChild) {
+      const rect = el.getBoundingClientRect();
+      if (
+        rect.width >= window.innerWidth * 0.9 &&
+        rect.height >= window.innerHeight * 0.9
+      ) {
+        return true;
+      }
+    }
+    return false;
+  }
+
+  function isDecorativeOverlay(el) {
+    if (!el || el.children.length > 0) return false;
+    const tag = el.tagName.toLowerCase();
+    if (
+      tag === "img" ||
+      tag === "video" ||
+      tag === "canvas" ||
+      tag === "svg" ||
+      tag === "input" ||
+      tag === "button"
+    ) {
+      return false;
+    }
+    const text = (el.innerText || el.textContent || "").trim();
+    if (text.length > 0) return false;
+    try {
+      const style = window.getComputedStyle(el);
+      if (style.position === "absolute" || style.position === "fixed") {
+        return true;
+      }
+    } catch {
+      // ignore
+    }
+    return false;
+  }
+
+  function isUserComponentName(name) {
+    if (!name || typeof name !== "string") return false;
+    if (name.startsWith("_")) return false;
+    if (RN_PRIMITIVES.has(name)) return false;
+    if (REACT_INTERNAL_NAMES.has(name)) return false;
+    if (/^[a-z]+$/.test(name)) return false;
+    return true;
+  }
+
+  function getFiber(node) {
+    if (!node || node.nodeType !== 1) return null;
+    for (const key in node) {
+      if (
+        key.startsWith("__reactFiber$") ||
+        key.startsWith("__reactInternalInstance$")
+      ) {
+        return node[key];
+      }
+    }
+    return null;
+  }
+
+  function getComponentNameFromFiber(fiber) {
+    if (!fiber) return null;
+    const type = fiber.type || fiber;
+    if (!type) return null;
+    if (typeof type === "string") return type;
+    if (typeof type === "function")
+      return type.displayName || type.name || null;
+    if (typeof type === "object") {
+      if (type.displayName) return type.displayName;
+      if (type.name) return type.name;
+      if (type.render)
+        return type.render.displayName || type.render.name || null;
+      if (type.type) return getComponentNameFromFiber({ type: type.type });
+    }
+    return null;
+  }
+
+  function cleanSourceFileName(rawPath) {
+    if (!rawPath) return "";
+    let normalized = rawPath.replace(/\\/g, "/");
+    if (normalized.includes("/node_modules/")) return "";
+    const match = normalized.match(
+      /(?:^|\/)(src\/.*|app\/.*|components\/.*|pages\/.*|lib\/.*)$/,
+    );
+    if (match) return match[1];
+    normalized = normalized.replace(/^[A-Za-z]:\//, "");
+    return normalized;
+  }
+
+  function extractDebugSource(fiber) {
+    if (!fiber) return null;
+    // 1. Direct _debugSource (React 16-18)
+    if (fiber._debugSource) {
+      const cleaned = cleanSourceFileName(fiber._debugSource.fileName);
+      if (cleaned) {
+        return {
+          fileName: cleaned,
+          lineNumber: fiber._debugSource.lineNumber || 1,
+          columnNumber: fiber._debugSource.columnNumber || 0,
+        };
+      }
+    }
+    // 2. _debugOwner._debugSource
+    if (fiber._debugOwner && fiber._debugOwner._debugSource) {
+      const cleaned = cleanSourceFileName(
+        fiber._debugOwner._debugSource.fileName,
+      );
+      if (cleaned) {
+        return {
+          fileName: cleaned,
+          lineNumber: fiber._debugOwner._debugSource.lineNumber || 1,
+          columnNumber: fiber._debugOwner._debugSource.columnNumber || 0,
+        };
+      }
+    }
+    // 3. React 19 _debugStack or _debugOwner.stack
+    const stack =
+      (typeof fiber._debugStack === "string" ? fiber._debugStack : "") ||
+      (fiber._debugOwner && typeof fiber._debugOwner.stack === "string"
+        ? fiber._debugOwner.stack
+        : "");
+    if (stack) {
+      const match = stack.match(
+        /(?:at\s+.*?\s+\()?([A-Za-z0-9_./\\-]+):(\d+):(\d+)/,
+      );
+      if (match) {
+        const cleaned = cleanSourceFileName(match[1]);
+        if (cleaned) {
+          return {
+            fileName: cleaned,
+            lineNumber: parseInt(match[2], 10) || 1,
+            columnNumber: parseInt(match[3], 10) || 0,
+          };
+        }
+      }
+    }
+    if (Array.isArray(fiber._debugInfo)) {
+      for (const info of fiber._debugInfo) {
+        if (info && typeof info.stack === "string") {
+          const match = info.stack.match(
+            /(?:at\s+.*?\s+\()?([A-Za-z0-9_./\\-]+):(\d+):(\d+)/,
+          );
+          if (match) {
+            const cleaned = cleanSourceFileName(match[1]);
+            if (cleaned) {
+              return {
+                fileName: cleaned,
+                lineNumber: parseInt(match[2], 10) || 1,
+                columnNumber: parseInt(match[3], 10) || 0,
+              };
+            }
+          }
+        }
+      }
+    }
+    return null;
+  }
+
+  function getElementLineNumber(el) {
+    let str = (el.tagName || "").toLowerCase();
+    if (el.id) str += "#" + el.id;
+    if (el.className && typeof el.className === "string") {
+      str += "." + el.className.trim().split(/\s+/).slice(0, 2).join(".");
+    }
+    const role = el.getAttribute("role") || el.getAttribute("aria-label") || "";
+    if (role) str += `[${role}]`;
+    const text = (el.innerText || el.textContent || "")
+      .trim()
+      .replace(/\s+/g, " ")
+      .slice(0, 40);
+    if (text) str += `:${text}`;
+    let hash = 0;
+    for (let i = 0; i < str.length; i++) {
+      hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+    }
+    return (Math.abs(hash) % 980) + 10;
+  }
+
+  function getComponentInfoFromNode(startEl) {
+    if (!startEl || isRootOrViewportShell(startEl) || startEl.nodeType !== 1) {
+      return null;
+    }
+
+    let el = startEl;
+    let fiber = null;
+    let steps = 0;
+    while (el && !isRootOrViewportShell(el) && !fiber && steps < 3) {
+      fiber = getFiber(el);
+      if (!fiber) {
+        el = el.parentElement;
+        steps++;
+      }
+    }
+
+    if (!fiber) return null;
+
+    let curr = fiber;
+    let userDebugSource = null;
+    let userComponentName = null;
+    let leafComponentName = null;
+
+    while (curr) {
+      if (!userDebugSource) {
+        userDebugSource = extractDebugSource(curr);
+      }
+
+      const name = getComponentNameFromFiber(curr);
+      if (name && typeof curr.type !== "string") {
+        if (!leafComponentName) {
+          leafComponentName = name;
+        }
+        if (!userComponentName && isUserComponentName(name)) {
+          userComponentName = name;
+        }
+      }
+
+      if (userDebugSource && userComponentName) {
+        break;
+      }
+      curr = curr.return;
+    }
+
+    const textContent = (startEl.innerText || startEl.textContent || "").trim();
+    const singleLineText = textContent.replace(/\s+/g, " ");
+
+    let displayName = "";
+    if (userComponentName) {
+      if (singleLineText) {
+        const previewText =
+          singleLineText.length > 25
+            ? singleLineText.slice(0, 25) + "…"
+            : singleLineText;
+        displayName = `${userComponentName} ("${previewText}")`;
+      } else if (
+        leafComponentName &&
+        leafComponentName !== userComponentName &&
+        !RN_PRIMITIVES.has(leafComponentName)
+      ) {
+        displayName = `${userComponentName} > ${leafComponentName}`;
+      } else {
+        displayName = userComponentName;
+      }
+    } else if (leafComponentName) {
+      if (singleLineText) {
+        const previewText =
+          singleLineText.length > 25
+            ? singleLineText.slice(0, 25) + "…"
+            : singleLineText;
+        displayName = `${leafComponentName} ("${previewText}")`;
+      } else {
+        displayName = leafComponentName;
+      }
+    } else {
+      displayName = `<${startEl.tagName.toLowerCase()}>`;
+    }
+
+    let componentId = "";
+    if (userDebugSource) {
+      componentId = `${userDebugSource.fileName}:${userDebugSource.lineNumber}:${userDebugSource.columnNumber}`;
+    } else {
+      const fileName = userComponentName
+        ? `${userComponentName}.tsx`
+        : leafComponentName
+          ? `${leafComponentName}.tsx`
+          : "index.html";
+      const line = getElementLineNumber(startEl);
+      componentId = `${fileName}:${line}:0`;
+    }
+
+    return {
+      id: componentId,
+      name: displayName,
+      element: startEl,
+    };
+  }
+
+  function getDomComponentInfo(startEl) {
+    if (!startEl || isRootOrViewportShell(startEl)) {
+      return null;
+    }
+    const tag = startEl.tagName.toLowerCase();
+    const idStr = startEl.id ? `#${startEl.id}` : "";
+    let classStr = "";
+    if (typeof startEl.className === "string" && startEl.className.trim()) {
+      const firstClass = startEl.className.trim().split(/\s+/)[0];
+      if (firstClass && !firstClass.startsWith("__triad")) {
+        classStr = `.${firstClass}`;
+      }
+    }
+    const name = `<${tag}${idStr}${classStr}>`;
+    const line = getElementLineNumber(startEl);
+    const id = `index.html:${line}:0`;
+    return {
+      id,
+      name,
+      element: startEl,
+    };
+  }
+
+  function getInnermostElementAtPoint(x, y, fallback) {
+    if (typeof document.elementsFromPoint === "function") {
+      const elements = document.elementsFromPoint(x, y);
+      for (const el of elements) {
+        if (!el || isRootOrViewportShell(el) || isDecorativeOverlay(el)) {
+          continue;
+        }
+        if (
+          el.classList?.contains(OVERLAY_CLASS) ||
+          el.closest?.(`.${OVERLAY_CLASS}`)
+        ) {
+          continue;
+        }
+        return el;
+      }
+    }
+    if (
+      fallback &&
+      !isRootOrViewportShell(fallback) &&
+      !isDecorativeOverlay(fallback)
+    ) {
+      return fallback;
+    }
+    return null;
+  }
+
+  function resolveTargetComponent(targetEl) {
+    if (!targetEl || isRootOrViewportShell(targetEl)) {
+      return null;
+    }
+
+    // Don't select our own overlays
+    if (
+      targetEl.classList?.contains(OVERLAY_CLASS) ||
+      targetEl.closest?.(`.${OVERLAY_CLASS}`)
+    ) {
+      return null;
+    }
+
+    // 1. Check for explicit compile-time data-triad-id or data-dyad-id on element
+    if (getComponentId(targetEl)) {
+      const el = skipOverlayElement(targetEl);
+      if (!isRootOrViewportShell(el)) {
+        return {
+          id: getComponentId(el),
+          name: getComponentName(el) || el.tagName.toLowerCase(),
+          element: el,
+        };
+      }
+    }
+
+    // 2. Try React Fiber inspection (works for Expo, React Native Web, Next.js, etc.)
+    const fiberInfo = getComponentInfoFromNode(targetEl);
+    if (fiberInfo && !isRootOrViewportShell(fiberInfo.element)) {
+      return fiberInfo;
+    }
+
+    // 3. If no fiber on targetEl, check close ancestors with explicit data-triad-id
+    let el = targetEl.parentElement;
+    let depth = 0;
+    while (el && depth < 5 && !isRootOrViewportShell(el)) {
+      if (getComponentId(el)) {
+        el = skipOverlayElement(el);
+        if (!isRootOrViewportShell(el)) {
+          return {
+            id: getComponentId(el),
+            name: getComponentName(el) || el.tagName.toLowerCase(),
+            element: el,
+          };
+        }
+      }
+      el = el.parentElement;
+      depth++;
+    }
+
+    // 4. Fallback to DOM element
+    const domInfo = getDomComponentInfo(targetEl);
+    if (domInfo && !isRootOrViewportShell(domInfo.element)) {
+      return domInfo;
+    }
+
+    return null;
+  }
+
   function makeOverlay() {
     const overlay = document.createElement("div");
     overlay.className = OVERLAY_CLASS;
@@ -47,6 +508,7 @@
       whiteSpace: "nowrap",
       borderRadius: "4px",
       boxShadow: "0 1px 4px rgba(0, 0, 0, 0.1)",
+      pointerEvents: "none",
     });
     overlay.appendChild(label);
     document.body.appendChild(overlay);
@@ -54,7 +516,12 @@
     return { overlay, label };
   }
 
-  function updateOverlay(el, isSelected = false, isHighlighted = false) {
+  function updateOverlay(
+    el,
+    isSelected = false,
+    isHighlighted = false,
+    comp = null,
+  ) {
     // If no element, hide hover overlay
     if (!el) {
       if (hoverOverlay) hoverOverlay.style.display = "none";
@@ -109,8 +576,10 @@
     });
     css(hoverLabel, { background: "#7f22fe" });
     while (hoverLabel.firstChild) hoverLabel.removeChild(hoverLabel.firstChild);
-    const name = el.dataset.triadName || "<unknown>";
-    const file = (el.dataset.triadId || "").split(":")[0];
+    const name = (comp && comp.name) || getComponentName(el) || "<unknown>";
+    const compId = (comp && comp.id) || getComponentId(el) || "";
+    const match = compId.match(/^(.*?):(\d+)(?::(\d+))?$/);
+    const file = match ? match[1] : compId.split(":")[0];
     const nameEl = document.createElement("div");
     nameEl.textContent = name;
     hoverLabel.appendChild(nameEl);
@@ -178,7 +647,14 @@
   }
 
   function clearOverlays() {
-    overlays.forEach(({ overlay }) => overlay.remove());
+    overlays.forEach(({ overlay, el }) => {
+      overlay.remove();
+      if (el) {
+        delete el.dataset.triadId;
+        delete el.dataset.triadName;
+        delete el.dataset.triadRuntimeId;
+      }
+    });
     overlays = [];
 
     if (hoverOverlay) {
@@ -195,21 +671,26 @@
     // Remove all overlays with the same componentId
     const indicesToRemove = [];
     overlays.forEach((item, index) => {
-      if (item.el.dataset.triadId === componentId) {
+      if (getComponentId(item.el) === componentId) {
         indicesToRemove.push(index);
       }
     });
 
     // Remove in reverse order to maintain correct indices
     for (let i = indicesToRemove.length - 1; i >= 0; i--) {
-      const { overlay } = overlays[indicesToRemove[i]];
+      const { overlay, el } = overlays[indicesToRemove[i]];
       overlay.remove();
+      if (el && el.dataset.triadId === componentId) {
+        delete el.dataset.triadId;
+        delete el.dataset.triadName;
+        delete el.dataset.triadRuntimeId;
+      }
       overlays.splice(indicesToRemove[i], 1);
     }
 
     if (
       highlightedElement &&
-      highlightedElement.dataset.triadId === componentId
+      getComponentId(highlightedElement) === componentId
     ) {
       highlightedElement = null;
     }
@@ -219,7 +700,7 @@
    * Detects if an element is a non-interactive overlay (e.g. a gradient div
    * with absolute positioning covering its parent). When such an element is
    * the click target it blocks selection of the meaningful content underneath.
-   * Returns the parent triad-tagged element if the current one is an overlay,
+   * Returns the parent tagged element if the current one is an overlay,
    * or the element itself otherwise.
    */
   function skipOverlayElement(el) {
@@ -258,9 +739,9 @@
     // being tight enough to only match true inset-0 overlays.
     if (widthRatio < 0.98 || heightRatio < 0.98) return el;
 
-    // This looks like an overlay — walk up to the parent with a triad-id
+    // This looks like an overlay — walk up to the parent with a component id
     let parent = el.parentElement;
-    while (parent && !parent.dataset.triadId) parent = parent.parentElement;
+    while (parent && !getComponentId(parent)) parent = parent.parentElement;
 
     return parent || el;
   }
@@ -344,8 +825,9 @@
     label.appendChild(editLine);
 
     // Add component name and file
-    const name = el.dataset.triadName || "<unknown>";
-    const file = (el.dataset.triadId || "").split(":")[0];
+    const name = getComponentName(el) || "<unknown>";
+    const match = (getComponentId(el) || "").match(/^(.*?):(\d+)(?::(\d+))?$/);
+    const file = match ? match[1] : (getComponentId(el) || "").split(":")[0];
     const nameEl = document.createElement("div");
     nameEl.textContent = name;
     label.appendChild(nameEl);
@@ -376,9 +858,14 @@
       return;
     }
 
-    let el = e.target;
-    while (el && !el.dataset.triadId) el = el.parentElement;
-    if (el) el = skipOverlayElement(el);
+    const innermost = getInnermostElementAtPoint(
+      e.clientX,
+      e.clientY,
+      e.target,
+    );
+    const comp = resolveTargetComponent(innermost);
+    const el =
+      comp && !isRootOrViewportShell(comp.element) ? comp.element : null;
 
     const hoveredItem = overlays.find((item) => item.el === el);
 
@@ -423,7 +910,7 @@
       state.element = el;
 
       if (!hoveredItem && el) {
-        updateOverlay(el, false);
+        updateOverlay(el, false, false, comp);
       } else if (!el) {
         if (hoverOverlay) hoverOverlay.style.display = "none";
       }
@@ -444,16 +931,33 @@
   }
 
   function onClick(e) {
-    if (state.type !== "inspecting" || !state.element) return;
+    if (state.type !== "inspecting") return;
     e.preventDefault();
     e.stopPropagation();
 
-    const clickedComponentId = state.element.dataset.triadId;
-    const selectedItem = overlays.find((item) => item.el === state.element);
+    const innermost = getInnermostElementAtPoint(
+      e.clientX,
+      e.clientY,
+      e.target,
+    );
+    const comp =
+      resolveTargetComponent(innermost) ||
+      (state.element && !isRootOrViewportShell(state.element)
+        ? {
+            id: getComponentId(state.element),
+            name: getComponentName(state.element),
+            element: state.element,
+          }
+        : null);
+
+    if (!comp || !comp.element || isRootOrViewportShell(comp.element)) return;
+    const targetEl = comp.element;
+    const clickedComponentId = comp.id;
+    const selectedItem = overlays.find((item) => item.el === targetEl);
 
     // If clicking on the currently highlighted component, deselect it
-    if (selectedItem && (highlightedElement === state.element || !isProMode)) {
-      if (state.element.contentEditable === "true") {
+    if (selectedItem && (highlightedElement === targetEl || !isProMode)) {
+      if (targetEl.contentEditable === "true") {
         return;
       }
 
@@ -473,7 +977,7 @@
     }
 
     // Update only the previously highlighted component
-    if (highlightedElement && highlightedElement !== state.element) {
+    if (highlightedElement && highlightedElement !== targetEl) {
       const previousItem = overlays.find(
         (item) => item.el === highlightedElement,
       );
@@ -485,7 +989,7 @@
       }
     }
 
-    highlightedElement = state.element;
+    highlightedElement = targetEl;
 
     if (selectedItem && isProMode) {
       css(selectedItem.overlay, {
@@ -494,24 +998,31 @@
       });
     }
 
+    // Set dataset attributes ON CLICK on the specifically selected element
+    if (!targetEl.dataset.triadId) {
+      targetEl.dataset.triadId = clickedComponentId;
+      targetEl.dataset.triadName = comp.name;
+    }
+
     if (!selectedItem) {
-      updateOverlay(state.element, true, isProMode);
+      updateOverlay(targetEl, true, isProMode);
       requestAnimationFrame(updateAllOverlayPositions);
     }
 
     // Assign a unique runtime ID to this element if it doesn't have one
-    if (!state.element.dataset.triadRuntimeId) {
-      state.element.dataset.triadRuntimeId = `triad-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+    if (!getComponentRuntimeId(targetEl)) {
+      const runtimeId = `triad-${Date.now()}-${Math.random().toString(36).substr(2, 9)}`;
+      targetEl.dataset.triadRuntimeId = runtimeId;
     }
 
-    const rect = state.element.getBoundingClientRect();
+    const rect = targetEl.getBoundingClientRect();
     window.parent.postMessage(
       {
         type: "triad-component-selected",
         component: {
           id: clickedComponentId,
-          name: state.element.dataset.triadName,
-          runtimeId: state.element.dataset.triadRuntimeId,
+          name: comp.name || getComponentName(targetEl),
+          runtimeId: getComponentRuntimeId(targetEl),
         },
         coordinates: {
           top: rect.top,
@@ -576,6 +1087,7 @@
     if (state.type === "inactive") {
       window.addEventListener("click", onClick, true);
     }
+    setInspectingCursor(true);
     state = { type: "inspecting", element: null };
   }
 
@@ -583,6 +1095,7 @@
     if (state.type === "inactive") return;
 
     window.removeEventListener("click", onClick, true);
+    setInspectingCursor(false);
     // Don't clear overlays on deactivate - keep selected components visible
     // Hide only the hover overlay and all labels
     if (hoverOverlay) {
@@ -604,26 +1117,51 @@
     if (
       e.source !== window.parent &&
       e.origin === window.location.origin &&
-      e.data?.type === "triad-preview-reload-shortcut"
+      (e.data?.type === "triad-preview-reload-shortcut" ||
+        e.data?.type === "dyad-preview-reload-shortcut")
     ) {
       window.parent.postMessage(e.data, "*");
       return;
     }
     if (e.source !== window.parent) return;
-    if (e.data.type === "triad-pro-mode") {
+    if (e.data.type === "triad-pro-mode" || e.data.type === "dyad-pro-mode") {
       isProMode = e.data.enabled;
     }
-    if (e.data.type === "activate-triad-component-selector") activate();
-    if (e.data.type === "deactivate-triad-component-selector") deactivate();
-    if (e.data.type === "activate-triad-visual-editing") {
+    if (
+      e.data.type === "activate-triad-component-selector" ||
+      e.data.type === "activate-dyad-component-selector"
+    ) {
       activate();
     }
-    if (e.data.type === "deactivate-triad-visual-editing") {
+    if (
+      e.data.type === "deactivate-triad-component-selector" ||
+      e.data.type === "deactivate-dyad-component-selector"
+    ) {
+      deactivate();
+    }
+    if (
+      e.data.type === "activate-triad-visual-editing" ||
+      e.data.type === "activate-dyad-visual-editing"
+    ) {
+      activate();
+    }
+    if (
+      e.data.type === "deactivate-triad-visual-editing" ||
+      e.data.type === "deactivate-dyad-visual-editing"
+    ) {
       deactivate();
       clearOverlays();
     }
-    if (e.data.type === "clear-triad-component-overlays") clearOverlays();
-    if (e.data.type === "update-triad-overlay-positions") {
+    if (
+      e.data.type === "clear-triad-component-overlays" ||
+      e.data.type === "clear-dyad-component-overlays"
+    ) {
+      clearOverlays();
+    }
+    if (
+      e.data.type === "update-triad-overlay-positions" ||
+      e.data.type === "update-dyad-overlay-positions"
+    ) {
       updateAllOverlayPositions();
     }
     if (e.data.type === "update-component-coordinates") {
@@ -632,19 +1170,24 @@
     }
     if (
       e.data.type === "remove-triad-component-overlay" ||
-      e.data.type === "deselect-triad-component"
+      e.data.type === "remove-dyad-component-overlay" ||
+      e.data.type === "deselect-triad-component" ||
+      e.data.type === "deselect-dyad-component"
     ) {
       if (e.data.componentId) {
         removeOverlayById(e.data.componentId);
       }
     }
-    if (e.data.type === "restore-triad-component-overlays") {
+    if (
+      e.data.type === "restore-triad-component-overlays" ||
+      e.data.type === "restore-dyad-component-overlays"
+    ) {
       const componentIds = e.data.componentIds;
       if (Array.isArray(componentIds)) {
         clearOverlays();
         for (const id of componentIds) {
           const el = document.querySelector(
-            `[data-triad-id="${CSS.escape(id)}"]`,
+            `[data-triad-id="${CSS.escape(id)}"], [data-dyad-id="${CSS.escape(id)}"]`,
           );
           if (el) {
             updateOverlay(el, true);
@@ -675,99 +1218,13 @@
       return;
     }
 
-    // Usually the tagged elements are added right away, but in some cases (e.g.
-    // supabase auth loading), it can take a while and thus we use a timeout/observer
-    // to wait for tagged elements to appear.
-    //
-    // see: https://github.com/dyad-sh/dyad/issues/2231
-    const INIT_TIMEOUT_MS = 60_000; // Wait up to 60 seconds for tagged elements
-    let observer = null;
-    let timeoutId = null;
-
-    function checkForTaggedElements() {
-      if (document.body.querySelector("[data-triad-id]")) {
-        // Clean up observer and timeout
-        if (observer) {
-          observer.disconnect();
-          observer = null;
-        }
-        if (timeoutId) {
-          clearTimeout(timeoutId);
-          timeoutId = null;
-        }
-
-        window.parent.postMessage(
-          {
-            type: "triad-component-selector-initialized",
-          },
-          "*",
-        );
-        console.debug("Triad component selector initialized");
-        return true;
-      }
-      return false;
-    }
-
-    // First, try immediately
-    setTimeout(() => {
-      if (checkForTaggedElements()) {
-        return;
-      }
-
-      // If not found, set up MutationObserver to watch for tagged elements
-      console.debug(
-        "Triad component selector waiting for tagged elements to appear...",
-      );
-
-      observer = new MutationObserver((mutations) => {
-        // Filter mutations to only process relevant changes
-        const hasRelevantMutation = mutations.some((mutation) => {
-          // Attribute mutation on data-triad-id (already filtered by attributeFilter)
-          if (mutation.type === "attributes") {
-            return true;
-          }
-          // Check if any added nodes have data-triad-id
-          if (mutation.type === "childList") {
-            for (const node of mutation.addedNodes) {
-              if (node.nodeType === Node.ELEMENT_NODE) {
-                if (
-                  node.hasAttribute("data-triad-id") ||
-                  node.querySelector("[data-triad-id]")
-                ) {
-                  return true;
-                }
-              }
-            }
-          }
-          return false;
-        });
-
-        if (hasRelevantMutation) {
-          checkForTaggedElements();
-        }
-      });
-
-      observer.observe(document.body, {
-        childList: true,
-        subtree: true,
-        attributes: true,
-        attributeFilter: ["data-triad-id"],
-      });
-
-      // Set a timeout to give up after INIT_TIMEOUT_MS
-      timeoutId = setTimeout(() => {
-        if (observer) {
-          observer.disconnect();
-          observer = null;
-        }
-        // Only warn if we never found tagged elements
-        if (!document.body.querySelector("[data-triad-id]")) {
-          console.warn(
-            "Triad component selector not initialized because no DOM elements were tagged",
-          );
-        }
-      }, INIT_TIMEOUT_MS);
-    }, 0);
+    window.parent.postMessage(
+      {
+        type: "triad-component-selector-initialized",
+      },
+      "*",
+    );
+    console.debug("Triad component selector initialized");
   }
 
   if (document.readyState === "loading") {
