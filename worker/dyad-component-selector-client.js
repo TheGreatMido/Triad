@@ -6,7 +6,7 @@
   let currentHoveredElement = null;
   let highlightedElement = null;
   let componentCoordinates = null; // Store the last selected component's coordinates
-  let isProMode = false; // Track if pro mode is enabled
+  let isProMode = true; // Component selection features are available to all users
   //detect if the user is using Mac
   const isMac = navigator.platform.toUpperCase().indexOf("MAC") >= 0;
 

@@ -226,6 +226,13 @@ const config: ForgeConfig = {
     ? { onlyModules: [] }
     : {
         extraModules: nativeRebuildModules,
+        // cpu-features is an optional ssh2 helper the repo intentionally leaves
+        // out (see the ssh2 notes above). Its install script generates
+        // buildcheck.gypi; when npm blocks install scripts that file is absent
+        // and @electron/rebuild fails the whole dev start.
+        // node-pty is N-API and ships win32-x64 prebuilds, so it needs neither
+        // a compiler nor the Spectre-mitigated MSVC libs to run under Electron.
+        ignoreModules: ["cpu-features", "buildcheck", "nan", "node-pty"],
         force: true,
       },
   makers: [
