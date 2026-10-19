@@ -183,7 +183,7 @@ describe("pro audio transcription handler", () => {
     expect(mocks.transcribeWithTriadEngine).not.toHaveBeenCalled();
   });
 
-  it("classifies a missing Pro subscription as an auth error", async () => {
+  it("classifies a missing API key as an auth error", async () => {
     mocks.readSettings.mockReturnValue({
       enableTriadPro: false,
       providerSettings: {},
@@ -197,6 +197,24 @@ describe("pro audio transcription handler", () => {
       }),
     ).rejects.toMatchObject({ kind: TriadErrorKind.Auth });
     expect(mocks.transcribeWithTriadEngine).not.toHaveBeenCalled();
+  });
+
+  it("allows non-pro users with an API key to transcribe audio", async () => {
+    mocks.readSettings.mockReturnValue({
+      enableTriadPro: false,
+      providerSettings: {
+        auto: { apiKey: { value: "test-api-key" } },
+      },
+    });
+
+    await expect(
+      transcribeAudio({} as never, {
+        audioData: new Uint8Array([1, 2, 3]),
+        filename: "recording.webm",
+        requestId: "request-123",
+      }),
+    ).resolves.toEqual({ text: "transcribed text" });
+    expect(mocks.transcribeWithTriadEngine).toHaveBeenCalledTimes(1);
   });
 
   it("rejects transcription IPC from an untrusted renderer", async () => {

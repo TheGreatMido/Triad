@@ -165,14 +165,14 @@ export function ChatModeSelector() {
                 <div className="flex items-center gap-1.5">
                   <Bot size={14} className="text-muted-foreground" />
                   <span className="font-medium">Basic Agent</span>
-                  <span className="text-xs text-muted-foreground">
-                    {`(${isQuotaExceeded ? "0" : messagesRemaining}/${messagesLimit} remaining for today)`}
-                  </span>
+                  {isQuotaExceeded && (
+                    <span className="text-xs text-muted-foreground">
+                      {`(${isQuotaExceeded ? "0" : messagesRemaining}/${messagesLimit} remaining for today)`}
+                    </span>
+                  )}
                 </div>
                 <span className="text-xs text-muted-foreground ml-[22px]">
-                  {isQuotaExceeded
-                    ? "Daily limit reached"
-                    : "Try our AI agent for free"}
+                  {isQuotaExceeded ? "Daily limit reached" : "Free AI agent"}
                 </span>
               </div>
             </SelectItem>

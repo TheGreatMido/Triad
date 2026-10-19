@@ -217,11 +217,13 @@ export function registerProHandlers() {
     audioContracts.transcribeAudio,
     async (_event, input: TranscribeAudioParams) => {
       const settings = readSettings();
-      const apiKey = settings.providerSettings?.auto?.apiKey?.value;
+      const apiKey =
+        settings.providerSettings?.auto?.apiKey?.value ||
+        process.env.TRIAD_PRO_API_KEY;
 
-      if (!apiKey || !settings.enableTriadPro) {
+      if (!apiKey) {
         throw new TriadError(
-          "Triad Pro is not enabled. Voice-to-text requires a Pro subscription.",
+          "Voice-to-text requires an API key.",
           TriadErrorKind.Auth,
         );
       }

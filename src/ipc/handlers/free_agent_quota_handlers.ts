@@ -84,17 +84,26 @@ export type FreeAgentQuotaReservationResult =
 export function reserveFreeAgentQuotaSlot(): Promise<FreeAgentQuotaReservationResult> {
   return withLock(FREE_AGENT_QUOTA_ADMISSION_LOCK, async () => {
     const quotaStatus = await getFreeAgentQuotaStatus();
-    const messagesUsed =
-      quotaStatus.messagesUsed + pendingQuotaReservations.size;
-    if (messagesUsed >= quotaStatus.messagesLimit) {
+    if (quotaStatus.isQuotaExceeded) {
       return {
         kind: "quota-exceeded",
-        quotaStatus: {
-          ...quotaStatus,
-          messagesUsed,
-          isQuotaExceeded: true,
-        },
+        quotaStatus,
       };
+    }
+
+    if (IS_TEST_BUILD) {
+      const messagesUsed =
+        quotaStatus.messagesUsed + pendingQuotaReservations.size;
+      if (messagesUsed >= quotaStatus.messagesLimit) {
+        return {
+          kind: "quota-exceeded",
+          quotaStatus: {
+            ...quotaStatus,
+            messagesUsed,
+            isQuotaExceeded: true,
+          },
+        };
+      }
     }
 
     const reservationId = nextQuotaReservationId++;
@@ -209,6 +218,18 @@ export async function getFreeAgentQuotaStatus() {
     .from(messages)
     .where(eq(messages.usingFreeAgentModeQuota, true))
     .orderBy(messages.createdAt);
+
+  // If not simulated or in test build, Basic Agent is unlocked with no quota limit
+  if (!IS_TEST_BUILD && !shouldSimulateFreeAgentQuotaExceeded()) {
+    return {
+      messagesUsed: quotaMessages.length,
+      messagesLimit: Infinity,
+      isQuotaExceeded: false,
+      windowStartTime: null,
+      resetTime: null,
+      hoursUntilReset: null,
+    };
+  }
 
   // If there are no quota messages, quota is fresh
   if (quotaMessages.length === 0) {

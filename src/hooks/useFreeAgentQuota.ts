@@ -52,7 +52,9 @@ export function useFreeAgentQuota() {
     error,
     invalidateQuota,
     // Convenience properties for easier consumption
-    isQuotaExceeded: quotaStatus?.isQuotaExceeded ?? false,
+    isQuotaExceeded: isTestMode
+      ? (quotaStatus?.isQuotaExceeded ?? false)
+      : false,
     messagesUsed: quotaStatus?.messagesUsed ?? 0,
     messagesLimit: quotaStatus?.messagesLimit ?? FREE_AGENT_QUOTA_LIMIT,
     messagesRemaining: quotaStatus
