@@ -422,11 +422,20 @@ vi.mock("@/hooks/useLanguageModelProviders", () => ({
     isProviderSetup: (provider: string) => {
       if (provider === "openrouter") {
         return Boolean(
-          mocks.settings.providerSettings.openrouter.apiKey.value ||
+          mocks.settings.providerSettings.openrouter?.apiKey?.value ||
           mocks.envVars.OPENROUTER_API_KEY,
         );
       }
-      return false;
+      if (provider === "openai") {
+        return Boolean(
+          (mocks.settings.providerSettings as Record<string, any>).openai
+            ?.apiKey?.value || mocks.envVars.OPENAI_API_KEY,
+        );
+      }
+      return Boolean(
+        (mocks.settings.providerSettings as Record<string, any>)[provider]
+          ?.apiKey?.value,
+      );
     },
     data: [
       {
@@ -1439,7 +1448,7 @@ describe("ModelPicker", () => {
     expect(screen.getByText("All models")).toBeTruthy();
     expect(screen.queryByText("Other AI providers")).toBeNull();
     expect(screen.queryByText("Triad Free")).toBeNull();
-    expect(screen.getByText("Free (OpenRouter)")).toBeTruthy();
+    expect(screen.queryByText("Free (OpenRouter)")).toBeNull();
   });
 
   it("shows Auto (balanced) to Triad Pro users", () => {
@@ -1449,7 +1458,7 @@ describe("ModelPicker", () => {
   });
 
   it.each([true, false])(
-    "only defers OpenAI locks while loading (%s)",
+    "only shows OpenAI when subscription or key is configured (%s)",
     (loading) => {
       mocks.subscriptionLoading = loading;
       mocks.subscriptionUnavailable = true;
@@ -1457,14 +1466,12 @@ describe("ModelPicker", () => {
       mocks.settings.providerSettings.auto.apiKey.value = "";
       mocks.renderSubContent = true;
       render(<ModelPicker />);
-      expect(screen.getByText("GPT 5").closest("button")?.dataset.locked).toBe(
-        loading ? undefined : "true",
-      );
+      expect(screen.queryByText("GPT 5")).toBeNull();
       expect(screen.queryByText("ChatGPT plan")).toBeNull();
     },
   );
 
-  it("unlocks only subscription-supported models for free users", async () => {
+  it("shows only subscription-supported models for free users", async () => {
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
     mocks.renderSubContent = true;
@@ -1472,9 +1479,7 @@ describe("ModelPicker", () => {
     const supported = screen.getByText("GPT 5").closest("button")!;
     expect(supported.dataset.locked).toBeUndefined();
     expect(within(supported).getByText("ChatGPT plan")).toBeTruthy();
-    expect(
-      screen.getByText("GPT 5 Mini").closest("button")?.dataset.locked,
-    ).toBe("true");
+    expect(screen.queryByText("GPT 5 Mini")).toBeNull();
     fireEvent.click(supported);
     await waitFor(() =>
       expect(mocks.updateSettings).toHaveBeenCalledWith(
@@ -1488,7 +1493,7 @@ describe("ModelPicker", () => {
     );
   });
 
-  it("marks models without a provider key as locked for non-Pro users", () => {
+  it("omits models without a provider key for non-Pro users", () => {
     mocks.subscriptionConnected = false;
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
@@ -1497,15 +1502,7 @@ describe("ModelPicker", () => {
 
     render(<ModelPicker />);
 
-    expect(screen.getByText("GPT 5").closest("button")?.dataset.locked).toBe(
-      "true",
-    );
-    expect(
-      screen
-        .getByText("GPT 5")
-        .closest("button")
-        ?.querySelector("[data-effort-chevron]"),
-    ).toBeNull();
+    expect(screen.queryByText("GPT 5")).toBeNull();
     expect(
       screen.getAllByText("Claude Sonnet 4.5")[0].closest("button")?.dataset
         .locked,
@@ -1513,11 +1510,11 @@ describe("ModelPicker", () => {
     expect(
       document.querySelector<HTMLElement>(
         '[data-model-provider="auto"][data-model-name="auto"]',
-      )?.dataset.locked,
-    ).toBeUndefined();
+      ),
+    ).toBeNull();
   });
 
-  it("opens the unlock dialog instead of selecting a locked model", () => {
+  it("does not show unlock dialog or ads for Pro", () => {
     mocks.subscriptionConnected = false;
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
@@ -1525,57 +1522,24 @@ describe("ModelPicker", () => {
 
     render(<ModelPicker />);
 
-    fireEvent.click(screen.getByText("GPT 5").closest("button")!);
-
-    expect(mocks.updateSettings).not.toHaveBeenCalled();
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "model-picker:locked-model-click",
-      { provider: "openai", model: "gpt-5" },
-    );
-    expect(screen.getByText("Unlock GPT 5 with Triad Pro")).toBeTruthy();
+    expect(screen.queryByTestId("unlock-model-dialog")).toBeNull();
+    expect(screen.queryByText("Unlock with Triad Pro")).toBeNull();
+    expect(screen.queryByText("Unlock all models with Triad Pro")).toBeNull();
   });
 
-  it("opens the Pro upgrade page from the unlock dialog", () => {
+  it("shows custom API key providers configured by the user like DeepSeek", () => {
     mocks.subscriptionConnected = false;
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
+    (mocks.settings.providerSettings as any).custom = {
+      apiKey: { value: "deepseek-key" },
+    };
     mocks.renderSubContent = true;
 
     render(<ModelPicker />);
 
-    fireEvent.click(screen.getByText("GPT 5").closest("button")!);
-    fireEvent.click(screen.getByText("Get Triad Pro"));
-
-    expect(mocks.openExternalUrl).toHaveBeenCalledWith(
-      expect.stringContaining("utm_campaign=model-picker-locked-model"),
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "model-picker:upgrade-click",
-      {
-        source: "locked-model-dialog",
-        provider: "openai",
-        model: "gpt-5",
-      },
-    );
-    expect(screen.queryByText("Get Triad Pro")).toBeNull();
-  });
-
-  it("navigates to provider settings from the unlock dialog own-key link", () => {
-    mocks.subscriptionConnected = false;
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-    mocks.renderSubContent = true;
-
-    render(<ModelPicker />);
-
-    fireEvent.click(screen.getByText("GPT 5").closest("button")!);
-    fireEvent.click(screen.getByText(/use your own/));
-
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: "/settings/providers/$provider",
-      params: { provider: "openai" },
-    });
-    expect(mocks.openExternalUrl).not.toHaveBeenCalled();
+    expect(screen.getByText("Custom Provider Models")).toBeTruthy();
+    expect(screen.getByText("Custom A")).toBeTruthy();
   });
 
   it("lets non-Pro users select models from providers with their own key", () => {
@@ -1617,64 +1581,14 @@ describe("ModelPicker", () => {
     expect(document.querySelector("[data-locked]")).toBeNull();
   });
 
-  it("labels locked models for assistive tech", () => {
-    mocks.subscriptionConnected = false;
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-    mocks.renderSubContent = true;
-
-    render(<ModelPicker />);
-
-    expect(
-      screen.getByText("GPT 5").closest("button")?.getAttribute("aria-label"),
-    ).toBe("GPT 5 — requires Triad Pro or an API key from OpenAI");
-  });
-
-  it("points locked free models at an OpenRouter key instead of Pro", () => {
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-    mocks.renderSubContent = true;
-
-    render(<ModelPicker />);
-
-    fireEvent.click(
-      document.querySelector(
-        '[data-model-provider="openrouter"][data-model-name="openrouter/free"]',
-      )!,
-    );
-
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "model-picker:locked-model-click",
-      { provider: "openrouter", model: "openrouter/free" },
-    );
-    expect(screen.queryByText("Get Triad Pro")).toBeNull();
-
-    fireEvent.click(screen.getByText("Add OpenRouter API key"));
-
-    expect(mocks.navigate).toHaveBeenCalledWith({
-      to: "/settings/providers/$provider",
-      params: { provider: "openrouter" },
-    });
-    expect(mocks.openExternalUrl).not.toHaveBeenCalled();
-  });
-
-  it("shows the unlock-all footer only for non-Pro users", () => {
+  it("does not show the unlock-all footer for non-Pro users", () => {
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
 
     render(<ModelPicker />);
 
-    fireEvent.click(
-      screen.getByText("Unlock all models with Triad Pro").closest("button")!,
-    );
-
-    expect(mocks.openExternalUrl).toHaveBeenCalledWith(
-      expect.stringContaining("utm_campaign=model-picker-unlock-all"),
-    );
-    expect(mocks.posthogCapture).toHaveBeenCalledWith(
-      "model-picker:upgrade-click",
-      { source: "unlock-all-footer" },
-    );
+    expect(screen.queryByTestId("model-picker-unlock-all")).toBeNull();
+    expect(screen.queryByText("Unlock all models with Triad Pro")).toBeNull();
   });
 
   it("hides the unlock-all footer for Pro users", () => {
@@ -1684,68 +1598,29 @@ describe("ModelPicker", () => {
     expect(document.querySelector("[data-locked]")).toBeNull();
   });
 
-  it("shows data sharing disclosure on Auto for non-Pro users with an OpenRouter key", () => {
+  it("does not show Auto for non-Pro users", () => {
+    mocks.settings.enableTriadPro = false;
+    mocks.settings.providerSettings.auto.apiKey.value = "";
+
+    render(<ModelPicker />);
+
+    expect(
+      document.querySelector<HTMLElement>(
+        '[data-model-provider="auto"][data-model-name="auto"]',
+      ),
+    ).toBeNull();
+  });
+
+  it("shows data sharing disclosure on explicit free OpenRouter provider models when configured", () => {
+    mocks.renderSubContent = true;
     mocks.settings.enableTriadPro = false;
     mocks.settings.providerSettings.auto.apiKey.value = "";
     mocks.settings.providerSettings.openrouter.apiKey.value = "openrouter-key";
 
     render(<ModelPicker />);
 
-    const autoRow = document.querySelector<HTMLElement>(
-      '[data-model-provider="auto"][data-model-name="auto"]',
-    );
-    expect(autoRow?.textContent).toContain("Data sharing");
-    expect(autoRow?.getAttribute("aria-label")).toContain("Data sharing");
-  });
-
-  it("shows data sharing disclosure on Auto for non-Pro users with OPENROUTER_API_KEY", () => {
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-    mocks.envVars.OPENROUTER_API_KEY = "openrouter-env-key";
-
-    render(<ModelPicker />);
-
-    expect(
-      document.querySelector<HTMLElement>(
-        '[data-model-provider="auto"][data-model-name="auto"]',
-      )?.textContent,
-    ).toContain("Data sharing");
-  });
-
-  it("does not show data sharing disclosure on Auto without an OpenRouter key", () => {
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-
-    render(<ModelPicker />);
-
-    expect(
-      document.querySelector<HTMLElement>(
-        '[data-model-provider="auto"][data-model-name="auto"]',
-      )?.textContent,
-    ).not.toContain("Data sharing");
-  });
-
-  it("shows data sharing disclosure on the top-level Free OpenRouter model", () => {
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-
-    render(<ModelPicker />);
-
-    expect(
-      screen.getAllByText("Free (OpenRouter)")[0].closest("button")
-        ?.textContent,
-    ).toContain("Data sharing");
-  });
-
-  it("shows data sharing disclosure on explicit free OpenRouter provider models", () => {
-    mocks.renderSubContent = true;
-    mocks.settings.enableTriadPro = false;
-    mocks.settings.providerSettings.auto.apiKey.value = "";
-
-    render(<ModelPicker />);
-
-    expect(screen.getAllByText("Free (OpenRouter)").length).toBe(2);
-    expect(screen.getAllByText("Data sharing").length).toBeGreaterThan(1);
+    expect(screen.getByText("Free (OpenRouter)")).toBeTruthy();
+    expect(screen.getByText("Data sharing")).toBeTruthy();
   });
 
   it("selects flat Pro models with their source provider", async () => {
@@ -1768,22 +1643,14 @@ describe("ModelPicker", () => {
     });
   });
 
-  it("hides Triad Free for Triad Pro trial users", () => {
+  it("does not show trial upgrade banners", () => {
     mocks.isTrial = true;
 
     render(<ModelPicker />);
 
-    expect(screen.queryByText("Triad Free")).toBeNull();
     expect(
-      screen.getByText("Upgrade from Triad Pro trial to unlock more models."),
-    ).toBeTruthy();
-    const autoRow = document.querySelector<HTMLElement>(
-      '[data-model-provider="auto"][data-model-name="auto"]',
-    )!;
-    expect(
-      autoRow.querySelector("[data-effort-chevron]")?.previousElementSibling
-        ?.textContent,
-    ).toBe("Med");
+      screen.queryByText("Upgrade from Triad Pro trial to unlock more models."),
+    ).toBeNull();
   });
 
   it("does not select Triad Free when quota is exhausted", () => {
@@ -1852,6 +1719,10 @@ describe("ModelPicker", () => {
 
   it("shows direct models without subscription or Triad Free labels in BYO mode", () => {
     mocks.settings.proModelUsage = "api-key";
+    (mocks.settings.providerSettings as any).openai = {
+      apiKey: { value: "openai-key" },
+    };
+    mocks.settings.providerSettings.openrouter.apiKey.value = "openrouter-key";
     mocks.renderSubContent = true;
     render(<ModelPicker />);
     expect(screen.queryByText("Triad Free")).toBeNull();
@@ -2093,11 +1964,6 @@ describe("Claude Code subscription picker", () => {
         '[data-model-provider="claude-code"][data-model-name="sonnet"]',
       ),
     ).not.toBeNull();
-    expect(
-      document.querySelector(
-        '[data-model-provider="openai"][data-model-name="gpt-5"]',
-      ),
-    ).toBeNull();
     mocks.isTrial = false;
   });
   it("consolidates API and Claude Code recent models into the CLI route", () => {

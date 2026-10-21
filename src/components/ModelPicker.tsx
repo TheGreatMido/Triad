@@ -26,7 +26,6 @@ import {
   DropdownMenuSubContent,
 } from "@/components/ui/dropdown-menu";
 import { useEffect, useState, type ReactNode } from "react";
-import { useNavigate } from "@tanstack/react-router";
 import { usePostHog } from "posthog-js/react";
 import { useLocalModels } from "@/hooks/useLocalModels";
 import { useLocalLMSModels } from "@/hooks/useLMStudioModels";
@@ -39,18 +38,12 @@ import { PriceBadge } from "@/components/PriceBadge";
 import { cn } from "@/lib/utils";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { queryKeys } from "@/lib/queryKeys";
-import { useTrialModelRestriction } from "@/hooks/useTrialModelRestriction";
 import {
   Tooltip,
   TooltipContent,
   TooltipTrigger,
 } from "@/components/ui/tooltip";
-import {
-  CheckIcon,
-  ChevronRightIcon,
-  LockIcon,
-  SparklesIcon,
-} from "lucide-react";
+import { CheckIcon, ChevronRightIcon } from "lucide-react";
 import { ProviderIcon } from "@/components/ProviderIcon";
 import { SubscriptionModelMenu } from "@/components/SubscriptionModelMenu";
 import { useSubscriptionAccount } from "@/hooks/useSubscriptionAccount";
@@ -63,11 +56,9 @@ import {
   DialogFooter,
   DialogTitle,
 } from "@/components/ui/dialog";
-import { providerSettingsRoute } from "@/routes/settings/providers/$provider";
 import { useFreeModelQuota } from "@/hooks/useFreeModelQuota";
 import {
   FREE_PRO_MODEL_FALLBACK_CHAT_MODE,
-  FREE_PRO_MODEL_NAME,
   isFreeProBuildModeCombination,
   isFreeProLanguageModel,
   isFreeProModel,
@@ -99,14 +90,6 @@ const MODEL_MENU_WIDTH_CLASS = "w-[min(20rem,calc(100vw-1.5rem))]";
 
 const PILL_CLASS =
   "text-[10px] leading-none px-1.5 py-1 rounded-full font-medium";
-
-const PRO_PILL_CLASS = cn(
-  PILL_CLASS,
-  "bg-gradient-to-r from-indigo-600 via-indigo-500 to-indigo-600 bg-[length:200%_100%] animate-[shimmer_5s_ease-in-out_infinite] text-white",
-);
-
-const TRIAD_PRO_UPGRADE_BASE_URL =
-  "https://www.dyad.sh/pro?utm_source=dyad-app&utm_medium=app";
 
 const NAVIGATION_SUBMENU_HOVER_PROPS = {
   openOnHover: true,
@@ -182,7 +165,7 @@ function tierFor(dollarSigns: number | undefined): Tier {
 }
 
 export function ModelPicker() {
-  const { settings, updateSettings, loading: settingsLoading } = useSettings();
+  const { settings, updateSettings } = useSettings();
   const routerState = useRouterState();
   const isChatRoute = routerState.location.pathname === "/chat";
   const chatId = routerState.location.search.id as number | undefined;
@@ -193,9 +176,7 @@ export function ModelPicker() {
     setChatSelection,
   } = useChatMode(isChatRoute ? chatId : null);
   const queryClient = useQueryClient();
-  const navigate = useNavigate();
   const posthog = usePostHog();
-  const { isTrial, isLoadingTrialStatus } = useTrialModelRestriction();
   const freeModelQuota = useFreeModelQuota();
 
   const hasEstablishedChat = Boolean(
@@ -367,10 +348,6 @@ export function ModelPicker() {
       setPendingBackend(null);
     },
   });
-  const [unlockTarget, setUnlockTarget] = useState<{
-    providerId: string;
-    model: LanguageModel;
-  } | null>(null);
 
   const handleOpenChange = (nextOpen: boolean) => {
     setOpen(nextOpen);
@@ -490,24 +467,13 @@ export function ModelPicker() {
 
   // Get auto provider models (if any)
   const catalogAutoModels =
-    !loading && modelsByProviders && modelsByProviders["auto"]
+    !loading &&
+    modelsByProviders &&
+    modelsByProviders["auto"] &&
+    triadProEnabled &&
+    settings?.proModelUsage !== "api-key"
       ? modelsByProviders["auto"].filter((model) => {
-          if (
-            settings?.proModelUsage === "api-key" &&
-            (model.apiName === FREE_PRO_MODEL_NAME || model.apiName === "value")
-          ) {
-            return false;
-          }
-          if (model.apiName === FREE_PRO_MODEL_NAME) {
-            return triadProEnabled && !isTrial && !isLoadingTrialStatus;
-          }
-          if (settings && !triadProEnabled && model.apiName === "value") {
-            return false;
-          }
-          if (settings && !triadProEnabled && model.apiName === "balanced") {
-            return false;
-          }
-          if (settings && triadProEnabled && model.apiName === "free") {
+          if (model.apiName === "free" || model.apiName === "value") {
             return false;
           }
           return true;
@@ -570,18 +536,6 @@ export function ModelPicker() {
     selectedModel.provider === "claude-code"
       ? `${selectedClaudeModelName} (Claude Code)`
       : getModelDisplayName();
-  const trialAutoModel = autoModels.find((model) => model.apiName === "auto");
-  const trialAutoEffortSettings = getEffortSettings(trialAutoModel);
-  const trialAutoEffort = createModelSelection({
-    model: { name: "auto", provider: "auto" },
-    catalogModel: trialAutoModel,
-    preferredEffortLevel:
-      selectedModel.provider === "auto" && selectedModel.name === "auto"
-        ? selectedEffortLevel
-        : settings.modelEffortPreferences?.[
-            getModelPreferenceKey({ name: "auto", provider: "auto" })
-          ],
-  }).effortLevel;
   // The root menu is a quick switcher. The complete catalog is prepared here
   // for the nested "All models" menu.
   const pickerCatalog = useClaudeCode
@@ -593,13 +547,39 @@ export function ModelPicker() {
           ([providerId]) => providerId !== "auto",
         )
       : [];
-  const isVisibleCatalogModel = (providerId: string, model: LanguageModel) =>
-    !(
+  const isConfiguredModel = (providerId: string, model: LanguageModel) => {
+    if (providerId === "claude-code") {
+      return useClaudeCode;
+    }
+    if (providerId === "auto") {
+      return false;
+    }
+    if (
+      settings &&
+      usesChatGPTSubscription(
+        { provider: providerId, name: model.apiName },
+        settings,
+        subscription.data ?? { connected: false, models: [] },
+      )
+    ) {
+      return Boolean(subscription.data?.connected);
+    }
+    if (triadProEnabled && settings?.proModelUsage !== "api-key") {
+      return true;
+    }
+    return isProviderSetup(providerId);
+  };
+  const isVisibleCatalogModel = (providerId: string, model: LanguageModel) => {
+    if (!isConfiguredModel(providerId, model)) {
+      return false;
+    }
+    return !(
       triadProEnabled &&
       settings.proModelUsage !== "api-key" &&
       providerId === "openrouter" &&
       isFreeOpenRouterModelName(model.apiName)
     );
+  };
   const isOtherProvider = (providerId: string) => {
     const provider = providers?.find(
       (candidate) => candidate.id === providerId,
@@ -608,7 +588,6 @@ export function ModelPicker() {
   };
   const primaryModelEntries = providerEntries
     .filter(([providerId]) => !isOtherProvider(providerId))
-    .filter(([providerId]) => !isTrial || providerId === "claude-code")
     .flatMap(([providerId, models], providerIndex) =>
       models.flatMap((model, modelIndex) => {
         if (!isVisibleCatalogModel(providerId, model)) {
@@ -629,7 +608,6 @@ export function ModelPicker() {
       return a.modelIndex - b.modelIndex;
     });
   const otherProviderEntries = providerEntries
-    .filter(() => !isTrial)
     .filter(([providerId]) => isOtherProvider(providerId))
     .map(
       ([providerId, models]) =>
@@ -742,11 +720,6 @@ export function ModelPicker() {
   );
   const recentModelEntries = recentModelCandidates.filter(
     (entry, index, entries) => {
-      if (
-        isTrial &&
-        (entry.type !== "cloud" || entry.providerId !== "claude-code")
-      )
-        return false;
       return (
         entry.type !== "cloud" ||
         entry.providerId !== "claude-code" ||
@@ -759,6 +732,7 @@ export function ModelPicker() {
       );
     },
   );
+
   const recentModelsWithoutStaleEntries = effectiveRecentModels.filter(
     (recentModel) => {
       if (recentModel.provider === "claude-code")
@@ -823,101 +797,19 @@ export function ModelPicker() {
   // Custom and local providers are never locked: Pro doesn't unlock those.
   // While settings/env vars are still loading we can't tell whether a key
   // exists, so fail open rather than flash a lock at env-var-configured users.
-  const isModelLocked = (providerId: string, model: LanguageModel) => {
-    if (providerId === "claude-code" && useClaudeCode) return false;
-    if (
-      settings &&
-      usesChatGPTSubscription(
-        { provider: providerId, name: model.apiName },
-        settings,
-        subscription.data ?? { connected: false, models: [] },
-      )
-    )
-      return false;
-    if (
-      settingsLoading ||
-      triadProEnabled ||
-      providerId === "auto" ||
-      (providerId === "openai" && subscription.isLoading)
-    ) {
-      return false;
-    }
-    const provider = providers?.find((p) => p.id === providerId);
-    return provider?.type === "cloud" && !isProviderSetup(providerId);
-  };
-
-  const handleLockedModelClick = (providerId: string, model: LanguageModel) => {
-    posthog.capture("model-picker:locked-model-click", {
-      provider: providerId,
-      model: model.apiName,
-    });
-    setOpen(false);
-    setUnlockTarget({ providerId, model });
-  };
-
-  const handleUnlockAllClick = () => {
-    posthog.capture("model-picker:upgrade-click", {
-      source: "unlock-all-footer",
-    });
-    ipc.system.openExternalUrl(
-      `${TRIAD_PRO_UPGRADE_BASE_URL}&utm_campaign=model-picker-unlock-all`,
-    );
-    setOpen(false);
-  };
-
-  const handleUnlockDialogUpgradeClick = () => {
-    if (!unlockTarget) {
-      return;
-    }
-    posthog.capture("model-picker:upgrade-click", {
-      source: "locked-model-dialog",
-      provider: unlockTarget.providerId,
-      model: unlockTarget.model.apiName,
-    });
-    ipc.system.openExternalUrl(
-      `${TRIAD_PRO_UPGRADE_BASE_URL}&utm_campaign=model-picker-locked-model`,
-    );
-    setUnlockTarget(null);
-  };
-
-  const handleUnlockDialogOwnKeyClick = () => {
-    if (!unlockTarget) {
-      return;
-    }
-    posthog.capture("model-picker:add-own-key-click", {
-      provider: unlockTarget.providerId,
-    });
-    const providerId = unlockTarget.providerId;
-    setUnlockTarget(null);
-    navigate({
-      to: providerSettingsRoute.id,
-      params: { provider: providerId },
-    });
-  };
-
-  const unlockTargetIsFreeModel = unlockTarget
-    ? isFreeOpenRouterModelName(unlockTarget.model.apiName)
-    : false;
-  const unlockTargetProviderName = unlockTarget
-    ? getProviderDisplayName(unlockTarget.providerId)
-    : "";
+  const isModelLocked = (_providerId: string, _model: LanguageModel) => false;
 
   const handleCloudModelSelect = (
     providerId: string,
     model: LanguageModel,
     effortLevel?: string,
   ) => {
-    if (isModelLocked(providerId, model)) {
-      handleLockedModelClick(providerId, model);
-      return;
-    }
     if (
       isFreeProLanguageModel(providerId, model.apiName) &&
       freeModelQuota.isQuotaExceeded
     ) {
       return;
     }
-
     const customModelId = model.type === "custom" ? model.id : undefined;
     void onModelSelect({
       model: {
@@ -958,18 +850,6 @@ export function ModelPicker() {
     const isLocked = isModelLocked(providerId, model);
     const isAutoProviderRow = providerId === "auto";
     const isFreeProRow = isFreeProLanguageModel(providerId, model.apiName);
-    const isFreeProviderRow =
-      providerId === "openrouter" && isFreeOpenRouterModelName(model.apiName);
-    const isAutoOpenRouterFreeRow =
-      isAutoProviderRow && model.apiName === "free";
-    const shouldShowDataSharingDisclosure =
-      isFreeProRow ||
-      isFreeProviderRow ||
-      isAutoOpenRouterFreeRow ||
-      (isAutoProviderRow &&
-        model.apiName === "auto" &&
-        !triadProEnabled &&
-        isProviderSetup("openrouter"));
     const freeProResetTimeLabel = freeModelQuota.resetTime
       ? new Intl.DateTimeFormat(undefined, {
           hour: "numeric",
@@ -983,6 +863,17 @@ export function ModelPicker() {
         : freeModelQuota.error
           ? "Unavailable"
           : `${freeModelQuota.messagesRemaining}/${freeModelQuota.messagesLimit} left`;
+    const isFreeProviderRow =
+      providerId === "openrouter" && isFreeOpenRouterModelName(model.apiName);
+    const isAutoOpenRouterFreeRow =
+      isAutoProviderRow && model.apiName === "free";
+    const shouldShowDataSharingDisclosure =
+      isFreeProviderRow ||
+      isAutoOpenRouterFreeRow ||
+      (isAutoProviderRow &&
+        model.apiName === "auto" &&
+        !triadProEnabled &&
+        isProviderSetup("openrouter"));
     const effortSettings = getEffortSettings(model);
     const currentEffort = isSelected
       ? selectedEffortLevel
@@ -1012,7 +903,7 @@ export function ModelPicker() {
       model.tag && !isFreeProRow ? model.tag : null,
       isSelected ? "Selected" : null,
       isFreeProRow ? freeProQuotaLabel : null,
-      shouldShowDataSharingDisclosure ? "Data sharing" : null,
+      isFreeProRow || shouldShowDataSharingDisclosure ? "Data sharing" : null,
       !isClaudeCode ? `Effort: ${effortLabel}` : null,
       isClaudeCode
         ? "Press Enter to select"
@@ -1075,28 +966,45 @@ export function ModelPicker() {
               {model.tag}
             </span>
           )}
-          {isLocked && (
-            <LockIcon className="size-3.5 text-muted-foreground shrink-0" />
-          )}
           {isSelected && (
             <CheckIcon className="size-3.5 text-primary shrink-0" />
           )}
           {isFreeProRow && (
-            <span
-              className={cn(
-                PILL_CLASS,
-                freeModelQuota.isQuotaExceeded
-                  ? "bg-destructive/10 text-destructive"
-                  : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
-              )}
-              title={
-                freeProResetTimeLabel
-                  ? `Resets at ${freeProResetTimeLabel}`
-                  : undefined
-              }
-            >
-              {freeProQuotaLabel}
-            </span>
+            <>
+              <span
+                className={cn(
+                  PILL_CLASS,
+                  freeModelQuota.isQuotaExceeded
+                    ? "bg-destructive/10 text-destructive"
+                    : "bg-emerald-500/15 text-emerald-700 dark:text-emerald-300",
+                )}
+                title={
+                  freeProResetTimeLabel
+                    ? `Resets at ${freeProResetTimeLabel}`
+                    : undefined
+                }
+              >
+                {freeProQuotaLabel}
+              </span>
+              <Tooltip>
+                <TooltipTrigger
+                  render={
+                    <span
+                      className={cn(
+                        PILL_CLASS,
+                        "bg-amber-500/15 text-amber-700 dark:text-amber-300",
+                      )}
+                    >
+                      Data sharing
+                    </span>
+                  }
+                />
+                <TooltipContent side="right" align="start">
+                  Data may be shared with the AI provider and used for training
+                  models.
+                </TooltipContent>
+              </Tooltip>
+            </>
           )}
           {shouldShowDataSharingDisclosure && (
             <Tooltip>
@@ -1148,6 +1056,7 @@ export function ModelPicker() {
       "data-model-provider": providerId,
       "data-model-name": model.apiName,
       "data-locked": isLocked || undefined,
+      disabled: isFreeProRow && freeModelQuota.isQuotaExceeded,
       className: cn(
         "relative px-2 py-1.5",
         isFreeProRow &&
@@ -1167,25 +1076,11 @@ export function ModelPicker() {
       >
         {rowContent}
       </DropdownMenuItem>
-    ) : isLocked ? (
-      <DropdownMenuItem
-        key={modelKey}
-        {...commonProps}
-        aria-label={
-          isFreeProviderRow
-            ? `${model.displayName} — requires an API key from ${getProviderDisplayName(providerId)}`
-            : `${model.displayName} — requires Triad Pro or an API key from ${getProviderDisplayName(providerId)}`
-        }
-        onClick={() => handleLockedModelClick(providerId, model)}
-      >
-        {rowContent}
-      </DropdownMenuItem>
     ) : (
       <DropdownMenuSubTrigger
         key={modelKey}
         {...commonProps}
         aria-label={`${unlockedAriaLabel}.`}
-        disabled={isFreeProRow && freeModelQuota.isQuotaExceeded}
         hideChevron
         onMouseDown={(event) => {
           if (!isEffortChevronTarget(event.target)) {
@@ -1214,7 +1109,7 @@ export function ModelPicker() {
       item
     );
 
-    if (isLocked || isClaudeCode) {
+    if (isClaudeCode) {
       return itemWithTooltip;
     }
 
@@ -1258,11 +1153,7 @@ export function ModelPicker() {
     const provider = providers?.find((p) => p.id === providerId);
     const providerDisplayName = getProviderDisplayName(providerId);
     const providerState =
-      provider?.type === "custom"
-        ? "Custom provider"
-        : provider?.type === "cloud" && !provider.secondary && triadProEnabled
-          ? "Pro"
-          : null;
+      provider?.type === "custom" ? "Custom provider" : null;
 
     return (
       <DropdownMenuSub key={providerId}>
@@ -1282,9 +1173,6 @@ export function ModelPicker() {
           <div className="flex flex-col items-start w-full">
             <div className="flex items-center gap-2">
               <span>{providerDisplayName}</span>
-              {provider?.type === "cloud" &&
-                !provider?.secondary &&
-                triadProEnabled && <span className={PRO_PILL_CLASS}>Pro</span>}
               {provider?.type === "custom" && (
                 <span className={cn(PILL_CLASS, "bg-amber-500 text-white")}>
                   Custom
@@ -1628,383 +1516,177 @@ export function ModelPicker() {
           />
           <SubscriptionModelMenu>
             <DropdownMenuSeparator />
-            {/* Trial user upgrade banner */}
-            {isTrial && (
-              <>
-                <div className="px-2 py-3 bg-gradient-to-r from-indigo-50 to-sky-50 dark:from-indigo-950/50 dark:to-sky-950/50">
-                  <p className="text-sm text-indigo-700 dark:text-indigo-300 mb-2">
-                    Upgrade from Triad Pro trial to unlock more models.
-                  </p>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    className="cursor-pointer w-full bg-indigo-600 hover:bg-indigo-700 text-white hover:text-white border-indigo-600"
-                    onClick={() => {
-                      ipc.system.openExternalUrl(
-                        "https://academy.dyad.sh/subscription",
-                      );
-                      setOpen(false);
-                    }}
-                  >
-                    Upgrade to Triad Pro
-                  </Button>
-                </div>
+            <DropdownMenuSub>
+              <DropdownMenuSubTrigger
+                className="w-full font-normal"
+                {...NAVIGATION_SUBMENU_HOVER_PROPS}
+              >
+                <span>All models</span>
+              </DropdownMenuSubTrigger>
+              <DropdownMenuSubContent
+                className={cn(MODEL_MENU_WIDTH_CLASS, SCROLL_AREA_CLASS)}
+                data-testid="more-models-submenu"
+                data-catalog-loading={loading}
+              >
+                <DropdownMenuLabel>All models</DropdownMenuLabel>
                 <DropdownMenuSeparator />
-                {/* Trial users only see the auto model */}
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger
-                    hideChevron
-                    data-model-provider="auto"
-                    data-model-name="auto"
-                    aria-label={`Auto. Trial. Selected. Effort: ${formatEffortLevel(trialAutoEffort)}. Press Enter to select; press Right Arrow to configure effort.`}
-                    className="relative py-2 bg-primary/8 before:absolute before:inset-y-1.5 before:left-0 before:w-[3px] before:rounded-r-full before:bg-primary"
-                    onMouseDown={(event) => {
-                      if (!isEffortChevronTarget(event.target)) {
-                        event.preventBaseUIHandler();
-                      }
-                    }}
-                    onClick={(event) => {
-                      if (!isEffortChevronTarget(event.target)) {
-                        event.preventBaseUIHandler();
-                        void onModelSelect({
-                          model: { name: "auto", provider: "auto" },
-                          catalogModel: autoModels.find(
-                            (model) => model.apiName === "auto",
-                          ),
-                        });
-                        setOpen(false);
-                      }
-                    }}
-                  >
-                    <div className="flex justify-between items-center w-full gap-2">
-                      <span className="text-[13px]">Auto</span>
-                      <span className="ml-auto flex items-center gap-1.5">
-                        <span
-                          className={cn(
-                            PILL_CLASS,
-                            "bg-primary/10 text-primary",
-                          )}
-                        >
-                          Trial
-                        </span>
-                        <CheckIcon className="size-3.5 text-primary shrink-0" />
-                        <span
-                          data-effort-level
-                          className="text-xs text-muted-foreground"
-                          title={`Reasoning effort: ${formatEffortLevel(trialAutoEffort)}`}
-                        >
-                          {formatCompactEffortLevel(trialAutoEffort)}
-                        </span>
-                        <span
-                          data-effort-chevron
-                          aria-hidden="true"
-                          className="-mr-1 flex size-6 items-center justify-center rounded-sm hover:bg-muted"
-                        >
-                          <ChevronRightIcon className="size-4" />
-                        </span>
-                      </span>
-                    </div>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent className="w-52">
-                    <DropdownMenuLabel>Effort</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {trialAutoEffortSettings.possibleEffortLevels.map(
-                      (effortLevel) => (
-                        <DropdownMenuItem
-                          key={effortLevel}
-                          onClick={() => {
-                            void onModelSelect({
-                              model: { name: "auto", provider: "auto" },
-                              catalogModel: trialAutoModel,
-                              effortLevel,
-                              rememberEffort: true,
-                            });
-                            setOpen(false);
-                          }}
-                        >
-                          <span>{formatEffortLevel(effortLevel)}</span>
-                          {effortLevel ===
-                            trialAutoEffortSettings.defaultEffortLevel && (
-                            <span className="text-xs text-muted-foreground">
-                              (default)
-                            </span>
-                          )}
-                          {effortLevel === trialAutoEffort && (
-                            <CheckIcon className="ml-auto size-3.5 text-primary" />
-                          )}
-                        </DropdownMenuItem>
-                      ),
-                    )}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-              </>
-            )}
-
-            {/* Non-trial users get a compact quick switcher. */}
-            {(!isTrial || useClaudeCode) && (
-              <>
-                <DropdownMenuSub>
-                  <DropdownMenuSubTrigger
-                    className="w-full font-normal"
-                    {...NAVIGATION_SUBMENU_HOVER_PROPS}
-                  >
-                    <span>All models</span>
-                  </DropdownMenuSubTrigger>
-                  <DropdownMenuSubContent
-                    className={cn(MODEL_MENU_WIDTH_CLASS, SCROLL_AREA_CLASS)}
-                    data-testid="more-models-submenu"
-                    data-catalog-loading={loading}
-                  >
-                    <DropdownMenuLabel>All models</DropdownMenuLabel>
-                    <DropdownMenuSeparator />
-                    {loading ? (
-                      <div className="text-xs text-center py-2 text-muted-foreground">
-                        Loading cloud models...
-                      </div>
-                    ) : !hasCloudCatalogEntries ? (
-                      <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                        {cloudCatalogError
-                          ? "Couldn’t load cloud models"
-                          : "No cloud models available"}
-                      </div>
-                    ) : (
-                      <>
-                        {(() => {
-                          const nodes: ReactNode[] = [];
-                          cloudCatalogGroups.forEach(
-                            ({ tier, entries }, index) => {
-                              if (index > 0) {
-                                nodes.push(
-                                  <DropdownMenuSeparator
-                                    key={`tier-sep-${tier.label}`}
-                                  />,
-                                );
-                              }
-                              nodes.push(
-                                <div
-                                  key={`tier-label-${tier.label}`}
-                                  className="flex items-center gap-1.5 px-2 pt-1.5 pb-1"
-                                >
-                                  <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground shrink-0">
-                                    {tier.label}
-                                  </span>
-                                  <span
-                                    aria-hidden="true"
-                                    className="size-[3px] rounded-full bg-muted-foreground/50 shrink-0"
-                                  />
-                                  <span className="text-[11px] text-muted-foreground/85 truncate">
-                                    {tier.caption}
-                                  </span>
-                                </div>,
-                              );
-                              entries.forEach(({ providerId, model }) => {
-                                nodes.push(
-                                  renderCloudModelItem({ providerId, model }),
-                                );
-                              });
-                            },
-                          );
-                          return nodes;
-                        })()}
-                      </>
-                    )}
-                    <DropdownMenuSeparator />
-                    <div
-                      className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider font-medium text-muted-foreground"
-                      data-testid="local-providers-section"
-                    >
-                      Local providers
-                    </div>
-                    {renderLocalProviderSubmenu({
-                      providerId: "ollama",
-                      label: "Ollama",
-                      models: ollamaModels,
-                      loading: ollamaLoading,
-                      error: ollamaError,
-                    })}
-                    {renderLocalProviderSubmenu({
-                      providerId: "lmstudio",
-                      label: "LM Studio",
-                      models: lmStudioModels,
-                      loading: lmStudioLoading,
-                      error: lmStudioError,
-                    })}
-                    {otherProviderEntries.length > 0 && (
-                      <>
-                        <DropdownMenuSeparator />
-                        <div
-                          className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider font-medium text-muted-foreground"
-                          data-testid="cloud-providers-section"
-                        >
-                          Cloud providers
-                        </div>
-                        {otherProviderEntries.map(([providerId, models]) =>
-                          renderProviderSubmenu(providerId, models),
-                        )}
-                      </>
-                    )}
-                  </DropdownMenuSubContent>
-                </DropdownMenuSub>
-
-                <DropdownMenuSeparator />
-
                 {loading ? (
                   <div className="text-xs text-center py-2 text-muted-foreground">
-                    Loading models...
+                    Loading cloud models...
+                  </div>
+                ) : !hasCloudCatalogEntries ? (
+                  <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                    {cloudCatalogError
+                      ? "Couldn’t load cloud models"
+                      : "No cloud models available"}
                   </div>
                 ) : (
                   <>
-                    {!isTrial && autoModels.length > 0 && (
-                      <>
-                        {autoModels.map((model) =>
-                          renderCloudModelItem({
-                            providerId: "auto",
-                            model,
-                            showPrice: false,
-                          }),
-                        )}
-                        {recentModelEntries.length > 0 && (
-                          <DropdownMenuSeparator />
-                        )}
-                      </>
-                    )}
-
-                    {cloudCatalogError && autoModels.length === 0 && (
-                      <div className="px-2 py-1.5 text-sm text-muted-foreground">
-                        Couldn’t load cloud models
-                      </div>
-                    )}
-
-                    {recentModelEntries.length > 0 && (
-                      <>
-                        <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
-                          Recent
-                        </DropdownMenuLabel>
-                        {recentModelEntries.map((entry) => {
-                          if (entry.type === "cloud") {
-                            return renderCloudModelItem({
-                              providerId: entry.providerId,
-                              model: entry.model,
-                            });
-                          }
-                          if (entry.type === "local") {
-                            return renderLocalModelItem(
-                              entry.providerId,
-                              entry.model,
-                            );
-                          }
-                          return (
-                            <DropdownMenuItem
-                              key={`${entry.providerId}-${entry.modelName}-loading`}
-                              disabled
-                              aria-label={`${entry.modelName}. Loading local model`}
-                              className="py-1.5"
-                            >
-                              <ProviderIcon providerId={entry.providerId} />
-                              <span className="min-w-0 truncate text-[13px]">
-                                {entry.modelName}
-                              </span>
-                              <span className="ml-auto text-xs text-muted-foreground">
-                                Loading...
-                              </span>
-                            </DropdownMenuItem>
+                    {(() => {
+                      const nodes: ReactNode[] = [];
+                      cloudCatalogGroups.forEach(({ tier, entries }, index) => {
+                        if (index > 0) {
+                          nodes.push(
+                            <DropdownMenuSeparator
+                              key={`tier-sep-${tier.label}`}
+                            />,
                           );
-                        })}
-                      </>
+                        }
+                        nodes.push(
+                          <div
+                            key={`tier-label-${tier.label}`}
+                            className="flex items-center gap-1.5 px-2 pt-1.5 pb-1"
+                          >
+                            <span className="text-[10px] uppercase tracking-wider font-medium text-muted-foreground shrink-0">
+                              {tier.label}
+                            </span>
+                            <span
+                              aria-hidden="true"
+                              className="size-[3px] rounded-full bg-muted-foreground/50 shrink-0"
+                            />
+                            <span className="text-[11px] text-muted-foreground/85 truncate">
+                              {tier.caption}
+                            </span>
+                          </div>,
+                        );
+                        entries.forEach(({ providerId, model }) => {
+                          nodes.push(
+                            renderCloudModelItem({ providerId, model }),
+                          );
+                        });
+                      });
+                      return nodes;
+                    })()}
+                  </>
+                )}
+                <DropdownMenuSeparator />
+                <div
+                  className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider font-medium text-muted-foreground"
+                  data-testid="local-providers-section"
+                >
+                  Local providers
+                </div>
+                {renderLocalProviderSubmenu({
+                  providerId: "ollama",
+                  label: "Ollama",
+                  models: ollamaModels,
+                  loading: ollamaLoading,
+                  error: ollamaError,
+                })}
+                {renderLocalProviderSubmenu({
+                  providerId: "lmstudio",
+                  label: "LM Studio",
+                  models: lmStudioModels,
+                  loading: lmStudioLoading,
+                  error: lmStudioError,
+                })}
+                {otherProviderEntries.length > 0 && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <div
+                      className="px-2 pt-1.5 pb-1 text-[10px] uppercase tracking-wider font-medium text-muted-foreground"
+                      data-testid="cloud-providers-section"
+                    >
+                      Cloud providers
+                    </div>
+                    {otherProviderEntries.map(([providerId, models]) =>
+                      renderProviderSubmenu(providerId, models),
                     )}
                   </>
                 )}
-              </>
-            )}
+              </DropdownMenuSubContent>
+            </DropdownMenuSub>
 
-            {/* Upgrade footer for non-Pro users */}
-            {!isTrial && !triadProEnabled && (
+            <DropdownMenuSeparator />
+
+            {loading ? (
+              <div className="text-xs text-center py-2 text-muted-foreground">
+                Loading models...
+              </div>
+            ) : (
               <>
-                <DropdownMenuSeparator />
-                <DropdownMenuItem
-                  data-testid="model-picker-unlock-all"
-                  className="px-2 py-2 bg-gradient-to-r from-indigo-50 to-sky-50 dark:from-indigo-950/50 dark:to-sky-950/50 focus:from-indigo-100 focus:to-sky-100 dark:focus:from-indigo-950 dark:focus:to-sky-950"
-                  onClick={handleUnlockAllClick}
-                >
-                  <div className="flex items-center gap-2 w-full">
-                    <SparklesIcon className="size-3.5 text-indigo-600 dark:text-indigo-300 shrink-0" />
-                    <span className="text-[13px] font-medium text-indigo-700 dark:text-indigo-300">
-                      Unlock all models with Triad Pro
-                    </span>
-                  </div>
-                </DropdownMenuItem>
+                {autoModels.length > 0 && (
+                  <>
+                    {autoModels.map((model) =>
+                      renderCloudModelItem({
+                        providerId: "auto",
+                        model,
+                      }),
+                    )}
+                    {recentModelEntries.length > 0 && <DropdownMenuSeparator />}
+                  </>
+                )}
+
+                {cloudCatalogError &&
+                  autoModels.length === 0 &&
+                  recentModelEntries.length === 0 && (
+                    <div className="px-2 py-1.5 text-sm text-muted-foreground">
+                      Couldn’t load cloud models
+                    </div>
+                  )}
+
+                {recentModelEntries.length > 0 && (
+                  <>
+                    <DropdownMenuLabel className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      Recent
+                    </DropdownMenuLabel>
+                    {recentModelEntries.map((entry) => {
+                      if (entry.type === "cloud") {
+                        return renderCloudModelItem({
+                          providerId: entry.providerId,
+                          model: entry.model,
+                        });
+                      }
+                      if (entry.type === "local") {
+                        return renderLocalModelItem(
+                          entry.providerId,
+                          entry.model,
+                        );
+                      }
+                      return (
+                        <DropdownMenuItem
+                          key={`${entry.providerId}-${entry.modelName}-loading`}
+                          disabled
+                          aria-label={`${entry.modelName}. Loading local model`}
+                          className="py-1.5"
+                        >
+                          <ProviderIcon providerId={entry.providerId} />
+                          <span className="min-w-0 truncate text-[13px]">
+                            {entry.modelName}
+                          </span>
+                          <span className="ml-auto text-xs text-muted-foreground">
+                            Loading...
+                          </span>
+                        </DropdownMenuItem>
+                      );
+                    })}
+                  </>
+                )}
               </>
             )}
           </SubscriptionModelMenu>
         </DropdownMenuContent>
       </DropdownMenu>
-
-      {/* Unlock dialog for locked models */}
-      <Dialog
-        open={unlockTarget !== null}
-        onOpenChange={(dialogOpen) => {
-          if (!dialogOpen) {
-            setUnlockTarget(null);
-          }
-        }}
-      >
-        <DialogContent
-          className="sm:max-w-md"
-          data-testid="unlock-model-dialog"
-        >
-          {/* Free models aren't a Pro feature, so don't sell Pro for them —
-              they just need the user's own (free) provider API key. */}
-          {unlockTargetIsFreeModel ? (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  Use {unlockTarget?.model.displayName} with your own{" "}
-                  {unlockTargetProviderName} API key
-                </DialogTitle>
-                <DialogDescription>
-                  Free models run through your own {unlockTargetProviderName}{" "}
-                  account. Add an API key in provider settings to use this
-                  model.
-                </DialogDescription>
-              </DialogHeader>
-              <Button
-                className="cursor-pointer w-full"
-                onClick={handleUnlockDialogOwnKeyClick}
-              >
-                Add {unlockTargetProviderName} API key
-              </Button>
-            </>
-          ) : (
-            <>
-              <DialogHeader>
-                <DialogTitle>
-                  Unlock {unlockTarget?.model.displayName} with Triad Pro
-                </DialogTitle>
-                <DialogDescription>
-                  Triad Pro gives you {unlockTarget?.model.displayName} and
-                  every other leading AI model with one subscription — no API
-                  keys needed.
-                </DialogDescription>
-              </DialogHeader>
-              <div className="flex flex-col gap-3">
-                <Button
-                  className="cursor-pointer w-full"
-                  onClick={handleUnlockDialogUpgradeClick}
-                >
-                  Get Triad Pro
-                </Button>
-                <button
-                  type="button"
-                  className="cursor-pointer text-sm text-primary hover:underline underline-offset-4"
-                  onClick={handleUnlockDialogOwnKeyClick}
-                >
-                  Or use your own {unlockTargetProviderName} API key
-                </button>
-              </div>
-            </>
-          )}
-        </DialogContent>
-      </Dialog>
     </>
   );
 }
