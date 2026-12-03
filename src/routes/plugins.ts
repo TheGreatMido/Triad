@@ -1,9 +1,8 @@
-import { Route } from "@tanstack/react-router";
-import PluginsPage from "../pages/plugins";
+import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "./root";
 
-export const pluginsRoute = new Route({
+export const pluginsRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/plugins",
-  component: PluginsPage,
+  component: lazyRouteComponent(() => import("../pages/plugins")),
 });

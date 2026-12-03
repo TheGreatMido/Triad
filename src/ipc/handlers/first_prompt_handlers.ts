@@ -2,6 +2,7 @@ import { ipcMain } from "electron";
 import log from "electron-log";
 import { firstPromptSendContracts } from "../types/first_prompt";
 import { assertTrustedRenderer } from "../utils/renderer_security";
+import { registerTrustedSendHandler } from "./trusted_handle";
 import {
   firstPromptCreationRegistry,
   logFirstPromptCreationCleanupFailure,
@@ -10,18 +11,48 @@ import {
 const logger = log.scope("first_prompt_handlers");
 
 export function registerFirstPromptHandlers(): void {
+  const commitHandler = (_event: unknown, input: unknown) => {
+    try {
+      const parsed = firstPromptSendContracts.commitCreation.input.parse(input);
+      firstPromptCreationRegistry.commit(parsed.operationId);
+    } catch (error) {
+      logger.error("Ignoring invalid first-prompt commit", error);
+    }
+  };
+
+  registerTrustedSendHandler(
+    firstPromptSendContracts.commitCreation.channel,
+    commitHandler,
+  );
+
   ipcMain?.on(
     firstPromptSendContracts.commitCreation.channel,
     (event, input: unknown) => {
       try {
         assertTrustedRenderer(event);
-        const parsed =
-          firstPromptSendContracts.commitCreation.input.parse(input);
-        firstPromptCreationRegistry.commit(parsed.operationId);
+        commitHandler(event, input);
       } catch (error) {
         logger.error("Ignoring invalid first-prompt commit", error);
       }
     },
+  );
+
+  const cancelHandler = (_event: unknown, input: unknown) => {
+    try {
+      const parsed = firstPromptSendContracts.cancelCreation.input.parse(input);
+      void firstPromptCreationRegistry
+        .cancel(parsed.operationId)
+        .catch((error) =>
+          logFirstPromptCreationCleanupFailure(parsed.operationId, error),
+        );
+    } catch (error) {
+      logger.error("Ignoring invalid first-prompt cancellation", error);
+    }
+  };
+
+  registerTrustedSendHandler(
+    firstPromptSendContracts.cancelCreation.channel,
+    cancelHandler,
   );
 
   ipcMain?.on(
@@ -29,13 +60,7 @@ export function registerFirstPromptHandlers(): void {
     (event, input: unknown) => {
       try {
         assertTrustedRenderer(event);
-        const parsed =
-          firstPromptSendContracts.cancelCreation.input.parse(input);
-        void firstPromptCreationRegistry
-          .cancel(parsed.operationId)
-          .catch((error) =>
-            logFirstPromptCreationCleanupFailure(parsed.operationId, error),
-          );
+        cancelHandler(event, input);
       } catch (error) {
         logger.error("Ignoring invalid first-prompt cancellation", error);
       }

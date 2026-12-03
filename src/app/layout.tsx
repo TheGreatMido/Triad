@@ -5,6 +5,8 @@ import { DeepLinkProvider } from "../contexts/DeepLinkContext";
 import { Toaster } from "sonner";
 import { TitleBar } from "./TitleBar";
 import { useEffect, useMemo, type ReactNode } from "react";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileLayout } from "./mobile/MobileLayout";
 import { useAppOutputSubscription } from "@/hooks/useRunApp";
 import { useAtomValue, useSetAtom } from "jotai";
 import { selectedAppIdAtom } from "@/atoms/appAtoms";
@@ -189,6 +191,8 @@ function RootLayoutContent({ children }: { children: ReactNode }) {
     setSelectedComponentsPreview([]);
   }, [selectedAppId, setSelectedComponentsPreview]);
 
+  const isMobile = useIsMobile();
+
   return (
     <>
       <VersionPreviewProvider>
@@ -196,17 +200,26 @@ function RootLayoutContent({ children }: { children: ReactNode }) {
           <ThemeProvider>
             <DeepLinkProvider>
               <SidebarProvider defaultOpen={false}>
-                <TitleBar />
-                <AppSidebar />
-                <div className="flex h-screenish min-w-0 flex-1 flex-col overflow-hidden mt-[var(--layout-title-bar-offset)] border-l border-border bg-background">
-                  <SubscriptionStatusBanner />
-                  <div
-                    id="layout-main-content-container"
-                    className="flex min-h-0 w-full flex-1 overflow-x-hidden"
-                  >
-                    {children}
-                  </div>
-                </div>
+                {isMobile ? (
+                  <MobileLayout>{children}</MobileLayout>
+                ) : (
+                  <>
+                    <TitleBar />
+                    <AppSidebar />
+                    <div className="flex h-screenish min-w-0 flex-1 flex-col overflow-hidden mt-[var(--layout-title-bar-offset)] border-l border-border bg-background">
+                      <SubscriptionStatusBanner />
+                      <div
+                        id="layout-main-content-container"
+                        className="flex min-h-0 w-full flex-1 overflow-x-hidden"
+                      >
+                        {children}
+                      </div>
+                    </div>
+                  </>
+                )}
+                <ReleaseNotesDialog />
+                <ForceCloseDialog />
+                <HelpDialog />
                 <Toaster
                   richColors
                   expand
@@ -226,12 +239,6 @@ function RootLayoutContent({ children }: { children: ReactNode }) {
                 {/* Next to the Toaster on purpose: it is what keeps these
                     toasts from being painted underneath the native preview. */}
                 <PreviewNativeOverlayGuard />
-                <ReleaseNotesDialog />
-                <ForceCloseDialog />
-                {/* Outside the sidebar, whose hover handlers would otherwise
-                    hear the screenshot bar's pointer events through React's
-                    tree and keep the sidebar expanded. */}
-                <HelpDialog />
               </SidebarProvider>
             </DeepLinkProvider>
           </ThemeProvider>

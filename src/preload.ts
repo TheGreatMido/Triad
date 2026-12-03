@@ -33,6 +33,7 @@ function isValidDynamicReceiveChannel(channel: string): boolean {
 // Expose protected methods that allow the renderer process to use
 // the ipcRenderer without exposing the entire object
 contextBridge.exposeInMainWorld("electron", {
+  isDesktop: true,
   ipcRenderer: {
     invoke: (channel: ValidInvokeChannel | string, ...args: unknown[]) => {
       if ((validInvokeChannels as readonly string[]).includes(channel)) {

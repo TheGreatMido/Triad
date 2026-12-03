@@ -568,13 +568,13 @@ export function ProviderSettingsPage({ provider }: ProviderSettingsPageProps) {
           {isTriad && !settingsLoading && (
             <div className="mt-6 flex items-center justify-between p-4 bg-(--background-lightest) rounded-lg border">
               <div>
-                <h3 className="font-medium">Enable Triad Pro</h3>
+                <h3 className="font-medium">Enable Triad</h3>
                 <p className="text-sm text-gray-600 dark:text-gray-400">
-                  Toggle to enable Triad Pro
+                  Toggle to enable Triad
                 </p>
               </div>
               <Switch
-                aria-label="Enable Triad Pro"
+                aria-label="Enable Triad"
                 checked={settings?.enableTriadPro}
                 onCheckedChange={handleToggleTriadPro}
                 disabled={isSaving}

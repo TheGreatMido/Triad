@@ -389,10 +389,10 @@ export const PreviewIframe = ({
           ? cloudSandboxStatus.lastErrorMessage.includes("Triad stopped")
             ? cloudSandboxStatus.lastErrorMessage
             : cloudSandboxStatus.terminationReason === "credits_exhausted"
-              ? "This cloud sandbox was stopped because your Triad Pro credits ran out. Add credits and start it again."
+              ? "This cloud sandbox was stopped because your credits ran out. Add credits and start it again."
               : "This cloud sandbox was stopped because Triad could not confirm billing. Please try starting it again."
           : cloudSandboxStatus.terminationReason === "credits_exhausted"
-            ? "This cloud sandbox was stopped because your Triad Pro credits ran out. Add credits and start it again."
+            ? "This cloud sandbox was stopped because your credits ran out. Add credits and start it again."
             : "This cloud sandbox was stopped because Triad could not confirm billing. Please try starting it again.",
         source: "triad-app",
       });

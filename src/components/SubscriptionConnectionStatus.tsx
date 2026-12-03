@@ -132,8 +132,8 @@ export function SubscriptionConnectionStatus() {
           {(!settings || hasPro) && (
             <p>
               {!settings
-                ? "Checking Triad Pro status…"
-                : "Uses up to 1.5 Triad Pro credits / 1 million tokens processed."}
+                ? "Checking status…"
+                : "Uses up to 1.5 credits / 1 million tokens processed."}
             </p>
           )}
         </div>
@@ -175,8 +175,8 @@ export function SubscriptionLimitBanner() {
       {isTriadProEnabled(settings) && (
         <>
           {" "}
-          You can also select <strong>Pro credits</strong> under{" "}
-          <strong>Model usage</strong> in the Pro menu.
+          You can also select <strong>Triad credits</strong> under{" "}
+          <strong>Model usage</strong>.
         </>
       )}
     </div>

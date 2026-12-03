@@ -12,7 +12,7 @@ const fs = require("fs");
 const path = require("path");
 
 /* ──────────────────────────── worker code ─────────────────────────────── */
-const LISTEN_HOST = "127.0.0.1";
+const LISTEN_HOST = process.env.TRIAD_PROXY_LISTEN_HOST || "0.0.0.0";
 const LISTEN_PORT = workerData.port;
 const PREVIEW_HOSTNAME = workerData.hostname;
 // Keep this worker-side check aligned with shared/preview_hostname.ts's
@@ -430,7 +430,7 @@ function rewriteSetCookieHeaders(headers) {
 }
 
 const PROXY_FRAME_ANCESTORS_CSP =
-  "frame-ancestors 'self' file: http://localhost:* http://127.0.0.1:* http://[::1]:*";
+  "frame-ancestors 'self' * file: http://localhost:* http://127.0.0.1:* http://[::1]:*";
 
 function appendHeader(headers, name, value) {
   const lowerName = name.toLowerCase();
@@ -611,8 +611,19 @@ server.on("upgrade", (req, socket, _head) => {
   // foreign Origin into a trusted upstream Origin. Non-browser clients may
   // omit Origin, but browsers (including HMR) must use this preview's origin.
   if (req.headers.origin && req.headers.origin !== previewOrigin) {
-    socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
-    return;
+    try {
+      const originUrl = new URL(req.headers.origin);
+      const previewUrl = new URL(previewOrigin);
+      const isMatchingPort =
+        previewUrl.port && originUrl.port === previewUrl.port;
+      if (!isMatchingPort) {
+        socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+        return;
+      }
+    } catch {
+      socket.end("HTTP/1.1 403 Forbidden\r\nConnection: close\r\n\r\n");
+      return;
+    }
   }
   let target;
   try {
@@ -698,12 +709,25 @@ listenWithFallback(LISTEN_PORT, FALLBACK_PORT_START, MAX_PORT_ATTEMPTS);
 function hasPreviewAuthority(req) {
   // Never forward cookies received through localhost, another app's name, or
   // a conflicting absolute-form request target.
-  if (
-    !previewOrigin ||
-    req.headers.host?.toLowerCase() !== new URL(previewOrigin).host
-  ) {
+  if (!previewOrigin) {
     return false;
   }
+  const previewUrl = new URL(previewOrigin);
+  const reqHost = req.headers.host?.toLowerCase();
+  if (!reqHost) {
+    return false;
+  }
+  if (reqHost === previewUrl.host) {
+    return true;
+  }
+
+  // Allow remote clients connecting via IP or Tailscale/LAN hostname to the same bound port
+  const expectedPort = previewUrl.port;
+  const reqPort = reqHost.includes(":") ? reqHost.split(":")[1] : "";
+  if (expectedPort && reqPort === expectedPort) {
+    return true;
+  }
+
   try {
     return new URL(req.url, previewOrigin).origin === previewOrigin;
   } catch {

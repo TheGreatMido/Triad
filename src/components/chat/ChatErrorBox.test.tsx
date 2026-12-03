@@ -37,7 +37,7 @@ describe("ChatErrorBox Basic Agent quota error", () => {
     mocks.openExternalUrl.mockReset();
   });
 
-  it("offers upgrade and a non-retrying Build switch", () => {
+  it("offers a non-retrying Build switch without Pro upgrade link", () => {
     const onDismiss = vi.fn();
     const onSwitchToBuildMode = vi.fn();
 
@@ -54,11 +54,7 @@ describe("ChatErrorBox Basic Agent quota error", () => {
       screen.getByText(/used all 10 free Basic Agent messages/),
     ).toBeTruthy();
     expect(screen.getByText(/Your quota resets at/)).toBeTruthy();
-
-    fireEvent.click(screen.getByText("Upgrade to Triad Pro"));
-    expect(mocks.openExternalUrl).toHaveBeenCalledWith(
-      "https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=free-agent-quota-exceeded",
-    );
+    expect(screen.queryByText("Upgrade to Triad Pro")).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "Switch to Build" }));
     expect(onSwitchToBuildMode).toHaveBeenCalledOnce();

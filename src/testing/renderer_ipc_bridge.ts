@@ -355,6 +355,7 @@ export function installRendererIpcBridge(
   };
 
   const electron = {
+    isDesktop: true,
     ipcRenderer,
     webFrame: {
       setZoomFactor: (_factor: number) => {},

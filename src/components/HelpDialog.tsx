@@ -1105,7 +1105,6 @@ export function HelpDialog() {
             className="w-full py-6 border-primary/50 shadow-sm shadow-primary/10 transition-all hover:shadow-md hover:shadow-primary/15"
           >
             <SparklesIcon className="mr-2 h-5 w-5" /> Chat with Triad help bot
-            (Pro)
           </Button>
         ) : (
           <Button

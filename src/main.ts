@@ -52,6 +52,18 @@ import { reconcileOrphanTestBranches } from "./ipc/utils/neon_test_branch";
 import { reconcileOrphanTestUsers } from "./ipc/utils/supabase_test_user";
 import { reconcileOrphanE2eTestWorkspaces } from "./ipc/services/e2e_test_workspace";
 import { stopAllAppTestsSync } from "./ipc/handlers/tests_handlers";
+import {
+  startRemoteWebServer,
+  stopRemoteWebServer,
+} from "./main/remote_web_server";
+
+const isWebServerOnly =
+  process.env.TRIAD_WEB_SERVER_ONLY === "true" ||
+  process.env.TRIAD_WEB_SERVER_ONLY === "1" ||
+  process.argv.includes("--web-server-only") ||
+  process.argv.includes("--web-only") ||
+  process.argv.includes("--no-window");
+
 import { UserSettings } from "./lib/schemas";
 import { handleNeonOAuthReturn } from "./neon_admin/neon_return_handler";
 import {
@@ -1216,8 +1228,24 @@ async function createFreshStartupWindow(): Promise<void> {
     logger.info("Skipping initial window creation during shutdown");
     return;
   }
-  createWindow({ windowSessionId: PRIMARY_WINDOW_SESSION_ID });
-  hasCreatedInitialWindow = true;
+  if (!isWebServerOnly) {
+    createWindow({ windowSessionId: PRIMARY_WINDOW_SESSION_ID });
+    hasCreatedInitialWindow = true;
+  } else {
+    logger.info(
+      "Running in web-server-only mode (desktop app window suppressed)",
+    );
+  }
+
+  // When the program is launched, create a locally hosted web instance on localhost:44444
+  // that allows the user to interact with the program remotely via Tailscale.
+  void startRemoteWebServer({
+    port: 44444,
+    host: "0.0.0.0",
+    devServerUrl: MAIN_WINDOW_VITE_DEV_SERVER_URL || undefined,
+  }).catch((error) => {
+    logger.error("Failed to start remote web server on port 44444:", error);
+  });
 }
 
 configureWindowProductController({
@@ -1403,9 +1431,17 @@ if (IS_TEST_BUILD) {
       }
 
       // Someone tried to run a second instance, we should focus our window.
+      const secondIsWebServerOnly =
+        commandLine.includes("--web-server-only") ||
+        commandLine.includes("--web-only") ||
+        commandLine.includes("--no-window");
+
       if (mainWindow) {
         if (mainWindow.isMinimized()) mainWindow.restore();
         mainWindow.focus();
+      } else if (!secondIsWebServerOnly) {
+        createWindow({ windowSessionId: PRIMARY_WINDOW_SESSION_ID });
+        hasCreatedInitialWindow = true;
       }
       if (url) {
         deepLinkQueue.handle(url);
@@ -1716,6 +1752,9 @@ app.on("child-process-gone", (_event, details) => {
 // for applications and their menu bar to stay active until the user quits
 // explicitly with Cmd + Q.
 app.on("window-all-closed", () => {
+  if (isWebServerOnly) {
+    return;
+  }
   const shouldQuit = shouldQuitAfterAllWindowsClosed(
     process.platform,
     isAppQuitting,
@@ -1794,6 +1833,11 @@ app.on("will-quit", () => {
 
   // Stop the chat-search index maintenance timers
   stopChatSearchIndexer();
+
+  // Stop the remote web server
+  void stopRemoteWebServer().catch((error) => {
+    logger.error("Failed to cleanly stop remote web server:", error);
+  });
 });
 
 app.on("quit", (_event, exitCode) => {
@@ -1810,6 +1854,9 @@ app.on("quit", (_event, exitCode) => {
 });
 
 app.on("activate", () => {
+  if (isWebServerOnly) {
+    return;
+  }
   const activationContext = {
     isAppQuitting,
     hasCreatedInitialWindow,

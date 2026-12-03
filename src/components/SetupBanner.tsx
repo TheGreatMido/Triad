@@ -175,7 +175,7 @@ export function SetupBanner({
           </div>
           {!settings && (
             <p className="mt-2 text-xs text-muted-foreground">
-              Checking Triad Pro status…
+              Checking status…
             </p>
           )}
           {subscription.data?.pending && (

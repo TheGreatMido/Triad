@@ -74,10 +74,10 @@
   "deleteItemTitle": "Delete {{itemType}}",
   "deleteItemConfirmation": "Are you sure you want to delete \"{{itemName}}\"? This action cannot be undone.",
   "proBanner": {
-    "manageTriadPro": "Manage Triad Pro",
-    "alreadyHavePro": "Already have Triad Pro? Add your key",
+    "manageTriadPro": "Manage Subscription",
+    "alreadyHavePro": "Already have a key? Add your key",
     "accessLeadingModels": "Access leading AI models with one plan",
-    "getTriadPro": "Get Triad Pro",
+    "getTriadPro": "Get Started",
     "upTo3xCheaper": "Up to 3x cheaper",
     "byUsingSmartContext": "by using Smart Context"
   },
@@ -103,7 +103,7 @@
     "notSureWatchVideo": "Not sure what to do? Watch the Get Started video above",
     "setupGeminiApiKey": "Setup Google Gemini API Key",
     "setupOpenRouterApiKey": "Setup OpenRouter API Key",
-    "setupTriadPro": "Setup Triad Pro",
+    "setupTriadPro": "Setup Subscription",
     "accessAllModels": "Access all AI models with one plan",
     "setupOtherProviders": "Setup other AI providers",
     "openAiAnthropicMore": "OpenAI, Anthropic and more",
@@ -208,7 +208,7 @@
   "help": {
     "needHelp": "Need help with Triad?",
     "helpOptions": "If you need help or want to report an issue, here are some options:",
-    "chatWithHelpBot": "Chat with Triad help bot (Pro)",
+    "chatWithHelpBot": "Chat with Triad help bot",
     "helpBotDescription": "Opens an in-app help chat assistant that searches through Triad's docs.",
     "openDocs": "Open Docs",
     "openDocsDescription": "Get help with common questions and issues.",
@@ -240,7 +240,7 @@
     "nodeVersion": "Node Version:",
     "pnpmVersion": "PNPM Version:",
     "nodePath": "Node Path:",
-    "proUserId": "Pro User ID:",
+    "proUserId": "User ID:",
     "telemetryId": "Telemetry ID:",
     "model": "Model:",
     "logs": "Logs",
@@ -362,7 +362,7 @@
     "fixWithAiDescription": "Triad will try to fix the reported issues, rerun the checks, and commit the result as a checkpoint.",
     "checkingAiFixAvailability": "Checking whether Triad can fix this...",
     "fixWithAiToolDenied": "Triad needs the run_pre_commit tool to fix this. Allow it under Settings → Agent Permissions.",
-    "fixWithAiQuotaExhausted": "You have used all of your free Agent messages. Wait for the quota to reset or upgrade to Pro.",
+    "fixWithAiQuotaExhausted": "You have used all of your free Agent messages. Wait for the quota to reset.",
     "fixWithAiUnavailable": "Fix with AI is unavailable right now. Check your Agent quota and run_pre_commit tool permission.",
     "prepareCommitMsgFailed": "Commit message preparation failed",
     "prepareCommitMsgFailedDescription": "Your changes were not committed. Review the hook output, fix its setup or environment, and commit again.",
@@ -485,9 +485,9 @@
       "redo": "Redo",
       "addToChat": "Add to Chat",
       "closeAnnotator": "Close Annotator",
-      "proFeatureTitle": "Annotator is a Pro Feature",
-      "proFeatureDescription": "Unlock the ability to annotate screenshots and enhance your workflow with Triad Pro.",
-      "getTriadPro": "Get Triad Pro"
+      "proFeatureTitle": "Annotator",
+      "proFeatureDescription": "Annotate screenshots and enhance your workflow.",
+      "getTriadPro": "Get Started"
     }
   },
   "integrations": {

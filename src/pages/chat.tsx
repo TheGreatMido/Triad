@@ -14,6 +14,11 @@ import { isPreviewOpenAtom, isChatPanelHiddenAtom } from "@/atoms/viewAtoms";
 import { useChats } from "@/hooks/useChats";
 import { selectedAppIdAtom } from "@/atoms/appAtoms";
 import { selectedChatIdAtom } from "@/atoms/chatAtoms";
+import {
+  mobileActiveTabAtom,
+  isMobileKeyboardOpenAtom,
+} from "@/atoms/mobileAtoms";
+import { useIsMobile } from "@/hooks/use-mobile";
 import { ipc } from "@/ipc/types";
 
 const DEFAULT_CHAT_PANEL_SIZE = 50;
@@ -139,6 +144,37 @@ export default function ChatPage() {
       chatPanelRef.current.resize(previousSizeRef.current);
     }
   }, [isChatPanelHidden]);
+
+  const isMobile = useIsMobile();
+  const [mobileActiveTab, setMobileActiveTab] = useAtom(mobileActiveTabAtom);
+  const isKeyboardOpen = useAtomValue(isMobileKeyboardOpenAtom);
+
+  if (isMobile) {
+    return (
+      <div className="relative flex h-full w-full flex-col overflow-hidden">
+        {mobileActiveTab === "chat" ? (
+          <div
+            className={cn(
+              "flex-1 min-h-0 w-full overflow-hidden transition-all duration-150",
+              isKeyboardOpen
+                ? "pb-2"
+                : "pb-[calc(7.25rem+env(safe-area-inset-bottom,0px))]",
+            )}
+          >
+            <ChatPanel
+              chatId={chatId}
+              isPreviewOpen={false}
+              onTogglePreview={() => setMobileActiveTab("preview")}
+            />
+          </div>
+        ) : (
+          <div className="flex-1 min-h-0 w-full overflow-hidden pb-[calc(5rem+env(safe-area-inset-bottom,0px))]">
+            <PreviewPanel />
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <PanelGroup autoSaveId="persistence" direction="horizontal">

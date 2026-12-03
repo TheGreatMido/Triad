@@ -152,3 +152,25 @@ test("repeated terminal signals cannot interrupt forced cleanup", () => {
   assert.equal(parentProcess.exitCode, 130);
   assert.equal(parentProcess.listenerCount("SIGINT"), 0);
 });
+
+test("sets TRIAD_WEB_SERVER_ONLY and filters flag from forge args", () => {
+  const parentProcess = new EventEmitter();
+  parentProcess.execPath = process.execPath;
+  parentProcess.env = {};
+  const child = new EventEmitter();
+  child.pid = 9876;
+  const spawnCalls = [];
+
+  startDevelopmentSupervisor({
+    args: ["--web-server-only", "--inspect-electron"],
+    parentProcess,
+    platform: "win32",
+    spawnProcess: (...args) => {
+      spawnCalls.push(args);
+      return child;
+    },
+  });
+
+  assert.equal(parentProcess.env.TRIAD_WEB_SERVER_ONLY, "true");
+  assert.deepEqual(spawnCalls[0][1].slice(2), ["--inspect-electron"]);
+});

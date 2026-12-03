@@ -1,7 +1,7 @@
 import { ipcMain, type IpcMainInvokeEvent } from "electron";
 import { assertTrustedRenderer } from "../utils/renderer_security";
 
-type IpcHandler = (
+export type IpcHandler = (
   event: IpcMainInvokeEvent,
   ...args: any[]
 ) => Promise<any> | any;
@@ -16,6 +16,18 @@ type TrustedIpcHandlerOptions = {
   onTrustFailure?: TrustFailureHandler;
 };
 
+export const trustedIpcHandlers = new Map<string, IpcHandler>();
+
+export type IpcSendHandler = (event: any, ...args: any[]) => void;
+export const trustedSendHandlers = new Map<string, IpcSendHandler>();
+
+export function registerTrustedSendHandler(
+  channel: string,
+  handler: IpcSendHandler,
+): void {
+  trustedSendHandlers.set(channel, handler);
+}
+
 /**
  * Registers an invoke handler that can only be called by the trusted Triad
  * renderer. This is the sole production entry point for `ipcMain.handle` so
@@ -29,6 +41,7 @@ export function registerTrustedIpcHandler(
   handler: IpcHandler,
   options: TrustedIpcHandlerOptions = {},
 ): void {
+  trustedIpcHandlers.set(channel, handler);
   // Optional chaining: ipcMain is undefined in some unit-test environments.
   ipcMain?.handle(channel, async (event, ...args) => {
     try {

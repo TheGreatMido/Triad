@@ -8,15 +8,13 @@ import { Button } from "@/components/ui/button";
 import { AppAvatar } from "@/components/AppAvatar";
 // @ts-ignore
 import logo from "../../assets/logo.svg";
-import { providerSettingsRoute } from "@/routes/settings/providers/$provider";
 import { cn } from "@/lib/utils";
 import { useDeepLink } from "@/contexts/DeepLinkContext";
-import { useEffect, useState } from "react";
-import { TriadProSuccessDialog } from "@/components/TriadProSuccessDialog";
+import { useEffect } from "react";
 import { useTheme } from "@/contexts/ThemeContext";
 import { ipc } from "@/ipc/types";
 import { useSystemPlatform } from "@/hooks/useSystemPlatform";
-import { useUserBudgetInfo } from "@/hooks/useUserBudgetInfo";
+import { isDesktopApp } from "@/lib/isDesktopApp";
 import type { UserBudgetInfo } from "@/ipc/types";
 import {
   Tooltip,
@@ -40,11 +38,13 @@ export const TitleBar = () => {
   const resumeFirstPrompt = useFirstPromptProviderResume();
   const { apps } = useLoadApps();
   const { navigate } = useRouter();
-  const { settings, refreshSettings } = useSettings();
+  const { settings: _settings, refreshSettings } = useSettings();
   const queryClient = useQueryClient();
-  const [isSuccessDialogOpen, setIsSuccessDialogOpen] = useState(false);
   const platform = useSystemPlatform();
-  const showWindowControls = platform !== null && platform !== "darwin";
+  const isDesktop = isDesktopApp();
+  const showWindowControls =
+    isDesktop && platform !== null && platform !== "darwin";
+  const showMacTrafficLightsPadding = isDesktop && platform === "darwin";
 
   const { lastDeepLink, clearLastDeepLink } = useDeepLink();
   useEffect(() => {
@@ -58,8 +58,6 @@ export const TitleBar = () => {
             queryKeys.settings.user,
           );
           resumeFirstPrompt(refreshedSettings);
-        } else {
-          setIsSuccessDialogOpen(true);
         }
         clearLastDeepLink();
       }
@@ -83,9 +81,6 @@ export const TitleBar = () => {
     }
   };
 
-  const isTriadPro = !!settings?.providerSettings?.auto?.apiKey?.value;
-  const isTriadProEnabled = Boolean(settings?.enableTriadPro);
-
   return (
     <>
       <div className="@container z-11 w-full h-[calc(var(--layout-title-bar-offset)+1px)] pt-1 bg-(--sidebar) absolute top-0 left-0 app-region-drag flex items-center">
@@ -96,7 +91,7 @@ export const TitleBar = () => {
          * main content area, breaking the "tab merges into content" affordance.
          */}
         <div className="flex items-center shrink-0">
-          <div className={`${showWindowControls ? "pl-2" : "pl-18"}`}></div>
+          <div className={showMacTrafficLightsPadding ? "pl-18" : "pl-2"}></div>
 
           <img src={logo} alt="Triad" className="ml-2 w-5 h-5 shrink-0" />
 
@@ -138,9 +133,6 @@ export const TitleBar = () => {
             </TooltipTrigger>
             <TooltipContent>{displayText}</TooltipContent>
           </Tooltip>
-          {isTriadPro && (
-            <TriadProButton isTriadProEnabled={isTriadProEnabled} />
-          )}
         </div>
 
         <div className="flex-1 min-w-0 overflow-hidden self-end">
@@ -151,10 +143,6 @@ export const TitleBar = () => {
       </div>
 
       <SubscriptionConnectionStatus />
-      <TriadProSuccessDialog
-        isOpen={isSuccessDialogOpen}
-        onClose={() => setIsSuccessDialogOpen(false)}
-      />
     </>
   );
 };
@@ -240,39 +228,11 @@ function WindowsControls() {
 }
 
 export function TriadProButton({
-  isTriadProEnabled,
+  isTriadProEnabled: _isTriadProEnabled,
 }: {
   isTriadProEnabled: boolean;
 }) {
-  const { navigate } = useRouter();
-  const { userBudget } = useUserBudgetInfo();
-  return (
-    <Button
-      data-testid="title-bar-triad-pro-button"
-      onClick={() => {
-        navigate({
-          to: providerSettingsRoute.id,
-          params: { provider: "auto" },
-        });
-      }}
-      variant="outline"
-      className={cn(
-        "hidden @2xl:block ml-1 no-app-region-drag h-7 text-xs px-2 pt-1 pb-1",
-        isTriadProEnabled &&
-          "bg-indigo-50 text-indigo-700 border-indigo-200 hover:bg-indigo-100 dark:bg-indigo-950/60 dark:text-indigo-300 dark:border-indigo-900 dark:hover:bg-indigo-900/40",
-      )}
-      size="sm"
-    >
-      {isTriadProEnabled
-        ? userBudget?.isTrial
-          ? "Pro Trial"
-          : "Pro"
-        : "Pro (off)"}
-      {userBudget && isTriadProEnabled && (
-        <AICreditStatus userBudget={userBudget} />
-      )}
-    </Button>
-  );
+  return null;
 }
 
 export function AICreditStatus({

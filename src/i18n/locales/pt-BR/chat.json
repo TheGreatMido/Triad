@@ -86,7 +86,7 @@
   "sendMessage": "Enviar mensagem",
   "loadingProposal": "Carregando proposta...",
   "errorLoadingProposal": "Erro ao carregar proposta: {{message}}",
-  "visualEditor": "Editor visual (Pro)",
+  "visualEditor": "Editor visual",
   "visualEditorDescription": "A edição visual permite fazer alterações na interface sem IA e é um recurso exclusivo do Pro",
   "summarizeNewChatTip": "Criar um novo chat torna a IA mais focada e eficiente",
   "summarizeToNewChat": "Resumir em novo chat",

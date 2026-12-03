@@ -6,7 +6,6 @@ import { ipc } from "@/ipc/types";
 import { useFreeAgentQuota } from "@/hooks/useFreeAgentQuota";
 import { useFreeModelQuota } from "@/hooks/useFreeModelQuota";
 import { useUserBudgetInfo } from "@/hooks/useUserBudgetInfo";
-import { AI_STREAMING_ERROR_MESSAGE_PREFIX } from "@/shared/texts";
 import {
   X,
   ExternalLink as ExternalLinkIcon,
@@ -76,26 +75,13 @@ export function ChatErrorBox({
   if (error.includes("doesn't have a free quota tier")) {
     return (
       <ChatErrorContainer onDismiss={onDismiss}>
-        {error}
-        <span className="ml-1">
-          <ExternalLink
-            href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=free-quota-error"
-            variant="primary"
-          >
-            Access with Triad Pro
-          </ExternalLink>
-        </span>{" "}
-        or switch to another model.
+        {error} or switch to another model.
       </ChatErrorContainer>
     );
   }
 
   // Important, this needs to come after the "free quota tier" check
   // because it also includes this URL in the error message
-  //
-  // Sometimes Triad Pro can return rate limit errors and we do not want to
-  // show the upgrade to Triad Pro link in that case because they are
-  // already on the Triad Pro plan.
   if (
     !isTriadProEnabled &&
     (error.includes("Resource has been exhausted") ||
@@ -106,13 +92,6 @@ export function ChatErrorBox({
       <ChatErrorContainer onDismiss={onDismiss}>
         {error}
         <div className="mt-2 space-y-2 space-x-2">
-          <ExternalLink
-            href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=rate-limit-error"
-            variant="primary"
-          >
-            Upgrade to Triad Pro
-          </ExternalLink>
-
           <ExternalLink href="https://dyad.sh/docs/help/ai-rate-limit">
             Troubleshooting guide
           </ExternalLink>
@@ -158,19 +137,12 @@ export function ChatErrorBox({
     return (
       <ChatErrorContainer onDismiss={onDismiss}>
         You have used all {messagesLimit} free Basic Agent messages for today.
-        {resetText} This message was not sent. Upgrade to Triad Pro for
-        unlimited Agent access
+        {resetText} This message was not sent.
         {onSwitchToBuildMode
-          ? ", or switch this chat to Build mode and send it again."
-          : ". To use Build mode, first choose a model other than Triad Free, then send it again."}
-        <div className="mt-2 flex flex-wrap gap-2">
-          <ExternalLink
-            href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=free-agent-quota-exceeded"
-            variant="primary"
-          >
-            Upgrade to Triad Pro
-          </ExternalLink>
-          {onSwitchToBuildMode && (
+          ? " Switch this chat to Build mode and send it again."
+          : " To use Build mode, first choose a model other than Triad Free, then send it again."}
+        {onSwitchToBuildMode && (
+          <div className="mt-2 flex flex-wrap gap-2">
             <Button
               type="button"
               variant="outline"
@@ -181,8 +153,8 @@ export function ChatErrorBox({
               Switch to Build
               <ArrowRight size={16} />
             </Button>
-          )}
-        </div>
+          </div>
+        )}
       </ChatErrorContainer>
     );
   }
@@ -219,17 +191,7 @@ export function ChatErrorBox({
         <ErrorMarkdown>{error}</ErrorMarkdown>
       </div>
       <div className="mt-2 space-y-2 space-x-2">
-        {!isTriadProEnabled &&
-          error.includes(AI_STREAMING_ERROR_MESSAGE_PREFIX) &&
-          !error.includes("TypeError: terminated") && (
-            <ExternalLink
-              href="https://dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=general-error"
-              variant="primary"
-            >
-              Upgrade to Triad Pro
-            </ExternalLink>
-          )}
-        {isTriadProEnabled && onStartNewChat && (
+        {onStartNewChat && (
           <Tooltip>
             <TooltipTrigger
               onClick={onStartNewChat}

@@ -81,7 +81,7 @@ export function SubagentSettings() {
       <div>
         <h3 className="font-medium">Sub-agents</h3>
         <p className="text-sm text-muted-foreground">
-          Delegate research, review, and scoped implementation to visible Pro
+          Delegate research, review, and scoped implementation to visible
           agents.
         </p>
       </div>

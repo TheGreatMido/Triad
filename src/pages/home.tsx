@@ -16,7 +16,6 @@ import { INSPIRATION_PROMPTS } from "@/prompts/inspiration_prompts";
 
 import { ImportAppButton } from "@/components/ImportAppButton";
 import { FeaturedAppShowcase } from "@/components/FeaturedAppShowcase";
-import { Button } from "@/components/ui/button";
 
 import type { FileAttachment } from "@/ipc/types";
 import type { ListedApp } from "@/ipc/types/app";
@@ -26,13 +25,14 @@ import {
   isFreeProBuildModeCombination,
 } from "@/lib/freeProModel";
 import { useLanguageModelProviders } from "@/hooks/useLanguageModelProviders";
-import { RefreshCw, Sparkles, Zap } from "lucide-react";
-import { ipc } from "@/ipc/types";
+import { RefreshCw, Zap } from "lucide-react";
 import {
   useFirstPromptSaga,
   useFirstPromptSend,
 } from "@/first_prompt/FirstPromptProvider";
 import { getHomeDefaultChatMode } from "@/lib/homeChatMode";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { MobileHomeView } from "@/app/mobile/MobileHomeView";
 
 // Adding an export for attachments
 export interface HomeSubmitOptions {
@@ -41,6 +41,7 @@ export interface HomeSubmitOptions {
 }
 
 export default function HomePage() {
+  const isMobile = useIsMobile();
   const { t } = useTranslation("home");
   const [inputValue, setInputValue] = useAtom(homeChatInputValueAtom);
   const selectedApp = useAtomValue(homeSelectedAppAtom);
@@ -175,6 +176,10 @@ export default function HomePage() {
     );
   }
 
+  if (isMobile) {
+    return <MobileHomeView />;
+  }
+
   // Main Home Page Content
   return (
     <div className="flex min-h-full w-full flex-col pb-28">
@@ -193,19 +198,6 @@ export default function HomePage() {
                 variant="outline"
                 size="sm"
               />
-              {!hasTriadProApiKey && (
-                <Button
-                  size="sm"
-                  onClick={() =>
-                    ipc.system.openExternalUrl(
-                      "https://www.dyad.sh/pro?utm_source=dyad-app&utm_medium=app&utm_campaign=home-upgrade-to-pro",
-                    )
-                  }
-                >
-                  <Sparkles aria-hidden="true" />
-                  Upgrade to Pro
-                </Button>
-              )}
             </div>
           </div>
           <HomeChatInput

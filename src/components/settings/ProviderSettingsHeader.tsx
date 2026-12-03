@@ -35,8 +35,8 @@ function getKeyButtonText({
 }) {
   if (isTriad) {
     return isConfigured
-      ? "Manage Triad Pro Subscription"
-      : "Setup Triad Pro Subscription";
+      ? "Manage Triad Subscription"
+      : "Setup Triad Subscription";
   }
   return isConfigured ? "Manage API Keys" : "Setup API Key";
 }

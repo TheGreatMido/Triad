@@ -724,7 +724,7 @@ export const MessagesList = forwardRef<HTMLDivElement, MessagesListProps>(
         const messageKey = message.id;
 
         return (
-          <div className="px-4" key={messageKey}>
+          <div className="px-2 sm:px-4" key={messageKey}>
             <MemoizedChatMessage
               message={message}
               executionBackend={selectedChat?.executionBackend}
@@ -812,7 +812,7 @@ export const MessagesList = forwardRef<HTMLDivElement, MessagesListProps>(
     ) {
       return (
         <div
-          className="absolute inset-0 p-4 pb-0 pr-0 overflow-y-auto"
+          className="absolute inset-0 p-2 sm:p-4 pb-0 pr-0 overflow-y-auto"
           ref={ref}
           data-testid="messages-list"
         >
@@ -820,7 +820,7 @@ export const MessagesList = forwardRef<HTMLDivElement, MessagesListProps>(
             {messages.map((message, index) => {
               const isLastMessage = index === messages.length - 1;
               return (
-                <div className="px-4" key={message.id}>
+                <div className="px-2 sm:px-4" key={message.id}>
                   <ChatMessage
                     message={message}
                     executionBackend={selectedChat?.executionBackend}
@@ -838,7 +838,7 @@ export const MessagesList = forwardRef<HTMLDivElement, MessagesListProps>(
 
     return (
       <div
-        className="absolute inset-0 overflow-hidden p-4 pb-0 mb-2 pr-0"
+        className="absolute inset-0 overflow-hidden p-2 sm:p-4 pb-0 mb-2 pr-0"
         data-testid="messages-list"
       >
         <Virtuoso

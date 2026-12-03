@@ -1,6 +1,5 @@
-import { createRoute } from "@tanstack/react-router";
+import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "./root";
-import ChatPage from "../pages/chat";
 import { chatSearchSchema } from "./chatSearchSchema";
 
 // Re-exported for convenience; the canonical definition (and the one the hybrid
@@ -11,6 +10,6 @@ export { chatSearchSchema };
 export const chatRoute = createRoute({
   getParentRoute: () => rootRoute,
   path: "/chat",
-  component: ChatPage,
+  component: lazyRouteComponent(() => import("../pages/chat")),
   validateSearch: chatSearchSchema,
 });

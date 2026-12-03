@@ -107,24 +107,12 @@ export function RuntimeModeSelector() {
             <SelectItem value="docker">Docker (experimental)</SelectItem>
             {showCloudSandboxOption && (
               <SelectItem disabled={!hasCloudSandboxAccess} value="cloud">
-                Cloud Sandbox (Pro)
+                Cloud Sandbox
               </SelectItem>
             )}
           </SelectContent>
         </Select>
       </SettingField>
-      {showCloudSandboxOption && !hasCloudSandboxAccess && (
-        <div className="text-sm text-muted-foreground bg-muted/40 p-2 rounded">
-          Cloud sandboxes are a Triad Pro feature.{" "}
-          <button
-            type="button"
-            className="underline font-medium cursor-pointer text-primary"
-            onClick={() => ipc.system.openExternalUrl("https://dyad.sh/pro#ai")}
-          >
-            Upgrade to Pro
-          </button>
-        </div>
-      )}
       {isDockerMode && (
         <div className="text-sm text-amber-600 dark:text-amber-400 bg-amber-50 dark:bg-amber-900/20 p-2 rounded">
           ⚠️ Docker mode is <b>experimental</b> and requires{" "}
@@ -145,7 +133,7 @@ export function RuntimeModeSelector() {
       {isCloudMode && hasCloudSandboxAccess && (
         <div className="text-sm text-sky-700 dark:text-sky-300 bg-sky-50 dark:bg-sky-950/30 p-2 rounded">
           Cloud Sandbox runs previews remotely and gives you a shareable preview
-          link. Note: running in cloud mode consumes Pro credits.
+          link. Note: running in cloud mode consumes credits.
         </div>
       )}
       <AlertDialog

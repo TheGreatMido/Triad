@@ -65,19 +65,15 @@ it.each(["loading", "free", "pro"])(
       screen.getByText("Your ChatGPT subscription is connected."),
     ).toBeVisible();
     if (state === "loading") {
-      expect(screen.getByText("Checking Triad Pro status…")).toBeVisible();
+      expect(screen.getByText("Checking status…")).toBeVisible();
     } else {
-      expect(
-        screen.queryByText("Checking Triad Pro status…"),
-      ).not.toBeInTheDocument();
+      expect(screen.queryByText("Checking status…")).not.toBeInTheDocument();
     }
     if (state === "pro") {
-      expect(
-        screen.getByText(/Uses up to 1.5 Triad Pro credits/),
-      ).toBeVisible();
+      expect(screen.getByText(/Uses up to 1.5 credits/)).toBeVisible();
     } else {
       expect(
-        screen.queryByText(/Uses up to 1.5 Triad Pro credits/),
+        screen.queryByText(/Uses up to 1.5 credits/),
       ).not.toBeInTheDocument();
     }
     expect(

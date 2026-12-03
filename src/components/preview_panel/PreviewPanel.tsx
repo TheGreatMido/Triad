@@ -6,12 +6,9 @@ import { currentTestRunStateAtom } from "@/atoms/testRuntimeAtoms";
 import { usePreviewReloadToken } from "@/hooks/useAppRun";
 import { usePreviewIframeManager } from "@/preview_iframe/PreviewIframeProvider";
 
-import { CodeView } from "./CodeView";
 import { PreviewIframe } from "./PreviewIframe";
 import { PreviewWebContentsView } from "./PreviewWebContentsView";
 import { PreviewToolbar } from "./PreviewToolbar";
-import { Problems } from "./Problems";
-import { ConfigurePanel } from "./ConfigurePanel";
 import {
   AlertCircle,
   ChevronDown,
@@ -23,16 +20,41 @@ import {
   Logs,
   RefreshCw,
 } from "lucide-react";
-import { useCallback, useEffect, useRef, useState } from "react";
+import {
+  useCallback,
+  useEffect,
+  useRef,
+  useState,
+  lazy,
+  Suspense,
+} from "react";
 import { PanelGroup, Panel, PanelResizeHandle } from "react-resizable-panels";
 import { Console } from "./Console";
 import { runAppLifecycleInBackground, useRunApp } from "@/hooks/useRunApp";
-import { PublishPanel } from "./PublishPanel";
-import { SecurityPanel } from "./SecurityPanel";
-import { TestsPanel } from "./TestsPanel";
-import { PlanPanel } from "./PlanPanel";
 import { PackageManagerWarningBanner } from "./PackageManagerWarningBanner";
 import { useSupabase } from "@/hooks/useSupabase";
+
+const CodeView = lazy(() =>
+  import("./CodeView").then((m) => ({ default: m.CodeView })),
+);
+const ConfigurePanel = lazy(() =>
+  import("./ConfigurePanel").then((m) => ({ default: m.ConfigurePanel })),
+);
+const PublishPanel = lazy(() =>
+  import("./PublishPanel").then((m) => ({ default: m.PublishPanel })),
+);
+const SecurityPanel = lazy(() =>
+  import("./SecurityPanel").then((m) => ({ default: m.SecurityPanel })),
+);
+const TestsPanel = lazy(() =>
+  import("./TestsPanel").then((m) => ({ default: m.TestsPanel })),
+);
+const PlanPanel = lazy(() =>
+  import("./PlanPanel").then((m) => ({ default: m.PlanPanel })),
+);
+const Problems = lazy(() =>
+  import("./Problems").then((m) => ({ default: m.Problems })),
+);
 import { useTranslation } from "react-i18next";
 import { ipc } from "@/ipc/types";
 import { useLoadApp } from "@/hooks/useLoadApp";
@@ -325,20 +347,31 @@ export function PreviewPanel() {
                       recorder={recorder}
                     />
                   )
-                ) : previewMode === "code" ? (
-                  <CodeView loading={loading} app={app ?? null} />
-                ) : previewMode === "configure" ? (
-                  <ConfigurePanel />
-                ) : previewMode === "publish" ? (
-                  <PublishPanel />
-                ) : previewMode === "security" ? (
-                  <SecurityPanel />
-                ) : previewMode === "tests" ? (
-                  <TestsPanel />
-                ) : previewMode === "plan" ? (
-                  <PlanPanel />
                 ) : (
-                  <Problems />
+                  <Suspense
+                    fallback={
+                      <div className="flex h-full w-full items-center justify-center text-xs text-muted-foreground">
+                        <Loader2 className="mr-2 h-4 w-4 animate-spin text-primary" />
+                        Loading panel...
+                      </div>
+                    }
+                  >
+                    {previewMode === "code" ? (
+                      <CodeView loading={loading} app={app ?? null} />
+                    ) : previewMode === "configure" ? (
+                      <ConfigurePanel />
+                    ) : previewMode === "publish" ? (
+                      <PublishPanel />
+                    ) : previewMode === "security" ? (
+                      <SecurityPanel />
+                    ) : previewMode === "tests" ? (
+                      <TestsPanel />
+                    ) : previewMode === "plan" ? (
+                      <PlanPanel />
+                    ) : (
+                      <Problems />
+                    )}
+                  </Suspense>
                 )}
               </div>
             </div>

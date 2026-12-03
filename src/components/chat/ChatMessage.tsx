@@ -56,6 +56,8 @@ import {
 } from "./messageApprovalStatus";
 import { ChatMessageAnnotationLayer } from "./ChatMessageAnnotationLayer";
 import { isChatMessageAnnotatable } from "./chatAnnotationEligibility";
+import { useIsMobile } from "@/hooks/use-mobile";
+import { cn } from "@/lib/utils";
 
 /** Extract <triad-attachment> tags from message content and return parsed attachment data. */
 function extractAttachments(content: string): {
@@ -114,6 +116,7 @@ const ChatMessage = ({
   isCancelledPrompt,
   executionBackend,
 }: ChatMessageProps) => {
+  const isMobile = useIsMobile();
   const { isStreaming } = useStreamChat();
   const appId = useAtomValue(selectedAppIdAtom);
   const { versions: liveVersions } = useVersions(appId);
@@ -220,6 +223,28 @@ const ChatMessage = ({
   const attachmentSize: AttachmentSize =
     attachments.length === 1 ? "lg" : attachments.length <= 3 ? "md" : "sm";
 
+  // Handle copying user message content on mobile
+  const [userCopied, setUserCopied] = useState(false);
+  const handleCopyUserText = async () => {
+    if (!userTextContent) return;
+    await copyMessageContent(userTextContent);
+    setUserCopied(true);
+    setTimeout(() => {
+      setUserCopied(false);
+    }, 2000);
+  };
+
+  const formattedUserTimestamp = useMemo(() => {
+    if (!message.createdAt) return null;
+    try {
+      const d = new Date(message.createdAt);
+      if (isNaN(d.getTime())) return null;
+      return format(d, "MMM d 'at' h:mm a");
+    } catch {
+      return null;
+    }
+  }, [message.createdAt]);
+
   // Exclude cancelled prompts: they render greyed out with a "Cancelled" label,
   // and showing an undo arrow on a turn that never completed (and may have left
   // partial file changes) is confusing.
@@ -260,7 +285,11 @@ const ChatMessage = ({
               onClick={() => setShowRestoreConfirm(true)}
               disabled={!canRestoreToMessage}
               aria-label="Restore to this point"
-              className="absolute -top-2 -right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border bg-(--background) text-gray-500 shadow-sm transition-colors duration-200 hover:text-gray-700 disabled:cursor-not-allowed dark:text-gray-400 dark:hover:text-gray-200"
+              className={cn(
+                isMobile
+                  ? "p-1 hover:text-foreground text-muted-foreground transition-colors rounded-md active:scale-95 disabled:cursor-not-allowed cursor-pointer"
+                  : "absolute -top-2 -right-2 z-10 flex h-6 w-6 items-center justify-center rounded-full border bg-(--background) text-gray-500 shadow-sm transition-colors duration-200 hover:text-gray-700 disabled:cursor-not-allowed dark:text-gray-400 dark:hover:text-gray-200",
+              )}
             />
           }
         >
@@ -321,55 +350,122 @@ const ChatMessage = ({
 
   return (
     <div
-      className={`flex ${message.role === "assistant" ? "justify-start" : "justify-end"}`}
+      className={cn(
+        "flex",
+        message.role === "assistant" ? "justify-start" : "justify-end",
+      )}
     >
       <div
-        className={`mt-2 w-full max-w-3xl mx-auto group ${isCancelled ? "opacity-50" : ""}`}
+        className={cn(
+          "mt-2 w-full max-w-3xl mx-auto group",
+          isCancelled && "opacity-50",
+          message.role === "user" && "flex flex-col items-end",
+        )}
       >
-        {/* Show message box for assistant messages or user messages with text */}
-        {(message.role === "assistant" || hasUserText) && (
-          <div
-            className={`rounded-lg p-2 ${
-              message.role === "assistant"
-                ? ""
-                : "relative ml-24 bg-(--sidebar-accent)"
-            }`}
-          >
-            {/* Text prompts anchor the button to the message box; attachment-only
-                prompts render it next to the attachment block below instead. */}
-            {hasUserText && restoreButtonNode}
-            {message.role === "assistant" &&
-            !hasAssistantText &&
-            isStreaming &&
-            isLastMessage ? (
+        {message.role === "user" ? (
+          <>
+            {hasUserText && (
+              <div
+                className={cn(
+                  "relative transition-all",
+                  isMobile
+                    ? "ml-auto w-fit max-w-[85%] sm:max-w-[80%] rounded-[22px] px-4 py-3 bg-card text-card-foreground border border-border/80 shadow-xs dark:bg-muted/40 dark:border-border/60"
+                    : "ml-auto md:ml-24 w-fit md:w-auto max-w-[85%] md:max-w-none rounded-[22px] md:rounded-lg px-4 py-3 md:p-2 bg-card md:bg-(--sidebar-accent) border border-border/80 md:border-transparent shadow-xs md:shadow-none dark:bg-muted/40 dark:md:bg-(--sidebar-accent) dark:border-border/60 dark:md:border-transparent",
+                )}
+              >
+                {!isMobile && restoreButtonNode}
+                <div
+                  className={cn(
+                    "prose dark:prose-invert max-w-none break-words text-[15px] leading-relaxed",
+                    isMobile
+                      ? "prose-p:my-1.5 prose-p:first:mt-0 prose-p:last:mb-0"
+                      : "prose-headings:mb-2 prose-p:my-1 prose-pre:my-0",
+                  )}
+                  suppressHydrationWarning
+                >
+                  <VanillaMarkdownParser content={userTextContent} />
+                </div>
+              </div>
+            )}
+
+            {/* Render attachments outside the message box */}
+            {attachments.length > 0 && (
+              <div
+                className={cn(
+                  "relative mt-2 flex flex-wrap gap-2 justify-end",
+                  isMobile ? "ml-auto max-w-[85%]" : "ml-24",
+                )}
+              >
+                {!hasUserText && !isMobile && restoreButtonNode}
+                {attachments.map((att, i) => (
+                  <TriadAttachment
+                    key={i}
+                    size={attachmentSize}
+                    node={{
+                      properties: {
+                        name: att.name,
+                        type: att.type,
+                        url: att.url,
+                        path: att.path,
+                        attachmentType: att.attachmentType,
+                      },
+                    }}
+                  />
+                ))}
+              </div>
+            )}
+
+            {/* Mobile user message metadata & action buttons (Lovable style) */}
+            {isMobile && (hasUserText || attachments.length > 0) && (
+              <div className="mt-1 flex items-center justify-end gap-1.5 text-xs text-muted-foreground/80 pr-1 select-none">
+                {formattedUserTimestamp && (
+                  <span className="mr-0.5">{formattedUserTimestamp}</span>
+                )}
+                {hasUserText && (
+                  <Tooltip>
+                    <TooltipTrigger
+                      render={
+                        <button
+                          onClick={handleCopyUserText}
+                          aria-label="Copy prompt"
+                          className="p-1 hover:text-foreground text-muted-foreground transition-colors rounded-md active:scale-95 cursor-pointer"
+                        />
+                      }
+                    >
+                      {userCopied ? (
+                        <Check className="h-3.5 w-3.5 text-green-500" />
+                      ) : (
+                        <Copy className="h-3.5 w-3.5" />
+                      )}
+                    </TooltipTrigger>
+                    <TooltipContent>Copy prompt</TooltipContent>
+                  </Tooltip>
+                )}
+                {restoreButtonNode}
+              </div>
+            )}
+          </>
+        ) : (
+          <div className={cn("rounded-lg", isMobile ? "p-1 sm:p-2" : "p-2")}>
+            {!hasAssistantText && isStreaming && isLastMessage ? (
               <StreamingLoadingAnimation variant="initial" />
-            ) : message.role === "assistant" &&
-              !hasAssistantText &&
-              isCancelled ? (
+            ) : !hasAssistantText && isCancelled ? (
               <div className="prose dark:prose-invert max-w-none text-[15px] italic text-muted-foreground">
                 Response cancelled before any content was generated.
               </div>
             ) : (
               <div
-                ref={
-                  message.role === "assistant" ? assistantContentRef : undefined
-                }
+                ref={assistantContentRef}
                 className="prose dark:prose-invert prose-headings:mb-2 prose-p:my-1 prose-pre:my-0 max-w-none break-words text-[15px]"
                 suppressHydrationWarning
               >
-                {message.role === "assistant" ? (
-                  <>
-                    <TriadMarkdownParser
-                      content={assistantTextContent}
-                      messageId={message.id}
-                      showStreamingPreview={isLastMessage && isStreaming}
-                    />
-                    {isLastMessage && isStreaming && (
-                      <StreamingLoadingAnimation variant="streaming" />
-                    )}
-                  </>
-                ) : (
-                  <VanillaMarkdownParser content={userTextContent} />
+                <TriadMarkdownParser
+                  content={assistantTextContent}
+                  messageId={message.id}
+                  showStreamingPreview={isLastMessage && isStreaming}
+                />
+                {isLastMessage && isStreaming && (
+                  <StreamingLoadingAnimation variant="streaming" />
                 )}
               </div>
             )}
@@ -449,29 +545,6 @@ const ChatMessage = ({
                 )}
               />
             )}
-          </div>
-        )}
-        {/* Render attachments outside the message box */}
-        {attachments.length > 0 && (
-          <div className="relative mt-2 ml-24 flex flex-wrap gap-2 justify-end">
-            {/* Attachment-only prompts have no message box, so anchor the restore
-                button here instead. Text prompts render it above. */}
-            {!hasUserText && restoreButtonNode}
-            {attachments.map((att, i) => (
-              <TriadAttachment
-                key={i}
-                size={attachmentSize}
-                node={{
-                  properties: {
-                    name: att.name,
-                    type: att.type,
-                    url: att.url,
-                    path: att.path,
-                    attachmentType: att.attachmentType,
-                  },
-                }}
-              />
-            ))}
           </div>
         )}
         {/* Timestamp and commit info for assistant messages - only visible on hover */}

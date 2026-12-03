@@ -1103,9 +1103,13 @@ export function notifyRendererErrorToastListenerReady(
   webContents: WebContents,
 ): void {
   rendererErrorToastReadyWebContents.add(webContents);
-  const window = BrowserWindow.fromWebContents(webContents);
-  if (window) {
-    flushPendingRendererErrors([window]);
+  try {
+    const window = BrowserWindow.fromWebContents(webContents);
+    if (window) {
+      flushPendingRendererErrors([window]);
+    }
+  } catch {
+    // In web-server-only mode, webContents is a simulated WebRemoteEndpoint
   }
 }
 

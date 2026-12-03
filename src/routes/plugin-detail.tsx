@@ -1,5 +1,4 @@
-import { createRoute } from "@tanstack/react-router";
-import { PluginDetailPage } from "@/components/plugins/PluginDetailPage";
+import { createRoute, lazyRouteComponent } from "@tanstack/react-router";
 import { rootRoute } from "./root";
 
 export const pluginDetailRoute = createRoute({
@@ -16,8 +15,14 @@ export const pluginDetailRoute = createRoute({
       serverId: String(params.serverId),
     }),
   },
-  component: function PluginDetailRouteComponent() {
-    const { serverId } = pluginDetailRoute.useParams();
-    return <PluginDetailPage serverId={serverId} />;
-  },
+  component: lazyRouteComponent(
+    () =>
+      import("@/components/plugins/PluginDetailPage").then((m) => ({
+        default: function PluginDetailRouteComponent() {
+          const { serverId } = pluginDetailRoute.useParams();
+          return <m.PluginDetailPage serverId={serverId} />;
+        },
+      })),
+    "default",
+  ),
 });

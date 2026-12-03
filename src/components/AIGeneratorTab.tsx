@@ -13,7 +13,6 @@ import { ipc } from "@/ipc/types";
 import { showError } from "@/lib/toast";
 import { toast } from "sonner";
 import { useUserBudgetInfo } from "@/hooks/useUserBudgetInfo";
-import { AiAccessBanner } from "./ProBanner";
 import type {
   ThemeGenerationMode,
   ThemeGenerationModel,
@@ -313,7 +312,6 @@ export function AIGeneratorTab({
     setAiGeneratedPrompt,
   ]);
 
-  // Show Pro-only locked state for non-Pro users
   if (!userBudget) {
     return (
       <div className="space-y-4 mt-4">
@@ -326,11 +324,7 @@ export function AIGeneratorTab({
             Upload screenshots and let AI generate a custom theme prompt
             tailored to your design style.
           </p>
-          <p className="text-xs text-muted-foreground/70 mt-2">
-            Pro-only feature
-          </p>
         </div>
-        <AiAccessBanner />
       </div>
     );
   }

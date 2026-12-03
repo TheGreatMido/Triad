@@ -20,32 +20,50 @@ if (!cscPath) {
   process.exit(1);
 }
 
-const sourceFile = path.join(
-  repoRoot,
-  "scripts",
-  "launcher",
-  "TriadLauncher.cs",
-);
 const iconFile = path.join(repoRoot, "assets", "icon", "logo.ico");
-const outputFile = path.join(repoRoot, "Triad.exe");
 
-const args = ["/nologo", "/optimize+", "/target:exe", `/out:${outputFile}`];
+const targets = [
+  {
+    name: "Triad Desktop Launcher",
+    sourceFile: path.join(repoRoot, "scripts", "launcher", "TriadLauncher.cs"),
+    outputFile: path.join(repoRoot, "Triad.exe"),
+  },
+  {
+    name: "Triad Web Server Launcher",
+    sourceFile: path.join(
+      repoRoot,
+      "scripts",
+      "launcher",
+      "TriadWebServerLauncher.cs",
+    ),
+    outputFile: path.join(repoRoot, "Triad Web Server.exe"),
+  },
+];
 
-if (fs.existsSync(iconFile)) {
-  args.push(`/win32icon:${iconFile}`);
+for (const target of targets) {
+  const args = [
+    "/nologo",
+    "/optimize+",
+    "/target:exe",
+    `/out:${target.outputFile}`,
+  ];
+
+  if (fs.existsSync(iconFile)) {
+    args.push(`/win32icon:${iconFile}`);
+  }
+
+  args.push(target.sourceFile);
+
+  console.log(`Compiling ${target.outputFile} using ${cscPath}...`);
+  const result = spawnSync(cscPath, args, {
+    cwd: repoRoot,
+    stdio: "inherit",
+  });
+
+  if (result.status !== 0) {
+    console.error(`Compilation of ${target.outputFile} failed.`);
+    process.exit(result.status ?? 1);
+  }
+
+  console.log(`Successfully built ${target.outputFile}!`);
 }
-
-args.push(sourceFile);
-
-console.log(`Compiling ${outputFile} using ${cscPath}...`);
-const result = spawnSync(cscPath, args, {
-  cwd: repoRoot,
-  stdio: "inherit",
-});
-
-if (result.status !== 0) {
-  console.error("Compilation failed.");
-  process.exit(result.status ?? 1);
-}
-
-console.log(`Successfully built ${outputFile}!`);

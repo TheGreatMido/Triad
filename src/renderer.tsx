@@ -1,3 +1,4 @@
+import "./lib/polyfills";
 import { StrictMode, useCallback, useEffect, useState } from "react";
 import { createRoot } from "react-dom/client";
 import { router } from "./router";
@@ -57,11 +58,12 @@ import {
   earlyTelemetryEvents,
   registerEarlyRendererEvents,
 } from "./app_wiring/early_renderer_events";
+import { registerPwaServiceWorker } from "./lib/pwa";
 import { clearRecorderForAppAtom } from "./atoms/recorderAtoms";
+import { LoadingScreen } from "./components/LoadingScreen";
 
-// @ts-ignore
-console.log("Running in mode:", import.meta.env.MODE);
 registerEarlyRendererEvents();
+registerPwaServiceWorker();
 
 interface MyMeta extends Record<string, unknown> {
   showErrorToast: boolean;
@@ -255,10 +257,14 @@ function RendererServices() {
     let retryTimer: ReturnType<typeof setTimeout> | undefined;
     let retryDelayMs = 100;
     const bootstrapWindow = () => {
+      console.log("[Session] Requesting window session bootstrap...");
       void ipc.windowInfrastructure
         .bootstrap({})
         .then((bootstrap) => {
           if (disposed) return;
+          console.log(
+            `[Session] Window session established: ${bootstrap.windowSessionId}`,
+          );
           configureChatTabWindowSession(bootstrap.windowSessionId, {
             mayMigrateLegacySession: bootstrap.mayMigrateLegacyChatTabSession,
           });
@@ -296,11 +302,17 @@ function RendererServices() {
           if (navigation) {
             void router.navigate({ ...navigation, replace: true });
           }
+          console.log("[Session] Workspace initialized. Launching views...");
+          (
+            window as unknown as { __triadReactMounted?: boolean }
+          ).__triadReactMounted = true;
           setWindowReady(true);
         })
         .catch((error) => {
           if (disposed) return;
-          console.error("Failed to initialize window session", error);
+          console.warn(
+            `[Session] Window session bootstrap pending (retrying in ${retryDelayMs}ms): ${error?.message || String(error)}`,
+          );
           retryTimer = setTimeout(bootstrapWindow, retryDelayMs);
           retryDelayMs = Math.min(retryDelayMs * 2, 5_000);
         });
@@ -326,17 +338,26 @@ function RendererServices() {
     });
   }, [chatStreamManager, entityDisposal, queryClient, store, windowReady]);
 
-  return windowReady ? <RouterProvider router={router} /> : null;
+  return windowReady ? (
+    <RouterProvider router={router} />
+  ) : (
+    <LoadingScreen title="Connecting session..." />
+  );
 }
 
-createRoot(document.getElementById("root")!).render(
-  <StrictMode>
-    <QueryClientProvider client={queryClient}>
-      <PostHogProvider client={posthogClient}>
-        <EntityDisposalProvider>
-          <App />
-        </EntityDisposalProvider>
-      </PostHogProvider>
-    </QueryClientProvider>
-  </StrictMode>,
-);
+const rootEl = document.getElementById("root");
+if (!rootEl) {
+  console.error("[Renderer] #root element not found!");
+} else {
+  createRoot(rootEl).render(
+    <StrictMode>
+      <QueryClientProvider client={queryClient}>
+        <PostHogProvider client={posthogClient}>
+          <EntityDisposalProvider>
+            <App />
+          </EntityDisposalProvider>
+        </PostHogProvider>
+      </QueryClientProvider>
+    </StrictMode>,
+  );
+}

@@ -149,7 +149,7 @@ it("omits subscription pricing when Pro is active", () => {
 it("waits for settings before showing fees or permitting connection", () => {
   mocks.settingsLoading = true;
   setup();
-  expect(screen.getByText("Checking Triad Pro status…")).toBeVisible();
+  expect(screen.getByText("Checking status…")).toBeVisible();
   expect(screen.queryByText(/No Triad usage fees/)).not.toBeInTheDocument();
   expect(
     screen.getByRole("button", { name: "ChatGPT subscription" }),

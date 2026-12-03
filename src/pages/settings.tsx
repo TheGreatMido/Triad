@@ -386,7 +386,7 @@ export default function SettingsPage() {
               <div className="flex items-center gap-2">
                 <Switch
                   id="enable-code-explorer"
-                  aria-label="Enable code explorer (Pro)"
+                  aria-label="Enable code explorer"
                   checked={!!settings?.enableCodeExplorer}
                   onCheckedChange={(checked) => {
                     updateSettings({
@@ -395,7 +395,7 @@ export default function SettingsPage() {
                   }}
                 />
                 <Label htmlFor="enable-code-explorer">
-                  Enable code explorer (Pro)
+                  Enable code explorer
                 </Label>
               </div>
               <p className={hint}>

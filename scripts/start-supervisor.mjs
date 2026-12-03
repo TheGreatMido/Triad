@@ -124,9 +124,27 @@ export function startDevelopmentSupervisor({
   scheduleForceKill = setTimeout,
   cancelForceKill = clearTimeout,
 } = {}) {
+  const isWebServerOnly =
+    parentProcess.env.TRIAD_WEB_SERVER_ONLY === "true" ||
+    parentProcess.env.TRIAD_WEB_SERVER_ONLY === "1" ||
+    args.includes("--web-server-only") ||
+    args.includes("--web-only") ||
+    args.includes("--no-window");
+
+  if (isWebServerOnly) {
+    parentProcess.env.TRIAD_WEB_SERVER_ONLY = "true";
+  }
+
+  const forgeArgs = args.filter(
+    (arg) =>
+      arg !== "--web-server-only" &&
+      arg !== "--web-only" &&
+      arg !== "--no-window",
+  );
+
   const child = spawnProcess(
     parentProcess.execPath,
-    [forgeCli, "start", ...args],
+    [forgeCli, "start", ...forgeArgs],
     {
       cwd: repoRoot,
       detached: platform !== "win32",

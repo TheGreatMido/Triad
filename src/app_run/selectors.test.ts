@@ -1,7 +1,11 @@
 import { describe, expect, it } from "vitest";
 import { projectAppRunRemoteSnapshot } from "./transport";
 import type { AppRunInvocationRef, RunState } from "./state";
-import { selectRemoteAppExit, selectRemoteAppUrl } from "./selectors";
+import {
+  resolvePreviewUrlForClient,
+  selectRemoteAppExit,
+  selectRemoteAppUrl,
+} from "./selectors";
 
 const invocationRef: AppRunInvocationRef = {
   kind: "app-run",
@@ -58,5 +62,34 @@ describe("app-run remote selectors", () => {
         }),
       ),
     ).toBeNull();
+  });
+
+  it("resolves preview URL for remote clients while keeping localhost for local desktop", () => {
+    // When window is localhost or missing
+    expect(resolvePreviewUrlForClient("http://localhost:42101")).toBe(
+      "http://localhost:42101",
+    );
+    expect(resolvePreviewUrlForClient("http://app-1.localhost:42101")).toBe(
+      "http://app-1.localhost:42101",
+    );
+
+    // When accessed remotely via Tailscale or LAN
+    const originalWindow = globalThis.window;
+    try {
+      globalThis.window = {
+        location: {
+          hostname: "science.tailf04f8f.ts.net",
+        } as Location,
+      } as unknown as Window & typeof globalThis;
+
+      expect(resolvePreviewUrlForClient("http://localhost:42101/")).toBe(
+        "http://science.tailf04f8f.ts.net:42101/",
+      );
+      expect(
+        resolvePreviewUrlForClient("http://app-1.localhost:42101/test"),
+      ).toBe("http://science.tailf04f8f.ts.net:42101/test");
+    } finally {
+      globalThis.window = originalWindow;
+    }
   });
 });
